@@ -1,0 +1,14 @@
+The data in this directory (data/) were produced by the authors of the accompanying
+manuscript and are released under the Creative Commons Attribution 4.0 International
+licence (CC BY 4.0).
+
+Licence text: https://creativecommons.org/licenses/by/4.0/legalcode
+Human-readable summary: https://creativecommons.org/licenses/by/4.0/
+
+You are free to share and adapt the material for any purpose, including commercially,
+provided that you give appropriate credit, provide a link to the licence, and indicate
+if changes were made.
+
+Scope note: this licence covers the authors' own data only. It does not cover third-party
+material (MatterGen, MACE-MH-1, VASP and its POTCAR files); see ../THIRD_PARTY.md.
+The code in this repository (scripts/) is under the MIT licence (../LICENSE).

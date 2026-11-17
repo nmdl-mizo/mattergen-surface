@@ -1,0 +1,1838 @@
+# 数値台帳。本文には {{num:N1}} と書く（生数字は書かない）。
+# 作成: 2026-11-02 analyst。各値は一次ファイル（CSV/JSON の実データ）で再計算または実データ行を確認した上で登録。
+# 再計算スクリプト: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/*.py
+numbers:
+  # ===== 3×3・EPA 条件モデル（粗い段） =====
+  - id: N1
+    value: 349
+    unit: ""
+    text: "349 構造（(111)/(100)/(110) = 81/90/178）"
+    text_en: 349 structures ((111)/(100)/(110) = 81/90/178)
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F1AB_r2.json:L10"
+    denominator: ""
+    population: "Pt 3×3 7層スラブ、空孔 0-2 個・吸着原子 0-2 個（清浄面を含む）、MACE-MH-1 緩和済み。一次: ${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/dataset.csv（350 行=ヘッダ+349、facet 列の再集計 111:81 / 100:90 / 110:178、scratch/n01_n04_facet.py）。F1AB_r2.json の n は :10(111=81) :76(100=90) :142(110=178)。注: 349 は全データ。fine-tune の split は train 277 / val 36 / test 36（dataset.csv split 列）"
+    rounding: "整数"
+  - id: N2
+    value: 111
+    unit: ""
+    text: "128 件中 111 件"
+    text_en: 111 of 128
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F1AB_r2.json:L209"
+    denominator: "128（要求数。slab completion で失われた分も分母に含む）"
+    population: "目標 EPA −5.2 eV/atom の生成 128 要求のうち、緩和後に (111) と判定された数（残り (100) 17、除外 0）。一次再集計: pt-surface-model-for-paper/10_evaluate/output/gen-epasurf-s42-20260808/post_relax_epa.csv の facet 列（cond=epa_-5.2）、recon_summary.csv（ok 128）、scratch/n01_n04_facet.py。EPA 条件モデル seed42、CFG 2.0"
+    rounding: "整数"
+  - id: N3
+    value: 121
+    unit: ""
+    text: "128 件中 121 件"
+    text_en: 121 of 128
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F1AB_r2.json:L210"
+    denominator: "128（要求数。recon_summary で skipped 1 件を含む）"
+    population: "目標 EPA −5.0 eV/atom の 128 要求のうち (100)=121（他 (110)=6、除外 1）。post_relax_epa.csv で再集計し一致（scratch/n01_n04_facet.py）"
+    rounding: "整数"
+  - id: N4
+    value: 112
+    unit: ""
+    text: "128 件中 112 件"
+    text_en: 112 of 128
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F1AB_r2.json:L211"
+    denominator: "128（要求数。recon_summary で skipped 2 件を含む）"
+    population: "目標 EPA −4.9 eV/atom の 128 要求のうち (110)=112（他 (100)=14、除外 2）。post_relax_epa.csv で再集計し一致（scratch/n01_n04_facet.py）"
+    rounding: "整数"
+  - id: N5
+    value: -0.0592
+    unit: "J/m²"
+    text: "−0.0592 J/m²"
+    text_en: −0.0592 J/m²
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_dft_gen-epasurf-s42-20260808.json:L91"
+    denominator: ""
+    population: "最安定生成構造 gen_23（目標 EPA −4.8、3×3 (110)、63 原子）の DFT Δγ（清浄 Pt(110) 比、値 −0.059249562）。DFT は PBE、ENCUT 450。注意: 計算は DFT イオン緩和（IBRION=2, NSW=200, EDIFFG=−0.02。relax_trackg/cand_epa_-4.8_gen_23/INCAR:5-8、OSZICAR に 7 ステップ）で、単点ではない。Δγ=[E−E_pristine−(N−N_pristine)μ_DFT]/A、μ_DFT=−6.097011 eV/atom（s7_summary.md:12）"
+    rounding: "小数 4 桁"
+  - id: N6
+    value: 3
+    unit: ""
+    text: "4 候補中 3 件"
+    text_en: three of the four candidates
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L40"
+    denominator: "4（EPA 条件付き生成から MACE 上位で選抜した候補。選抜に偏りがあり率として使えない）"
+    population: "DFT Δγ: gen_23 −0.0592 (:16)、gen_106 −0.0365 (:24)、gen_115 −0.0354 (:32)、gen_42 +0.0471 (:40)。負=3 件。無条件生成の候補 gen_126（DFT −0.0129、STABLE）を含めると 5 候補中 4 件（pt-surface-model-for-paper/12_paper/output/s7_summary.md:18-22）。判定帯 b_DFT=0.0100 J/m²。計算種別: gen_23/106/42 は DFT 緩和(NSW=200)、gen_115 は dft_source=existing_D（relax・sp 両ディレクトリが存在し、どちらの値かは未特定、delta_gamma_dft_*.json:121）"
+    rounding: "整数"
+  - id: N7
+    value: 26
+    unit: ""
+    text: "26/1920"
+    text_en: 26/1920 (1.35%)
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_mace_gen-epasurf-s42-20260808.json:L143"
+    denominator: "1920（15 目標 × 128 要求。除外は miss）"
+    population: "(110) で MACE Δγ < −δ（δ=0.0100 J/m²）となった生成構造数。条件あり 15 目標合算。目標別内訳は同 json の by_target_breakdown（(110) の k 合計 4+1+7+5+3+3+3=26）。率 1.35%。MLIP 緩和後、EPA 条件モデル seed42"
+    rounding: "整数"
+  - id: N8
+    value: 26
+    unit: ""
+    text: "26/1024"
+    text_en: 26/1024 (2.54%)
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_mace_gen-epasurf-s42-20260808.json:L160"
+    denominator: "1024（無条件の要求数）"
+    population: "同定義の無条件生成での数（率 2.54%）。無条件生成のうち (110) と判定された構造は 585 件"
+    rounding: "整数"
+  - id: N9
+    value: 0.992
+    unit: ""
+    text: "片側 Fisher 検定 p = 0.992"
+    text_en: one-sided Fisher exact test, p = 0.992
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_mace_gen-epasurf-s42-20260808.json:L177"
+    denominator: "26/1920 vs 26/1024（要求数）"
+    population: "片側 Fisher 厳密検定、対立仮説=条件ありの率が無条件より高い。p=0.9922581（json）を hypergeometric で独立再計算し一致（scratch/n31_n33_fisher.py と同方式）。判定は NO_DIFF_DETECTED。名目の率は無条件の方が高い（2.54% vs 1.35%）"
+    rounding: "小数 3 桁"
+  - id: N10
+    value: 0.996
+    unit: ""
+    text: "Spearman ρ = 0.996（N = 15）"
+    text_en: a Spearman ρ of 0.996 (N = 15)
+    source: "${PROJECT_ROOT}/MatterGen_Pt_v3/08_dft_validation/stats/dft_validation.csv:L16"
+    denominator: "15（3 面 × 5 構造）"
+    population: "MACE の γ と DFT 単点 γ（絶対値、清浄面を含む）の Spearman。dft_validation.csv の 15 行（:2-16）から再計算して 0.99643（scratch/n10_n11_calib.py）、面別は各 1.000、MAE 面別 (100) 0.080 / (110) 0.038 / (111) 0.048 J/m²。注意: 母集団は占有探索系（MatterGen_Pt_v3）の構造で、本稿の EPA 条件生成物ではない（脚注開示の裁定 2026-08-25）"
+    rounding: "小数 3 桁"
+  - id: N11
+    value: 1.96
+    unit: ""
+    text: "約 2 倍"
+    text_en: about twice
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L15"
+    denominator: ""
+    population: "比 Δγ_MACE/Δγ_DFT: gen_23 1.972（−0.1169/−0.0592）、gen_106 1.966（:23-24）、gen_115 1.956（:31-32）、平均 1.965。gen_42 は符号が逆（MACE −0.0164、DFT +0.0471）。注意: この約 2 倍は (110) の missing-row 型候補 3 件についてで、15 点較正集合（dft_validation.csv）の Δγ（同面清浄比、12 点）の傾きは MACE/DFT=0.974 でほぼ 1 倍（scratch/n10_n11_calib.py）。傾きの回帰ではなく候補比の記述"
+    rounding: "小数 2 桁（平均 1.965）"
+  - id: N35
+    value: 0.0175
+    unit: "eV/atom"
+    text: "0.017 eV/atom"
+    text_en: 0.017 eV/atom
+    source: {script: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n35_n39_dilution.py", command: "/usr/bin/python3 n35_n39_dilution.py"}
+    denominator: "N_top = 18 原子"
+    population: "式: Δγ × A / (16.02176634 J/m² per eV/Å²) / N_top。Δγ=0.05 J/m²、A=a×b=11.93221×8.43735=100.6762 Å²（POSCAR:3-4: pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/clean_110/POSCAR）→ ΔE=0.3142 eV/セル。EPA の定義は E_SP/N_top（上側 16-20 原子の生成単位、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/model-specs/pt3facet-epasurf.md:35。post_relax_epa.csv で EPA_post=E_SP/N_top を 2916 行で確認）、清浄 (110) の N_top=18 → 0.01745 eV/atom。N_top=16-20 で 0.0157-0.0196。参考: 63 原子スラブ全体で割ると 0.0050 eV/atom。生成領域のエネルギー差が Δγ の ΔE と等しいとする近似"
+    rounding: "有効数字 2 桁（0.01745）"
+    status: retired
+    retired_note: "設計図130 M15: 本文から外した（断片 EPA の分解能を 0.017 eV/atom と述べる希釈の説明は検証していない）。台帳には残す。"
+  - id: N40
+    value: 1.8949
+    unit: "J/m²"
+    text: "1.8949 J/m²"
+    text_en: "1.8949 J m⁻²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20260929_gamma-top-absolute/results/gamma_top_n9_summary.json:L41"
+    denominator: ""
+    population: "Pt(110) 清浄上面の MLIP（MACE-MH-1, omat_pbe）γ_top=1.8949 J/m²。定義 γ_top=(E_slab−Nμ)/A−γ_unrel（欠陥側=上面のみ。γ_unrel=2.0445 は緩和前の上下対称スラブの γ）、μ=−6.097387 eV/atom、(2,3) セル 42 原子 A=66.45 Å²。v3 の 2×4 セルでも 1.8949（runs/20261001_bulkfix-v3-reflect/results/constants.json の gamma_top_asym）。別定義の値: 3×3 63 原子スラブ清浄面の MACE γ=2.0059（MatterGen_Pt_v3/08_dft_validation/stats/dft_validation.csv:7）、DFT 1.9313（同:7）"
+    rounding: "小数 3 桁"
+
+  # ===== バルク固定 v3（細かい段） =====
+  - id: N12
+    value: 1014
+    unit: ""
+    text: "1,014 構造（パラメータ更新に 810、検証に 102、試験に 102）"
+    text_en: "1,014 structures (810 used for parameter updates, 102 for validation, 102 for testing)"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/split_summary_top.csv:L5"
+    denominator: ""
+    population: "列挙 3,857（enum_keys_post.csv は 3,858 行=ヘッダ+3,857）を MACE-MH-1 で緩和し、StructureMatcher（ltol 0.2, stol 0.025, angle_tol 5）で重複除去した 1,014 件。split_summary_top.csv の n: train 810(:5)/val 102(:9)/test 102(:13)、split_keys.csv は 1,014 行で一致。空孔 0-3 × 吸着 0-3 の範囲と 3,857 の軌道方式の内訳は docs/design/65_bulkfix-p2-pt110-cell24-fullft-retrain.md:44-50（表の和 195+661+1449+1552=3,857）と docs/model-specs/bulkfix-v3-pt110.md:52,54 による（文書）"
+    rounding: "整数"
+  - id: N36
+    value: 56
+    unit: ""
+    text: "7 層 56 原子"
+    text_en: 56 atoms in seven layers
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/s0/sym_relaxed.cif:L4"
+    denominator: ""
+    population: "Pt(110) 2×4 セル a=7.9153 Å、b=11.1939 Å、c=31.1939 Å（cif:4-6）、Pt56（cif:2）。下 32 原子（4 層）を固定し上 3 層（24 原子）が可動: v3 train.csv の surface_role==0 が全 810 件で 32（runs/20261001_bulkfix-v3-reflect/data/csv/train.csv、scratch/n35_n36_checks.py）、固定の定義は docs/model-specs/bulkfix-v3-pt110.md:52（文書）"
+    rounding: "整数"
+  - id: N36cell33
+    value: 3
+    unit: ""
+    text: "3×3（a = 11.93 Å、b = 8.44 Å、63 原子の 7 層スラブ）"
+    text_en: a 3×3 cell (a = 11.93 Å, b = 8.44 Å; 63 atoms in seven layers)
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/clean_110/POSCAR:L3"
+    denominator: ""
+    population: "EPA モデルの Pt(110) 清浄スラブ（63 原子、DFT 入力）の格子 a=11.93221 Å(POSCAR:3)、b=8.43735 Å(POSCAR:4)、面積 100.676 Å²。a は [001]、3 繰り返し。本稿の本文で参照されている補助 id（タスク指定外）"
+    rounding: "小数 2 桁"
+  - id: N13
+    value: 1.82
+    unit: "J/m²"
+    text: "1.82–3.48 J/m²（中央値 2.31）"
+    text_en: 1.82–3.48 J/m² (median 2.31 J/m²)
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/split_summary_top.csv:L9"
+    denominator: "1,014"
+    population: "学習 1,014 件（train+val+test）の欠陥側 γ_top（MLIP 緩和後）の範囲 1.8192（:9 val 最小）-3.4792（:9 val 最大）。中央値 2.3068 は data/csv/{train,val,test}.csv の surface_energy_J_m2 の中央値 2.30229 に定数オフセット +0.004483（gamma_top_asym_minus_clean_sym、constants.json）を足した導出値（オフセットは train 中央値 2.30021→2.304697、val の最小・最大で一致を確認、scratch/n12_n13_train.py）。train 810 件のみでは範囲 1.8222-3.4443・中央値 2.3047（:5、目標 L2 と同値）"
+    rounding: "範囲=小数 2 桁、中央値=小数 2 桁（2.3068）"
+  - id: N14
+    value: 2.0854
+    unit: "J/m²"
+    text: "L1–L4 = 2.0854 / 2.3047 / 2.5517 / 2.7987 J/m²"
+    text_en: L1–L4 = 2.0854, 2.3047, 2.5517, and 2.7987 J/m²
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/targets.json:L2"
+    denominator: ""
+    population: "targets.json:2-5（t_1..t_4）。定義は同 :9 quantile_method: t_1=q10, t_2=q50, t_4=q90（学習 810 件、numpy linear）、t_3=(t_2+t_4)/2。四分位ではない"
+    rounding: "小数 4 桁"
+  - id: N15
+    value: 0.10
+    unit: "J/m²"
+    text: "±0.10 J/m²"
+    text_en: ±0.10 J/m²
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/g99_gate.py:L37"
+    denominator: "条件あり 128 件/水準（L1-L4）、無条件 64 件。分母は腕の非 broken 件数（全腕 broken=0 で要求数と一致。m43 の L4 のみ 127）"
+    population: "hit=|γ_post−t_k| ≤ 0.10（HIT_A=0.10、g99_gate.py:37,124）。γ_post は MACE-MH-1 緩和後。件数は eval_samples.csv（seed42: runs/20261002_bulkfix-v3-eval/results/eval_samples.csv の 576 行=128×4+64）で確認"
+    rounding: "小数 2 桁"
+  - id: N16
+    value: 0.180
+    unit: ""
+    text: "+0.180 [0.082, 0.261]"
+    text_en: +0.180 [0.082, 0.261]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json:L31"
+    denominator: "128 vs 64"
+    population: "学習 seed42 モデル・生成 seed42 の L3（目標 2.5517）の窓内率差（条件あり−無条件）27/128 vs 2/64、Newcombe 95% CI。MLIP 緩和後。eval_samples.csv から hit と CI を独立再計算して全桁一致（scratch/n14_n21_hit_recompute.py）"
+    rounding: "小数 3 桁"
+  - id: N17
+    value: 0.164
+    unit: ""
+    text: "+0.164 [0.086, 0.238]"
+    text_en: +0.164 [0.086, 0.238]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json:L40"
+    denominator: "128 vs 64"
+    population: "同 L4（目標 2.7987）21/128 vs 0/64。同条件・同再計算"
+    rounding: "小数 3 桁"
+  - id: N16L1
+    value: -0.031
+    unit: ""
+    text: "−0.031 [−0.177, 0.115]"
+    text_en: −0.031 [−0.177, 0.115]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json:L50"
+    denominator: "128 vs 64"
+    population: "seed42 の L1（目標 2.0854）58/128 vs 31/64。CI は 0 を含む。同再計算"
+    rounding: "小数 3 桁"
+  - id: N16L2
+    value: -0.086
+    unit: ""
+    text: "−0.086 [−0.220, 0.037]"
+    text_en: −0.086 [−0.220, 0.037]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json:L59"
+    denominator: "128 vs 64"
+    population: "seed42 の L2（目標 2.3047）25/128 vs 18/64。CI は 0 を含む。同再計算"
+    rounding: "小数 3 桁"
+  - id: N18
+    value: 0.203
+    unit: ""
+    text: "+0.203 [0.087, 0.298]"
+    text_en: +0.203 [0.087, 0.298]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json:L436"
+    denominator: "128 vs 64"
+    population: "学習 seed44（m44）モデルの L3 36/128 vs 5/64、Newcombe 95%。m44 は m43 が FLAG だったため足した逐次追加。学習は gpuix、生成は L4・U を gpuxx で実行（決定記録 2026-10-30_design99-101-m44-and-2d-results-and-paper-wording.md:67-76）。gen_m44/results/eval_samples.csv から独立再計算で一致"
+    rounding: "小数 3 桁"
+  - id: N19
+    value: 0.203
+    unit: ""
+    text: "+0.203 [0.120, 0.281]"
+    text_en: +0.203 [0.120, 0.281]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json:L445"
+    denominator: "128 vs 64"
+    population: "m44 の L4 26/128 vs 0/64。同条件・同再計算"
+    rounding: "小数 3 桁"
+  - id: N20
+    value: 0.047
+    unit: ""
+    text: "+0.047 [−0.070, 0.143]"
+    text_en: +0.047 [−0.070, 0.143]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json:L336"
+    denominator: "128 vs 64"
+    population: "学習 seed43（m43）モデルの L3 22/128 vs 8/64。CI は 0 を含む（B_hit=FLAG）。gen_m43/results/eval_samples.csv から独立再計算で一致"
+    rounding: "小数 3 桁"
+  - id: N21
+    value: 0.142
+    unit: ""
+    text: "+0.142 [0.066, 0.213]"
+    text_en: +0.142 [0.066, 0.213]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json:L345"
+    denominator: "127 vs 64"
+    population: "m43 の L4 18/127 vs 0/64（非 broken 127 件、要求は 128）。同再計算で一致"
+    rounding: "小数 3 桁"
+  - id: N37
+    value: 2.14
+    unit: "J/m²"
+    text: "2.14 J/m²"
+    text_en: 2.14 J/m²
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/eval_samples.csv:L2"
+    denominator: "64（無条件 U、broken 0）"
+    population: "学習 seed42 モデル・生成 seed42 の無条件 64 件の緩和後 γ 中央値 2.1400（eval_samples.csv の arm==U 行の gamma_post、scratch/n37_umedian.py）。他モデル・seed の同中央値: gen_s43 2.1482、gen_s44 2.1308、m43 2.1666、m44 2.1417（各 n=64）、設計図105 の 10 seed 合算 U（n=1280）2.1655。範囲 2.13-2.17。仕様カードの基準値も 2.140（docs/model-specs/bulkfix-v3-pt110.yaml:492）。期待値『2.03–2.11』は旧 γ 条件モデル（gen356）の値（docs/design/02_known-issues.md:14）で v3 の値ではない"
+    rounding: "小数 2 桁（2.1400）"
+  - id: N26
+    value: 3840
+    unit: ""
+    text: "生成 seed 10 本（45–54）・3,840 件"
+    text_en: ten generation seeds (3,840 structures)
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L3"
+    denominator: ""
+    population: "学習 seed42 モデルによる生成 seed 45-54 の 10 本、各 seed で L3・L4・無条件 U を 128 件ずつ。腕別 L3 1,280 / L4 1,280 / U 1,280（v105_gate.md:11-13、eval_samples.csv で再集計して broken_post=0）。seed42 は発見標本、45-54 は確認標本"
+    rounding: "整数"
+  - id: N22
+    value: 0.040
+    unit: ""
+    text: "+0.040 [0.024, 0.056]"
+    text_en: +0.040 [0.024, 0.056]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L19"
+    denominator: "1280 vs 1280"
+    population: "学習外∧窓内の率差 Δ_3（L3 腕 82/1280 vs U 31/1280）、Newcombe 95%。学習外 NT = match_split ∈ {val, test, enum_other, novel}（サイト占有キー）、unassignable は NT に含めず miss。分母は要求数 1280、10 seed 合算。eval_samples.csv から独立再計算で全桁一致（scratch/n22_n27_v105_recompute.py）"
+    rounding: "小数 3 桁"
+  - id: N23
+    value: 0.052
+    unit: ""
+    text: "+0.052 [0.039, 0.066]"
+    text_en: +0.052 [0.039, 0.066]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L20"
+    denominator: "1280 vs 1280"
+    population: "Δ_4（L4 70/1280 vs U 4/1280）。同定義・同再計算"
+    rounding: "小数 3 桁"
+  - id: N24
+    value: 0.150
+    unit: ""
+    text: "+0.150 [0.123, 0.177]"
+    text_en: +0.150 [0.123, 0.177]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L26"
+    denominator: "1280 vs 1280"
+    population: "窓内全体 Δ^all_3（L3 284/1280 vs U 92/1280）。同 10 seed 合算・同再計算で一致"
+    rounding: "小数 3 桁"
+  - id: N25
+    value: 0.165
+    unit: ""
+    text: "+0.165 [0.143, 0.187]"
+    text_en: +0.165 [0.143, 0.187]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L27"
+    denominator: "1280 vs 1280"
+    population: "窓内全体 Δ^all_4（L4 230/1280 vs U 19/1280）。同再計算で一致"
+    rounding: "小数 3 桁"
+  - id: N27a
+    value: 0.006
+    unit: ""
+    text: "+0.006 [−0.003, 0.016]"
+    text_en: +0.006 [−0.003, 0.016]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L36"
+    denominator: "1280 vs 1280"
+    population: "novel（学習にも列挙にも無い配置）のみの Δ_3、21 vs 13。感度解析 (s2)（判定には使わず FLAG 扱い）。再計算値 +0.0063 [−0.0029, +0.0158]"
+    rounding: "小数 3 桁"
+  - id: N27b
+    value: 0.009
+    unit: ""
+    text: "+0.009 [0.003, 0.016]"
+    text_en: +0.009 [0.003, 0.016]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L36"
+    denominator: "1280 vs 1280"
+    population: "novel のみの Δ_4、12 vs 1。感度解析 (s2)。再計算値 +0.0086 [+0.0032, +0.0156]"
+    rounding: "小数 3 桁"
+  - id: N38
+    value: 403
+    unit: ""
+    text: "576 件中 403 件（70%）"
+    text_en: 403 of 576 (70%)
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/novel_only/summary.json:L25"
+    denominator: "576（seed42 評価の全生成 = L1-L4 各 128 + U 64。割付不能 40 件を含む）"
+    population: "match_split=='train'（緩和後構造のサイト占有キーが学習 train のキーと一致）の件数。eval_samples.csv の match_split 列から再集計: train 403 / val 40 / test 44 / novel 47 / unassignable 40 / multi_split 1 / enum_other 1（scratch/n38_match_split.py、summary.json:23-25 と一致）。403/576=0.6997"
+    rounding: "整数、率は 70%（0.6997）"
+  - id: N38b
+    value: 403
+    unit: ""
+    text: "割付可能な 536 件中 403 件（75%）"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/rediscovery.csv:L56"
+    denominator: "536（576 から割付不能 40 を除く）"
+    population: "同 403 を割付可能な 536 件で割った 0.7519（rediscovery.csv:56 の value）。分母に割付不能を含めない版。設計図105 の 10 seed（3,840 件）では train 2,463 件=64.1%、割付可能 3,462 件基準で 71.1%（eval_samples.csv 再集計）。補助 id（タスク指定外）"
+    rounding: "小数 2 桁（0.7519）"
+  - id: N28
+    value: 0.8996
+    unit: ""
+    text: "ρ = 0.8996 [0.694, 0.997]"
+    text_en: ρ = 0.8996 [0.694, 0.997]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json:L510"
+    denominator: "50"
+    population: "DFT 50 件（L1-L4 と無条件 U 各 10 件、学習 seed42 モデルの生成 seed43 標本 s43 から選定）の ρ_DM=Spearman(γ_DFT_abs, γ_MACE_post)。点推定は dft_table.csv（51 行=sample 50+clean 1、全 converged）から再計算して 0.89964 で一致。CI は g99_gate.json の構造単位ブートストラップ 10,000 回（L95 0.6938, U95 0.9967）。独立に Python random(seed1) で再実行した CI は [0.685, 0.997] で近似一致（RNG が違うため全桁一致はせず、本表の CI は json 値）。計算種別: DFT イオン緩和（NSW=200, IBRION=2, EDIFFG=−0.02、dft/calc/*/INCAR）で単点ではない"
+    rounding: "ρ=小数 4 桁、CI=小数 3 桁"
+  - id: N29
+    value: 0.2073
+    unit: ""
+    text: "ρ = 0.2073 [−0.141, 0.533]（n = 40）"
+    text_en: ρ = 0.2073 [−0.141, 0.533] (n = 40)
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json:L518"
+    denominator: "40（L1-L4 の DFT 各 10 件）"
+    population: "ρ_kD=Spearman(水準 k, γ_DFT_abs)（L 腕の sample 40 件）。点推定を dft_table.csv から再計算して 0.20727 で一致。CI は json（L95 −0.1410, U95 0.5333）、独立 Python ブートストラップ [−0.139, 0.532]。D2=FLAG（n=40 では順序を確定できない）"
+    rounding: "ρ=小数 4 桁、CI=小数 3 桁"
+  - id: N30
+    value: -0.1505
+    unit: "J/m²"
+    text: "−0.1505 J/m²"
+    text_en: "−0.1505 J m⁻²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261006_pt110-n52-mr-dft/results/dft_summary.md:L12"
+    denominator: ""
+    population: "2×4 セル N=52（空孔 4 個相当）の genMR（モデル生成の (1×2) missing-row 型）の DFT Δγ=−0.150501 J/m²（清浄 Pt(110) 比、段 A=DFT イオン緩和、収束 True）。同条件の手組み MR −0.150488（:13）。単点（sp861 段）では −0.1468（:20）。本文は『Δγ_DFT = −0.1505 J m⁻²（清浄 2×4 スラブ基準）』の形（設計図130 M14 で text を符号つきに改めた）"
+    rounding: "小数 4 桁"
+
+  # ===== Ir / Cu 対照、Au 限界 =====
+  - id: N31
+    value: 0
+    unit: ""
+    text: "0/10,082 件"
+    text_en: 0 of 10,082
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20260817_cu110-negative-control-scaleup/results/hit_table.md:L11"
+    denominator: "10,082（組成フィルタ後。生成 10,240 − 構造復元失敗 116 − 組成混入除去 42）"
+    population: "Cu(110) 3×3、累積（既存 2,048 + 新規 8,192 生成）。閾値 σ=max（γ_defect < γ_pristine − 0.0734 J/m²）。δ_e・σ=median でも 0/10,082（hit_table.md:9-10 付近の同表）。分母が要求数 10,240 でなくフィルタ後である点に注意（t1_negative-control-symmetry.md:22）"
+    rounding: "整数"
+  - id: N32
+    value: 7
+    unit: ""
+    text: "7/3,743 件"
+    text_en: 7 of 3,743
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20260817_cu110-negative-control-scaleup/results/hit_table.md:L11"
+    denominator: "3,743（組成フィルタ後の再計数値。生成 4,096）"
+    population: "Ir(110) 3×3、累積（主掃引 20260721 + ブースター 20260722）、σ=max（γ_defect < γ_pristine − 0.1033 J/m²）の Ir 再計数値（主掃引・ブースターとも組成フィルタ適用、1,920+1,823=3,743）。公表値は 7/3,750（主掃引が未フィルタ。同行）。δ_e でも 7/3,743、σ=median は 9/3,743（同表）"
+    rounding: "整数"
+  - id: N33
+    value: 0.000106
+    unit: ""
+    text: "片側 Fisher 検定 p = 1.06×10⁻⁴"
+    text_en: "p = 1.06 × 10⁻⁴ (one-sided Fisher exact test)"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20260817_cu110-negative-control-scaleup/results/fisher_and_ci.json:L3"
+    denominator: "Cu 0/10,082 vs Ir 7/3,743"
+    population: "分割表 [[Ir hit 7, Ir 非 hit 3,736], [Cu hit 0, Cu 非 hit 10,082]]、片側 Fisher 厳密（対立仮説=Ir の hit 率 > Cu）。p=0.00010619512785（json）を hypergeometric で独立再計算し一致（scratch/n31_n33_fisher.py）。参考: 分母を要求数（Cu 10,240・Ir 4,096）にすると p=1.55×10⁻⁴"
+    rounding: "有効数字 3 桁（1.06×10⁻⁴）"
+  - id: N34
+    value: -0.1598
+    unit: "J/m²"
+    text: "−0.1598 J/m²"
+    text_en: −0.1598 J/m²
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20260723_g3-dft-relaxation/gamma_relaxed_comparison.csv:L2"
+    denominator: ""
+    population: "Ir hit（ir_g300、3×3、63 原子）の DFT 緩和後 Δγ（清浄 Ir(110) ir_pristine 比、delta_gamma_relaxed_vs_pristine_Jm2 列）。DFT イオン緩和 22 ステップ、収束。清浄の緩和後 γ=2.8827、hit の緩和後 γ=2.7229、DFT 単点 γ 2.8718 → 緩和で −0.1489"
+    rounding: "小数 4 桁"
+  - id: N39
+    value: 0.020
+    unit: "J/m²"
+    text: "0.020–0.033 J/m²"
+    text_en: 0.020–0.033 J/m²
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20260820_cell-robustness-dft/results/arm1_summary.md:L28"
+    denominator: ""
+    population: "Au(110): 理想 (1×2) missing row（(2,3) セル 39 原子）の DFT Δγ=−0.071376（arm1_summary.md:28）と、Au 生成 hit の DFT 緩和後 Δγ（runs/20260723_g3-dft-relaxation/gamma_relaxed_comparison.csv:6-10: −0.0512, −0.0389, −0.0404, −0.0396, −0.0408）との差の範囲 0.0202–0.0325（scratch/n35_n39_dilution.py）。(1×2) の方が生成構造より低い。各 Δγ は同一セルの清浄面比"
+    rounding: "小数 3 桁"
+  - id: N43
+    value: 585
+    unit: ""
+    text: "1,024 件中 585 件"
+    text_en: "585 of 1,024"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_mace_gen-epasurf-s42-20260808.json:L167"
+    denominator: "1024"
+    population: "無条件生成 1,024 要求のうち、緩和後に (110) と判定された構造数（n_generated_in_facet=585、同 json の uncond ブロック n_requested=1024 :L77,L119）。面方位の対照（条件なし）として使う"
+    rounding: "整数"
+  - id: N44
+    value: 0
+    unit: ""
+    text: "1,920 件（15 の目標断片 EPA × 128 件）"
+    text_en: "1,920 structures (15 target fragment EPA values × 128)"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/docs/model-specs/pt3facet-epasurf.yaml:L73"
+    denominator: "15×128"
+    population: "3×3 (110) 低 γ 探索の条件あり生成。無条件は 1,024 件（同 :73、pipeline.yaml:452 n_requested cond 1920/uncond 1024）。guidance 2.0"
+    rounding: ""
+  - id: N45
+    value: 0
+    unit: ""
+    text: "−5.00〜−4.60 eV/atom"
+    text_en: "−5.00 to −4.60 eV/atom"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/manuscript_metrics_gen-epasurf-s42-20260808.json:L608"
+    denominator: "178"
+    population: "学習データの (110) 178 件の EPA 範囲（dataset.csv facet=110: 最小 −5.002846、最大 −4.599780。平均 −4.7855、SD 0.0878）"
+    rounding: ""
+  - id: N46
+    value: 0
+    unit: ""
+    text: "450 eV"
+    text_en: "450 eV"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/cand_epa_-4.8_gen_23/INCAR:L1"
+    denominator: ""
+    population: "ENCUT=450（3×3 と 2×4 の両系で同値。2×4: runs/20261026_bulkfix-v3-robustness/dft/calc/s43_L1_0/INCAR）"
+    rounding: ""
+  - id: N47
+    value: 0
+    unit: ""
+    text: "5×7×1（3×3）と 5×4×1（2×4）"
+    text_en: "5×7×1 (3×3) and 5×4×1 (2×4)"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/cand_epa_-4.8_gen_23/KPOINTS:L4"
+    denominator: ""
+    population: "Γ 中心メッシュ。2×4 は ${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/calc/s43_L1_0/KPOINTS:L3-4"
+    rounding: ""
+  - id: N48
+    value: 0
+    unit: ""
+    text: "0.02 eV/Å"
+    text_en: "0.02 eV/Å"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/cand_epa_-4.8_gen_23/INCAR:L3"
+    denominator: ""
+    population: "EDIFFG=−0.02（力収束）。IBRION=2、NSW=200、ISIF=2。両系同値"
+    rounding: ""
+  - id: N49
+    value: 0
+    unit: ""
+    text: "0.2 eV"
+    text_en: "0.2 eV"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/cand_epa_-4.8_gen_23/INCAR:L8"
+    denominator: ""
+    population: "ISMEAR=1（Methfessel–Paxton）、SIGMA=0.2。両系同値"
+    rounding: ""
+  - id: N50
+    value: 0
+    unit: ""
+    text: "20 Å 以上"
+    text_en: "at least 20 Å"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/cand_epa_-4.8_gen_23/POSCAR:L5"
+    denominator: ""
+    population: "真空厚: 3×3 は c=29.8436 Å − スラブ厚 9.494 Å ≈ 20.35 Å、2×4 は c=31.1939 − 9.497 ≈ 21.70 Å（scout が POSCAR の z 分数から算出、有効数字 3 桁）"
+    rounding: ""
+  - id: N51
+    value: 0
+    unit: ""
+    text: "下 5 層 45 原子"
+    text_en: "the lower five layers (45 atoms)"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/cand_epa_-4.8_gen_23/POSCAR:L10"
+    denominator: ""
+    population: "3×3 DFT の固定原子（Selective dynamics F F F 45 行 :L10-54、可動 18 行 :L55-72、meta.json nfix=45）"
+    rounding: ""
+  - id: N52
+    value: 0
+    unit: ""
+    text: "18 原子"
+    text_en: "18 atoms"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/09_reconstruct/scripts/run.py:L849"
+    denominator: ""
+    population: "生成領域の原子数。参照 63 原子スラブの上位 18 原子を生成 18 原子で置換（build_reconstructed_slab :L849-858）。EPA の分母 N_top は切り出した表面側原子の実数 16〜20（04_dataset/scripts/build_dataset.py:L352-362、10_evaluate/scripts/sp_epa.py:L101,110）"
+    rounding: ""
+  # ===== 面方位 15 目標（設計図 112）。再集計: scratch/n54_facet_15targets.py → n54_facet_15targets.json =====
+  - id: N53
+    value: 15
+    unit: ""
+    text: "−5.7〜−4.3 eV/atom の 0.1 刻み 15 点"
+    text_en: "15 values from −5.7 to −4.3 eV/atom in steps of 0.1 eV/atom"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n54_facet_15targets.json:L188"
+    denominator: ""
+    population: "EPA 条件付き生成（3×3、EPA 条件モデル seed42、CFG 2.0、run gen-epasurf-s42-20260808）の目標 EPA（cond=epa_-5.7 … epa_-4.3）。各 128 要求。一次: ${PROJECT_ROOT}/pt-surface-model-for-paper/09_reconstruct/output/gen-epasurf-s42-20260808/recon_summary.csv（cond 列）、同 10_evaluate/output/gen-epasurf-s42-20260808/post_relax_epa.csv（cond・facet 列）。照合: docs/conference/acsin16/figs_v3/numbers/F1B.json の counts_by_target（15 目標すべて一致）"
+    rounding: "整数"
+  - id: N54
+    value: 3
+    unit: ""
+    text: "−5.2〜−4.9 eV/atom"
+    text_en: "−5.2 to −4.9 eV/atom"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n54_facet_15targets.json:L197"
+    denominator: "15"
+    population: "切替域。switch_targets = 多数派の件数が 128 件中 123 件未満の目標。該当は −5.2（(111) 111）・−5.0（(100) 121）・−4.9（(110) 112）の 3 目標（value=3 はこの目標数）。範囲表記は最小〜最大（−5.2〜−4.9）。−5.1 は多数派 (100) が 128 件で switch_targets には入らないが、範囲の内側にある。一次: recon_summary.csv・post_relax_epa.csv（gen-epasurf-s42-20260808、N53 参照）。しきい値 123 は n54_facet_15targets.py の THRESH"
+    rounding: "整数"
+  - id: N55
+    value: 123
+    unit: ""
+    text: "128 件中 123 件以上"
+    text_en: "at least 123 of 128"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n54_facet_15targets.json:L199"
+    denominator: "128（要求数。slab completion で失われた分も分母に含む）"
+    population: "切替域（N54）の外の 12 目標（−5.7〜−5.3 と −4.8〜−4.3）での、多数派の面（−5.7〜−5.3 は (111)、−4.8〜−4.3 は (110)）の件数の最小値（最小は −4.6 の 123）。一次: recon_summary.csv・post_relax_epa.csv（gen-epasurf-s42-20260808）"
+    rounding: "整数"
+  - id: N56
+    value: 17
+    unit: ""
+    text: "1,920 件中 17 件"
+    text_en: "17 of 1,920"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n54_facet_15targets.json:L200"
+    denominator: "1920（15 目標 × 128 要求）"
+    population: "スラブ補完で構造が得られなかった要求の合計（lost = 要求数 − post_relax_epa.csv の行数、目標別に合計）。一次: recon_summary.csv・post_relax_epa.csv（gen-epasurf-s42-20260808）。N44 の 1,920 件と同じ母集団"
+    rounding: "整数"
+  # ===== DFT 窓内残存・外挿目標の開示（設計図 113）。集計: scratch/n53_dft_window_retention.py・scratch/n57_lowgamma_by_target.py =====
+  - id: N57
+    value: 10
+    unit: ""
+    text: "各水準 10 件"
+    text_en: "10 per level"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/scripts/d_select.py:L67"
+    denominator: ""
+    population: "DFT 50 件は学習 seed42 モデルの生成 seed43 標本（gen_s43）から選んだ（L1〜L4 と無条件 U 各 10 件）。窓は |γ−t| ≤ 0.10 J/m²（t は水準ごとの目標 γ。n53_dft_window_retention.json の target_check）。DFT の γ は gamma_dft_abs = 1.8949 + Δγ_DFT（1.8949 は MLIP の清浄面 γ。N40）。集計: scratch/n53_dft_window_retention.py → n53_dft_window_retention.json。選抜規則: d_select.py:22（READ_COLS = arm, i, N, broken_post のみ。γ 列は読まない）、:67-68（L は共通の i を昇順に先頭 10 件、U は i<64 の broken_post でない i を昇順に先頭 10 件）。broken_post に該当する構造は各腕 0 件で、結果として i=0〜9 の先頭 10 件（n53_dft_window_retention.json:L71 の a_selection）。窓内かどうかも見ていない"
+    rounding: "整数"
+  - id: N58
+    value: 7
+    unit: ""
+    text: "10 件中 7 件"
+    text_en: "7 of 10"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n53_dft_window_retention.json:L178"
+    denominator: "10（L1〜L4 の 4 水準で、MLIP の γ が自水準の窓内だった構造の合計。L1 3 + L2 3 + L3 2 + L4 2）"
+    population: "DFT 50 件は学習 seed42 モデルの生成 seed43 標本（gen_s43）から選んだ（L1〜L4 と無条件 U 各 10 件）。窓は |γ−t| ≤ 0.10 J/m²（t は水準ごとの目標 γ。n53_dft_window_retention.json の target_check）。DFT の γ は gamma_dft_abs = 1.8949 + Δγ_DFT（1.8949 は MLIP の清浄面 γ。N40）。集計: scratch/n53_dft_window_retention.py → n53_dft_window_retention.json。MLIP で窓内だった 10 件のうち DFT でも窓内に残ったのは L1 3/3、L2 3/3、L3 1/2、L4 0/2 で計 7 件（b_retention）。MLIP 窓内の件数が水準あたり 2〜3 件の小標本"
+    rounding: "整数"
+  - id: N59
+    value: 1
+    unit: ""
+    text: "L3 で 2 件中 1 件、L4 で 2 件中 0 件"
+    text_en: "1 of 2 at L3 and 0 of 2 at L4"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n53_dft_window_retention.json:L178"
+    denominator: "2（各水準で MLIP の γ が窓内だった構造数）"
+    population: "DFT 50 件は学習 seed42 モデルの生成 seed43 標本（gen_s43）から選んだ（L1〜L4 と無条件 U 各 10 件）。窓は |γ−t| ≤ 0.10 J/m²（t は水準ごとの目標 γ。n53_dft_window_retention.json の target_check）。DFT の γ は gamma_dft_abs = 1.8949 + Δγ_DFT（1.8949 は MLIP の清浄面 γ。N40）。集計: scratch/n53_dft_window_retention.py → n53_dft_window_retention.json。L3 は s43_L3_3 が MLIP 2.541→DFT 2.364 で窓（2.452〜2.652）の外へ出て 1/2、L4 は s43_L4_1（MLIP 2.852→DFT 1.917）と s43_L4_4（2.882→2.532）がともに窓（2.699〜2.899）の外へ出て 0/2（b_retention の dropped）。MLIP 窓内の件数が水準あたり 2〜3 件の小標本。value は L3 の残存数"
+    rounding: "整数"
+  - id: N60
+    value: 4
+    unit: ""
+    text: "4 件（最大変位 > 1 Å。いずれも DFT の Δγ が MLIP より低い）"
+    text_en: "4 structures (maximum displacement > 1 Å; in all four Δγ_DFT is lower than the MLIP Δγ)"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n53_dft_window_retention.json:L1650"
+    denominator: "50（DFT 緩和した 50 件）"
+    population: "DFT 50 件は学習 seed42 モデルの生成 seed43 標本（gen_s43）から選んだ（L1〜L4 と無条件 U 各 10 件）。窓は |γ−t| ≤ 0.10 J/m²（t は水準ごとの目標 γ。n53_dft_window_retention.json の target_check）。DFT の γ は gamma_dft_abs = 1.8949 + Δγ_DFT（1.8949 は MLIP の清浄面 γ。N40）。集計: scratch/n53_dft_window_retention.py → n53_dft_window_retention.json。DFT 緩和（POSCAR→CONTCAR、最小像）での最大変位が 1 Å を超えた構造: s43_L3_3 1.862 Å、s43_L3_7 1.464 Å、s43_L4_1 2.695 Å、s43_L4_4 1.388 Å（per_structure_displacement :L1650、L4 の 2 点の詳細は c_outliers :L368）。4 件は |DFT γ − MLIP γ| の上位 4 件と一致し、いずれも DFT の γ の方が低い。別の極小へ落ちたのか MLIP の誤りかは判別できない"
+    rounding: "整数"
+  - id: N61
+    value: 12
+    unit: ""
+    text: "26 件中 12 件"
+    text_en: "12 of 26"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n57_lowgamma_by_target.json:L31"
+    denominator: "26（清浄面より低い γ の (110) 構造。N7 の 26/1920 と同じ集合）"
+    population: "目標 EPA が (110) 学習 EPA の最大値 −4.599780（N45）より高い目標 −4.5・−4.4・−4.3 の k_sub_pristine の合計（7+1+4=12）。by_target_breakdown.110 は ${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_mace_gen-epasurf-s42-20260808.json:L236-273。EPA 条件モデル seed42、MLIP 緩和後、δ=0.0100 J/m²（N7 と同じ）"
+    rounding: "整数"
+  - id: N62
+    value: 0.046
+    unit: "J/m²"
+    text: "0.05 J/m² 以内"
+    text_en: "within 0.05 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261102_outlier-mlip-rerelax/results/outlier_rerelax.json:L47"
+    denominator: "4 構造 × 2 幾何（N60 の 4 件。MLIP 緩和後 A と DFT 緩和後 D）"
+    population: "設計図114（${PROJECT_ROOT}/fcc-surface/docs/design/114_l4_outlier_mlip_rerelax.md）、job 752483。|γ_MLIP − γ_DFT| を A（DFT の値は OUTCAR 第 1 イオンステップ）と D（OUTCAR 最終）で計算した 8 値の最大 0.04596（s43_L4_4 の A、:L47）。他: L4_1 0.031/0.016、L4_4 0.046/0.034、L3_3 0.030/0.006、L3_7 0.016/0.006（A/D）。W1（MLIP の再現 ≤1e-3）・W2（DFT の式の再現 ≤1e-4）は全件成立。集計 runs/20261102_outlier-mlip-rerelax/scripts/o_aggregate.py"
+    rounding: "上限を 0.05 に切り上げ"
+  - id: N63
+    value: 0.049
+    unit: "Å"
+    text: "0.05 Å 以内"
+    text_en: "within 0.05 Å"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261102_outlier-mlip-rerelax/results/outlier_rerelax.json:L135"
+    denominator: "4 構造（N60 の 4 件）"
+    population: "DFT 緩和後の構造 D から MACE-MH-1 で緩和し直した構造 B と D の自由原子 RMSD（x,y 最小像）の最大 0.0492 Å（s43_L3_7、:L135）。他 0.042・0.048・0.047。B と MLIP 緩和後 A の RMSD は 0.30〜0.76 Å で、B は A に戻らない。緩和設定は元の評価と同一（pipeline/relax_slabs.py、fmax 0.01、下 32 原子固定）。判定は L4_1・L4_4・L3_3 が V1（再緩和で γ が 0.10 J/m² 以上低下）、L3_7 は低下 0.074 で V2（τ 未満。MLIP−DFT 差は 0.02 以内）"
+    rounding: "上限を 0.05 に切り上げ"
+  - id: N64
+    value: 1.23
+    unit: ""
+    text: "1.23 [0.98, 1.54]"
+    text_en: 1.23 [0.98, 1.54]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L31"
+    denominator: "312/793"
+    population: "RR_3 = 学習外∧窓内率 82/312 ÷ 学習配置∧窓内率 170/793（L3 腕、10 seed 合算）。95% 区間は v105_gate.py の定義。検収: ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-11-02_design105-102-gate-results-and-wording.md:40-43"
+    rounding: "小数 2 桁"
+  - id: N65
+    value: 0.98
+    unit: ""
+    text: "0.98 [0.76, 1.26]"
+    text_en: 0.98 [0.76, 1.26]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L32"
+    denominator: "385/842"
+    population: "RR_4 = 学習外∧窓内率 70/385 ÷ 学習配置∧窓内率 157/842（L4 腕、10 seed 合算）。検収: ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-11-02_design105-102-gate-results-and-wording.md:40-43"
+    rounding: "小数 2 桁"
+  - id: N66
+    value: 0.27
+    unit: ""
+    text: "0.27 [0.18, 0.36]"
+    text_en: 0.27 [0.18, 0.36]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L31"
+    denominator: "Δ_k/Δ^all_k"
+    population: "S_3 = Δ_3/Δ^all_3（+0.0398/+0.1500）。区間は seed 単位の復元抽出 1 万回（random.Random(1)）、Δ^all>0 の複製のみの 2.5/97.5 パーセンタイル。検収: ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-11-02_design105-102-gate-results-and-wording.md:40-43"
+    rounding: "小数 2 桁"
+  - id: N67
+    value: 0.31
+    unit: ""
+    text: "0.31 [0.23, 0.38]"
+    text_en: 0.31 [0.23, 0.38]
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L32"
+    denominator: "Δ_k/Δ^all_k"
+    population: "S_4 = Δ_4/Δ^all_4（+0.0516/+0.1648）。区間は S_3 と同じ方法。gatekeeper 再計算の端は 0.2342/0.3843（乱数の再シード差、2 桁では一致）。検収: ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-11-02_design105-102-gate-results-and-wording.md:40-43"
+    rounding: "小数 2 桁"
+  - id: N68
+    value: 192
+    unit: ""
+    text: "192 件すべて"
+    text_en: all 192
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261102_k1-zero-shot-4x8/results/g111_gate.json:L13"
+    denominator: "192（要求数。U・L3・L4 各 64）"
+    population: "2×4 で学習した v3（学習 seed42 の ckpt 1 本）を再学習なしで 4×8 セル（足場 128 原子固定）に持ち出した生成物。broken は U・L3・L4 とも 0/64（g111_gate.json:L13・L21・L29、Wilson 上限 0.057）。判定 G-K1-0 PASS。決定記録 ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-11-04_k1-pilot-h-valid-only.md"
+    rounding: "整数"
+  - id: N69
+    value: 2.1037
+    unit: "J/m²"
+    text: "2.10 J/m²"
+    text_en: 2.10 J/m²
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261102_k1-zero-shot-4x8/results/g111_gate.json:L40"
+    denominator: "U 64 件（非 broken 64/64）"
+    population: "4×8 セル・無条件生成の MLIP 緩和後 γ の中央値 2.1037（bootstrap 95% [2.0909, 2.1188]、L46-47）。判定 G-K1-1 PASS（基準 2.140 との差 −0.036、帯 ±0.15）"
+    rounding: "小数 2 桁"
+  - id: N70
+    value: 2.14
+    unit: "J/m²"
+    text: "2.14 J/m²"
+    text_en: 2.14 J/m²
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261102_k1-zero-shot-4x8/results/g111_gate.json:L43"
+    denominator: "U 64 件（非 broken）"
+    population: "2×4 セル・学習 seed42 モデルの無条件生成の MLIP 緩和後 γ の中央値 2.1400（G-K1-1 の基準。出典の定義は ${PROJECT_ROOT}/fcc-surface/docs/design/111_k1_zero_shot_4x8_cell.md:96、estimates.json:123）"
+    rounding: "小数 2 桁"
+  - id: N71
+    value: 0
+    unit: ""
+    text: "条件ありで 64 件中 0 件、無条件で 64 件中 0 件"
+    text_en: 0 of 64 with the condition and 0 of 64 without it
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261102_k1-zero-shot-4x8/results/g111_gate.json:L52"
+    denominator: "要求数 64（条件あり L3）・64（無条件）"
+    population: "4×8 セルの L3（目標 2.5517、窓 ±0.10）の窓内件数 xC=0/nC=64、xU=0/nU=64（L52-55）。差 0、Newcombe 95% [−0.057, +0.057]。判定 G-K1-2 KILL（H_valid_only、claim=False）。L4 も 0/64 vs 0/64（G-K1-3 KILL）。中央値 U 2.1037・L3 2.1273・L4 2.0887 で順序 U<L3<L4 は不成立（L92-97）"
+    rounding: "整数"
+  # ===== DFT 15 件の窓残存（設計図128）。集計: scratch/n72_dft15_window.py =====
+  - id: N72
+    value: 15
+    unit: ""
+    text: "各 5 件（計 15 件）"
+    text_en: "five per arm (15 in total)"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n72_dft15_window.json:L2"
+    denominator: "15（選定件数。未収束の 1 件を含む）"
+    population: "選定規則（設計図115:42–44）: 学習外かつ MLIP 窓内の構造から、各群（L3・L4・U）で novel を最大 3 件、続けて val/test を最大 2 件、(seed, i) の順に選ぶ。γ の値は使わない。窓 = converged かつ |γ_DFT − t_k| ≤ 0.10 J/m²、t_3 = 2.5517、t_4 = 2.7987（dft_summary.md:3–4）。群別の窓内件数は L3 4/5、L4 2/5、U 3/5（U は k=3 で 3/4、k=4 で 0/1）。L3 と L4 の順序比較はしない（設計図105:75）。出典集計: scratch/n72_dft15_window.py → n72_dft15_window.json（入力 runs/20261031_v3-nontrain-confirm/dft/results/dft_table.csv、role=clean の参照 1 行を除く）。 s45_L4_48 と s46_U_41 は同一構造の可能性がある（N=58、γ_MLIP 2.8406、E_DFT の差 0.5 meV。構造照合は未実施）。選定規則どおり別に数えている。 DFT は計算ノードが混在している（gx・yyx・yx・xx）。INCAR・KPOINTS・POTCAR・VASP バイナリは同一。"
+    rounding: "整数"
+  - id: N73
+    value: 9
+    unit: ""
+    text: "15 件中 9 件"
+    text_en: "9 of 15"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n72_dft15_window.json:L3"
+    denominator: "15（選定件数。未収束の 1 件を含む）"
+    population: "選定規則（設計図115:42–44）: 学習外かつ MLIP 窓内の構造から、各群（L3・L4・U）で novel を最大 3 件、続けて val/test を最大 2 件、(seed, i) の順に選ぶ。γ の値は使わない。窓 = converged かつ |γ_DFT − t_k| ≤ 0.10 J/m²、t_3 = 2.5517、t_4 = 2.7987（dft_summary.md:3–4）。群別の窓内件数は L3 4/5、L4 2/5、U 3/5（U は k=3 で 3/4、k=4 で 0/1）。L3 と L4 の順序比較はしない（設計図105:75）。出典集計: scratch/n72_dft15_window.py → n72_dft15_window.json（入力 runs/20261031_v3-nontrain-confirm/dft/results/dft_table.csv、role=clean の参照 1 行を除く）。 s45_L4_48 と s46_U_41 は同一構造の可能性がある（N=58、γ_MLIP 2.8406、E_DFT の差 0.5 meV。構造照合は未実施）。選定規則どおり別に数えている。 DFT は計算ノードが混在している（gx・yyx・yx・xx）。INCAR・KPOINTS・POTCAR・VASP バイナリは同一。"
+    rounding: "整数"
+  - id: N74
+    value: 1
+    unit: ""
+    text: "未収束の 1 件"
+    text_en: "one unconverged structure"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n72_dft15_window.json:L18"
+    denominator: "15（選定件数）"
+    population: "未収束は s46_L4_57（NSW 200 到達）。窓内には数えず窓外 6 件に含める（分母は選定件数）。s45_L4_48 と s46_U_41 は同一構造の可能性がある（N=58、γ_MLIP 2.8406、E_DFT の差 0.5 meV。構造照合は未実施）。選定規則どおり別に数えている。 DFT は計算ノードが混在している（gx・yyx・yx・xx）。INCAR・KPOINTS・POTCAR・VASP バイナリは同一。"
+    rounding: "整数"
+  - id: N75
+    value: -0.7383
+    unit: "J/m²"
+    text: "−0.74〜−0.38 J/m²"
+    text_en: "−0.74 to −0.38 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n72_dft15_window.json:L27"
+    denominator: "窓外 6 件（未収束 1 件を含む）"
+    population: "窓外 6 件の struct_id: s45_L3_14・s45_L4_48・s46_L4_57・s45_L4_10・s46_U_41・s45_U_93。残差 = γ_DFT − γ_MLIP。6 件ともイオンステップ数が 115〜200（決定記録 2026-11-02_design105-102-gate-results-and-wording.md:95）。value は残差の最小（−0.7383）で、最大は −0.3753。決定記録 95 行の「−0.37」は切り捨て表記で、四捨五入では −0.38 になる。s45_L4_48 と s46_U_41 は同一構造の可能性がある（N=58、γ_MLIP 2.8406、E_DFT の差 0.5 meV。構造照合は未実施）。選定規則どおり別に数えている。 DFT は計算ノードが混在している（gx・yyx・yx・xx）。INCAR・KPOINTS・POTCAR・VASP バイナリは同一。"
+    rounding: "小数 2 桁"
+  - id: N76
+    value: 0.1402
+    unit: "J/m²"
+    text: "0.14 J/m² 以内"
+    text_en: "at most 0.14 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n72_dft15_window.json:L30"
+    denominator: "窓内 9 件"
+    population: "窓内 9 件の |残差| の最大 0.1402（s46_L4_50）。残差 = γ_DFT − γ_MLIP。窓内 9 件のイオンステップ数は 14〜92（決定記録:95）。s45_L4_48 と s46_U_41 は同一構造の可能性がある（N=58、γ_MLIP 2.8406、E_DFT の差 0.5 meV。構造照合は未実施）。選定規則どおり別に数えている。 DFT は計算ノードが混在している（gx・yyx・yx・xx）。INCAR・KPOINTS・POTCAR・VASP バイナリは同一。"
+    rounding: "小数 2 桁"
+  # ===== 外部監査と再解析の反映（設計図130）。検証: scratch/n77_audit_numbers.py（--emit で本節を生成、通常実行で出典と照合） =====
+  - id: N77
+    value: 0.15
+    unit: ""
+    text: "+0.150"
+    text_en: "+0.150"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L5"
+    denominator: "128 vs 128 を 10 seed（seed 別の差の平均）"
+    population: "seed 別の差 d_s の平均。設計図129 A-1。10 seed 標本（学習 seed 42 のモデル、生成 seed 45–54）。hit = broken_post が偽かつ |γ_post − t_k| ≤ 0.10。分母は腕の行数（除外は miss）。推定量は seed 別の差 d_s = x_c/n_c − x_u/n_u の平均と、seed の添字 10 個を復元抽出する bootstrap（random.Random(20261112)、B=10000、パーセンタイル 2.5/97.5 の線形補間）。階層 all（窓内全体）、L3（目標 t_3）。pooled 差（参考）+0.1500 [+0.1232, +0.1769]。"
+    rounding: "小数 3 桁（0.1500）"
+  - id: N78
+    value: 0.13046875
+    unit: ""
+    text: "[0.130, 0.170]"
+    text_en: "[0.130, 0.170]"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L17"
+    denominator: "128 vs 128 を 10 seed"
+    population: "seed-cluster bootstrap 95% 区間（[0.1305, 0.1703]）。value は下限。設計図129 A-1。10 seed 標本（学習 seed 42 のモデル、生成 seed 45–54）。hit = broken_post が偽かつ |γ_post − t_k| ≤ 0.10。分母は腕の行数（除外は miss）。推定量は seed 別の差 d_s = x_c/n_c − x_u/n_u の平均と、seed の添字 10 個を復元抽出する bootstrap（random.Random(20261112)、B=10000、パーセンタイル 2.5/97.5 の線形補間）。階層 all（窓内全体）、L3（目標 t_3）。pooled 差（参考）+0.1500 [+0.1232, +0.1769]。"
+    rounding: "小数 3 桁"
+  - id: N79
+    value: 0.16484375
+    unit: ""
+    text: "+0.165"
+    text_en: "+0.165"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L409"
+    denominator: "128 vs 128 を 10 seed（seed 別の差の平均）"
+    population: "seed 別の差 d_s の平均。設計図129 A-1。10 seed 標本（学習 seed 42 のモデル、生成 seed 45–54）。hit = broken_post が偽かつ |γ_post − t_k| ≤ 0.10。分母は腕の行数（除外は miss）。推定量は seed 別の差 d_s = x_c/n_c − x_u/n_u の平均と、seed の添字 10 個を復元抽出する bootstrap（random.Random(20261112)、B=10000、パーセンタイル 2.5/97.5 の線形補間）。階層 all（窓内全体）、L4（目標 t_4）。pooled 差（参考）+0.1648 [+0.1432, +0.1875]。"
+    rounding: "小数 3 桁（0.1648）"
+  - id: N80
+    value: 0.1453125
+    unit: ""
+    text: "[0.145, 0.188]"
+    text_en: "[0.145, 0.188]"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L421"
+    denominator: "128 vs 128 を 10 seed"
+    population: "seed-cluster bootstrap 95% 区間（[0.1453, 0.1875]）。value は下限。設計図129 A-1。10 seed 標本（学習 seed 42 のモデル、生成 seed 45–54）。hit = broken_post が偽かつ |γ_post − t_k| ≤ 0.10。分母は腕の行数（除外は miss）。推定量は seed 別の差 d_s = x_c/n_c − x_u/n_u の平均と、seed の添字 10 個を復元抽出する bootstrap（random.Random(20261112)、B=10000、パーセンタイル 2.5/97.5 の線形補間）。階層 all（窓内全体）、L4（目標 t_4）。pooled 差（参考）+0.1648 [+0.1432, +0.1875]。"
+    rounding: "小数 3 桁"
+  - id: N81
+    value: 10
+    unit: ""
+    text: "10 本すべて（10/10）"
+    text_en: "all ten seeds"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L7"
+    denominator: "10 seed"
+    population: "d_s > 0 の seed 数。k=3 は n_pos=10・n_neg=0・n_zero=0、k=4 も n_pos=10・n_neg=0・n_zero=0（assert 済み）。設計図129 A-1。10 seed 標本（学習 seed 42 のモデル、生成 seed 45–54）。hit = broken_post が偽かつ |γ_post − t_k| ≤ 0.10。分母は腕の行数（除外は miss）。推定量は seed 別の差 d_s = x_c/n_c − x_u/n_u の平均と、seed の添字 10 個を復元抽出する bootstrap（random.Random(20261112)、B=10000、パーセンタイル 2.5/97.5 の線形補間）。"
+    rounding: "整数"
+  - id: N82
+    value: 0.025
+    unit: ""
+    text: "+0.025 [0.013, 0.038]"
+    text_en: "+0.025 [0.013, 0.038]"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L219"
+    denominator: "1280 vs 1280（10 seed 合算の行数。seed 別は 128 vs 128）"
+    population: "L3。階層 NT_noval = hit ∧ match_split ∈ {test, enum_other, novel}（val を除く model-fitting split の外）。seed 別の差の平均と seed-cluster bootstrap 95% 区間。pooled Newcombe（参考）+0.0250 [+0.0118, +0.0389]。設計図129 A-1。10 seed 標本（学習 seed 42 のモデル、生成 seed 45–54）。hit = broken_post が偽かつ |γ_post − t_k| ≤ 0.10。分母は腕の行数（除外は miss）。推定量は seed 別の差 d_s = x_c/n_c − x_u/n_u の平均と、seed の添字 10 個を復元抽出する bootstrap（random.Random(20261112)、B=10000、パーセンタイル 2.5/97.5 の線形補間）。"
+    rounding: "小数 3 桁"
+  - id: N83
+    value: 0.0359375
+    unit: ""
+    text: "+0.036 [0.024, 0.048]"
+    text_en: "+0.036 [0.024, 0.048]"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L623"
+    denominator: "1280 vs 1280（10 seed 合算の行数。seed 別は 128 vs 128）"
+    population: "L4。階層 NT_noval = hit ∧ match_split ∈ {test, enum_other, novel}（val を除く model-fitting split の外）。seed 別の差の平均と seed-cluster bootstrap 95% 区間。pooled Newcombe（参考）+0.0359 [+0.0257, +0.0480]。設計図129 A-1。10 seed 標本（学習 seed 42 のモデル、生成 seed 45–54）。hit = broken_post が偽かつ |γ_post − t_k| ≤ 0.10。分母は腕の行数（除外は miss）。推定量は seed 別の差 d_s = x_c/n_c − x_u/n_u の平均と、seed の添字 10 個を復元抽出する bootstrap（random.Random(20261112)、B=10000、パーセンタイル 2.5/97.5 の線形補間）。"
+    rounding: "小数 3 桁"
+  - id: N84
+    value: 0.00625
+    unit: ""
+    text: "+0.006 [−0.003, 0.016]"
+    text_en: "+0.006 [−0.003, 0.016]"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L320"
+    denominator: "1280 vs 1280（10 seed 合算の行数。seed 別は 128 vs 128）"
+    population: "L3。階層 outside_enum = hit ∧ match_split == novel（列挙外）。seed 別の差の平均と seed-cluster bootstrap 95% 区間。pooled Newcombe（参考）+0.0063 [−0.0029, +0.0158]。設計図129 A-1。10 seed 標本（学習 seed 42 のモデル、生成 seed 45–54）。hit = broken_post が偽かつ |γ_post − t_k| ≤ 0.10。分母は腕の行数（除外は miss）。推定量は seed 別の差 d_s = x_c/n_c − x_u/n_u の平均と、seed の添字 10 個を復元抽出する bootstrap（random.Random(20261112)、B=10000、パーセンタイル 2.5/97.5 の線形補間）。"
+    rounding: "小数 3 桁"
+  - id: N85
+    value: 0.00859375
+    unit: ""
+    text: "+0.009 [0.005, 0.013]"
+    text_en: "+0.009 [0.005, 0.013]"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L724"
+    denominator: "1280 vs 1280（10 seed 合算の行数。seed 別は 128 vs 128）"
+    population: "L4。階層 outside_enum = hit ∧ match_split == novel（列挙外）。seed 別の差の平均と seed-cluster bootstrap 95% 区間。pooled Newcombe（参考）+0.0086 [+0.0032, +0.0156]。設計図129 A-1。10 seed 標本（学習 seed 42 のモデル、生成 seed 45–54）。hit = broken_post が偽かつ |γ_post − t_k| ≤ 0.10。分母は腕の行数（除外は miss）。推定量は seed 別の差 d_s = x_c/n_c − x_u/n_u の平均と、seed の添字 10 個を復元抽出する bootstrap（random.Random(20261112)、B=10000、パーセンタイル 2.5/97.5 の線形補間）。"
+    rounding: "小数 3 桁"
+  - id: N86
+    value: 3857
+    unit: ""
+    text: "3,857 件"
+    text_en: "3,857 configurations"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/enum_keys_post.csv:L3858"
+    denominator: ""
+    population: "親列挙（空孔 0–3 個 × 吸着原子 0–3 個）のサイト占有キー。enum_keys_post.csv はヘッダ 1 行 + 3,857 行。照合に使った列挙は空孔 4 個・吸着 4 個を含まない（r6_checks.md §3 (iii)）。"
+    rounding: "整数"
+  - id: N87
+    value: 10000
+    unit: ""
+    text: "1 万回"
+    text_en: "10,000 resamples"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L19"
+    denominator: ""
+    population: "seed-cluster bootstrap の反復回数 B（k3_all.boot_B。全階層で 10000）。"
+    rounding: "整数"
+  - id: N88
+    value: 42
+    unit: ""
+    text: "42〜44"
+    text_en: "42–44"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.md:L34"
+    denominator: ""
+    population: "探索標本 = 学習 seed 42 のモデルによる生成 seed 42・43・44（r1_summary.md の見出し）。各 seed で L_k 128 件・U 64 件。"
+    rounding: "整数"
+  - id: N89
+    value: 45
+    unit: ""
+    text: "45〜54"
+    text_en: "45–54"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json:L21"
+    denominator: ""
+    population: "確認標本 = 生成 seed 45–54 の 10 本（per_seed の seed 列が 45..54 であることを assert 済み）。"
+    rounding: "整数"
+  - id: N90
+    value: 43
+    unit: ""
+    text: "43・44"
+    text_en: "43 and 44"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.md:L60"
+    denominator: ""
+    population: "追加で学習した 2 本（学習 seed 43 と 44）。生成 seed 42 の 1 本ずつの感度ラン（r1_summary.md の見出し）。学習間のばらつきの推定には使わない。"
+    rounding: "整数"
+  - id: N91
+    value: 0
+    unit: ""
+    text: "15 目標のいずれ（0/15）"
+    text_en: "any of the 15 targets"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r5_facet_failure_sensitivity.md:L26"
+    denominator: "15（目標数）"
+    population: "失敗（スラブ補完で構造が得られなかった要求 17/1,920）を除外した場合と、失敗を分母 128 に入れた場合で、多数派の面が変わる目標の数。r5_facet_failure_sensitivity.csv の majority_changed が True の行は 0 / 15 行（assert 済み）。"
+    rounding: "整数"
+  - id: N132
+    value: 45
+    unit: ""
+    text: "z の低い順の 45 原子"
+    text_en: "the lowest 45 atoms"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L35"
+    denominator: ""
+    population: "学習用スラブ（3×3、7 層、63 原子が基本）を MACE-MH-1 で緩和した後、z の低い順に 45 原子を削除して残した上側 16〜20 原子（セルは緩和後のまま）。pt3facet-epasurf-trainseed.md:35。"
+    rounding: "整数"
+  - id: N92
+    value: 4
+    unit: ""
+    text: "MLIP の Δγ の順位が 1・2・3・5 位"
+    text_en: "ranked 1, 2, 3, and 5"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L11"
+    denominator: "4（DFT 候補）"
+    population: "DFT 4 候補 = 条件付き生成の MLIP Δγ の順位 1・2・3・5 位（F2B_r4.json の candidates[].rank）。順位 4 は無条件生成の gen_126 で、学習構造に一致するため除外（fig_F2 スクリプト冒頭）。"
+    rounding: "整数"
+  - id: N93
+    value: 349
+    unit: ""
+    text: "349 件の fine-tune 構造"
+    text_en: "349 fine-tuning structures"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/novelty_unique.py:L5"
+    denominator: "349"
+    population: "novelty の照合参照 = dataset.csv の cut_cif 349 件（split 不問、reference_split: all）。novelty_unique.py の docstring と pipeline.yaml の reference_split。"
+    rounding: "整数"
+  - id: N94
+    value: 0.025
+    unit: ""
+    text: "ltol 0.2、stol 0.025、角度許容 5°"
+    text_en: "ltol 0.2, stol 0.025, angle tolerance 5°"
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:L188"
+    denominator: ""
+    population: "pymatgen StructureMatcher の許容値（evaluate.novelty: ltol 0.2, stol 0.025, angle_tol 5.0, scale false, primitive_cell false, attempt_supercell false）。判定: 生成構造の緩和後の表面側原子（z の展開と真空の正規化後）が、同じ原子数の参照と fit するかどうか。一致が無ければ novel。出典の実装は novelty_unique.py の evaluate_phase。"
+    rounding: ""
+  - id: N95
+    value: "6.4.2"
+    unit: ""
+    text: "6.4.2"
+    text_en: "6.4.2"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/inputs/one_by_three/OUTCAR:L1"
+    denominator: ""
+    population: "VASP のバージョン。3×3 の (1×3) 計算の OUTCAR 1 行目と 2×4 の DFT 50 件の OUTCAR 1 行目が同一（vasp.6.4.2 20Jul23）。"
+    rounding: ""
+  - id: N96
+    value: 1.0e-06
+    unit: "eV"
+    text: "10⁻⁶ eV"
+    text_en: "10⁻⁶ eV"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/calc/s43_L1_0/INCAR:L4"
+    denominator: ""
+    population: "電子ステップの収束条件 EDIFF=1E-6。ISPIN=1（スピン分極なし）、ISMEAR=1、SIGMA=0.2。3×3 の INCAR も EDIFF=1e-06・ISPIN=1。"
+    rounding: ""
+  - id: N97
+    value: 0.1
+    unit: "J/m²"
+    text: "0.10 J/m²"
+    text_en: "0.10 J m⁻²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.md:L5"
+    denominator: ""
+    population: "reference-aligned の窓の幅 |Δγ_DFT − δ_k| ≤ 0.10。MLIP の窓（N15）と同じ値。"
+    rounding: "小数 2 桁"
+  - id: N98
+    value: 7
+    unit: ""
+    text: "バルク 7 点"
+    text_en: "seven bulk points"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/dgamma_lib.py:L4"
+    denominator: "7"
+    population: "3×3 の μ_bulk = 同条件のバルク 7 点（bulk_a_list）の Birch–Murnaghan フィットの平衡値（dgamma_lib.py:4-5、64）。2×4 の μ_bulk = MLIP 格子でのバルク 1 点の DFT 計算（d_aggregate.py:27 の MU_DFT = −6.095686。E0 = −24.382745 eV の 4 原子 conventional を 4 で割った値。docs/design/50_p0-mr-yardstick-dft-and-pt-flagship-relax.md:22）。"
+    rounding: "整数"
+  - id: N99
+    value: 8
+    unit: ""
+    text: "64 件中 8 件"
+    text_en: "8 of 64"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.md:L68"
+    denominator: "64（無条件の要求数）"
+    population: "学習 seed 43（m43）の L3 目標での無条件 64 件中の窓内件数（x_u/n_u = 8/64）。L3 は 22/128 vs 8/64。"
+    rounding: "整数"
+  - id: N100
+    value: 127
+    unit: ""
+    text: "127 件"
+    text_en: "127"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r6_checks.md:L39"
+    denominator: "128（要求数）"
+    population: "学習 seed 43（m43）の L4 の非 broken 件数。128 行のうち broken_post が真の行が 1 件（i=45）で、図 3 は非 broken を分母にする。gen_m43/results/eval_samples.csv から再集計して一致。"
+    rounding: "整数"
+  - id: N102
+    value: 1
+    unit: ""
+    text: "10 件中 1 件"
+    text_en: "1 of 10"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.csv:L22"
+    denominator: "10（各腕の収束した件数）"
+    population: "L3 の DFTの窓内件数。設計図129 A-4。DFT 50 件（学習 seed 42 モデルの生成 seed 43 標本から、L1〜L4 と無条件 U の各腕 10 件を生成番号の先頭から、γ を見ずに選択。N57）。hit_dft_aligned = |Δγ_DFT − δ_k| ≤ 0.10（δ_k = t_k − 1.8949）、hit_mlip = |γ_MLIP − t_k| ≤ 0.10。U は k=3 と k=4 の両方の目標で判定。未収束は 0 件。"
+    rounding: "整数"
+  - id: N103
+    value: 1
+    unit: ""
+    text: "10 件中 1 件"
+    text_en: "1 of 10"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.csv:L42"
+    denominator: "10（各腕の収束した件数）"
+    population: "U の t_3 での DFTの窓内件数。設計図129 A-4。DFT 50 件（学習 seed 42 モデルの生成 seed 43 標本から、L1〜L4 と無条件 U の各腕 10 件を生成番号の先頭から、γ を見ずに選択。N57）。hit_dft_aligned = |Δγ_DFT − δ_k| ≤ 0.10（δ_k = t_k − 1.8949）、hit_mlip = |γ_MLIP − t_k| ≤ 0.10。U は k=3 と k=4 の両方の目標で判定。未収束は 0 件。"
+    rounding: "整数"
+  - id: N104
+    value: 0
+    unit: ""
+    text: "10 件中 0 件"
+    text_en: "0 of 10"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.csv:L32"
+    denominator: "10（各腕の収束した件数）"
+    population: "L4 の DFTの窓内件数。設計図129 A-4。DFT 50 件（学習 seed 42 モデルの生成 seed 43 標本から、L1〜L4 と無条件 U の各腕 10 件を生成番号の先頭から、γ を見ずに選択。N57）。hit_dft_aligned = |Δγ_DFT − δ_k| ≤ 0.10（δ_k = t_k − 1.8949）、hit_mlip = |γ_MLIP − t_k| ≤ 0.10。U は k=3 と k=4 の両方の目標で判定。未収束は 0 件。"
+    rounding: "整数"
+  - id: N105
+    value: 0
+    unit: ""
+    text: "10 件中 0 件"
+    text_en: "0 of 10"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.csv:L43"
+    denominator: "10（各腕の収束した件数）"
+    population: "U の t_4 での DFTの窓内件数。設計図129 A-4。DFT 50 件（学習 seed 42 モデルの生成 seed 43 標本から、L1〜L4 と無条件 U の各腕 10 件を生成番号の先頭から、γ を見ずに選択。N57）。hit_dft_aligned = |Δγ_DFT − δ_k| ≤ 0.10（δ_k = t_k − 1.8949）、hit_mlip = |γ_MLIP − t_k| ≤ 0.10。U は k=3 と k=4 の両方の目標で判定。未収束は 0 件。"
+    rounding: "整数"
+  - id: N106
+    value: 2
+    unit: ""
+    text: "10 件中 2 件"
+    text_en: "2 of 10"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.csv:L22"
+    denominator: "10（各腕の収束した件数）"
+    population: "L3 の MLIPの窓内件数。設計図129 A-4。DFT 50 件（学習 seed 42 モデルの生成 seed 43 標本から、L1〜L4 と無条件 U の各腕 10 件を生成番号の先頭から、γ を見ずに選択。N57）。hit_dft_aligned = |Δγ_DFT − δ_k| ≤ 0.10（δ_k = t_k − 1.8949）、hit_mlip = |γ_MLIP − t_k| ≤ 0.10。U は k=3 と k=4 の両方の目標で判定。未収束は 0 件。"
+    rounding: "整数"
+  - id: N107
+    value: 0
+    unit: ""
+    text: "10 件中 0 件"
+    text_en: "0 of 10"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.csv:L42"
+    denominator: "10（各腕の収束した件数）"
+    population: "U の t_3 での MLIPの窓内件数。設計図129 A-4。DFT 50 件（学習 seed 42 モデルの生成 seed 43 標本から、L1〜L4 と無条件 U の各腕 10 件を生成番号の先頭から、γ を見ずに選択。N57）。hit_dft_aligned = |Δγ_DFT − δ_k| ≤ 0.10（δ_k = t_k − 1.8949）、hit_mlip = |γ_MLIP − t_k| ≤ 0.10。U は k=3 と k=4 の両方の目標で判定。未収束は 0 件。"
+    rounding: "整数"
+  - id: N108
+    value: 2
+    unit: ""
+    text: "10 件中 2 件"
+    text_en: "2 of 10"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.csv:L32"
+    denominator: "10（各腕の収束した件数）"
+    population: "L4 の MLIPの窓内件数。設計図129 A-4。DFT 50 件（学習 seed 42 モデルの生成 seed 43 標本から、L1〜L4 と無条件 U の各腕 10 件を生成番号の先頭から、γ を見ずに選択。N57）。hit_dft_aligned = |Δγ_DFT − δ_k| ≤ 0.10（δ_k = t_k − 1.8949）、hit_mlip = |γ_MLIP − t_k| ≤ 0.10。U は k=3 と k=4 の両方の目標で判定。未収束は 0 件。"
+    rounding: "整数"
+  - id: N109
+    value: 0
+    unit: ""
+    text: "10 件中 0 件"
+    text_en: "0 of 10"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.csv:L43"
+    denominator: "10（各腕の収束した件数）"
+    population: "U の t_4 での MLIPの窓内件数。設計図129 A-4。DFT 50 件（学習 seed 42 モデルの生成 seed 43 標本から、L1〜L4 と無条件 U の各腕 10 件を生成番号の先頭から、γ を見ずに選択。N57）。hit_dft_aligned = |Δγ_DFT − δ_k| ≤ 0.10（δ_k = t_k − 1.8949）、hit_mlip = |γ_MLIP − t_k| ≤ 0.10。U は k=3 と k=4 の両方の目標で判定。未収束は 0 件。"
+    rounding: "整数"
+  - id: N101
+    value: 10
+    unit: ""
+    text: "各腕 10 件"
+    text_en: "10 per arm"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.md:L14"
+    denominator: ""
+    population: "DFT 50 件の各腕の件数。設計図129 A-4。DFT 50 件（学習 seed 42 モデルの生成 seed 43 標本から、L1〜L4 と無条件 U の各腕 10 件を生成番号の先頭から、γ を見ずに選択。N57）。hit_dft_aligned = |Δγ_DFT − δ_k| ≤ 0.10（δ_k = t_k − 1.8949）、hit_mlip = |γ_MLIP − t_k| ≤ 0.10。U は k=3 と k=4 の両方の目標で判定。未収束は 0 件。"
+    rounding: "整数"
+  - id: N110
+    value: 1
+    unit: ""
+    text: "−4.8 eV/atom、1 位"
+    text_en: "−4.8 eV/atom, rank 1"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L11"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。行ラベル: 目標 −4.8 eV/atom・MLIP の Δγ の順位 1（ID は本文に出さない）。"
+    rounding: "整数"
+  - id: N111
+    value: 2
+    unit: ""
+    text: "−4.3 eV/atom、2 位"
+    text_en: "−4.3 eV/atom, rank 2"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L19"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。行ラベル: 目標 −4.3 eV/atom・MLIP の Δγ の順位 2（ID は本文に出さない）。"
+    rounding: "整数"
+  - id: N112
+    value: 3
+    unit: ""
+    text: "−4.9 eV/atom、3 位"
+    text_en: "−4.9 eV/atom, rank 3"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L27"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。行ラベル: 目標 −4.9 eV/atom・MLIP の Δγ の順位 3（ID は本文に出さない）。"
+    rounding: "整数"
+  - id: N113
+    value: 5
+    unit: ""
+    text: "−4.6 eV/atom、5 位"
+    text_en: "−4.6 eV/atom, rank 5"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L35"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。行ラベル: 目標 −4.6 eV/atom・MLIP の Δγ の順位 5（ID は本文に出さない）。"
+    rounding: "整数"
+  - id: N114
+    value: -0.1168505233363308
+    unit: "J/m²"
+    text: "−0.1169"
+    text_en: "−0.1169"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L15"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。MLIP（MACE-MH-1）緩和後の Δγ。"
+    rounding: "小数 4 桁"
+  - id: N115
+    value: -0.0717285892369562
+    unit: "J/m²"
+    text: "−0.0717"
+    text_en: "−0.0717"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L23"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。MLIP（MACE-MH-1）緩和後の Δγ。"
+    rounding: "小数 4 桁"
+  - id: N116
+    value: -0.0692883790806533
+    unit: "J/m²"
+    text: "−0.0693"
+    text_en: "−0.0693"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L31"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。MLIP（MACE-MH-1）緩和後の Δγ。"
+    rounding: "小数 4 桁"
+  - id: N117
+    value: -0.0164423966688841
+    unit: "J/m²"
+    text: "−0.0164"
+    text_en: "−0.0164"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L39"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。MLIP（MACE-MH-1）緩和後の Δγ。"
+    rounding: "小数 4 桁"
+  - id: N118
+    value: -0.059249562434418125
+    unit: "J/m²"
+    text: "−0.0592"
+    text_en: "−0.0592"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L16"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。DFT（イオン緩和、補正なし）の Δγ。"
+    rounding: "小数 4 桁"
+  - id: N119
+    value: -0.03648961617414454
+    unit: "J/m²"
+    text: "−0.0365"
+    text_en: "−0.0365"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L24"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。DFT（イオン緩和、補正なし）の Δγ。"
+    rounding: "小数 4 桁"
+  - id: N120
+    value: -0.0354194000802603
+    unit: "J/m²"
+    text: "−0.0354"
+    text_en: "−0.0354"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L32"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。DFT（イオン緩和、補正なし）の Δγ。"
+    rounding: "小数 4 桁"
+  - id: N121
+    value: 0.047133666056656726
+    unit: "J/m²"
+    text: "+0.0471"
+    text_en: "+0.0471"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json:L40"
+    denominator: ""
+    population: "3×3 Pt(110)、63 原子（同じセル・同じ DFT 条件、下 5 層固定）。Δγ は同じ拘束の清浄 Pt(110) スラブを基準にした値。F2B_r4.json の candidates[]（rank・cond・dgamma_mace_Jm2・dgamma_dft_Jm2）。DFT（イオン緩和、補正なし）の Δγ。"
+    rounding: "小数 4 桁"
+  - id: N122
+    value: 0
+    unit: ""
+    text: "0（基準）"
+    text_en: "0 (reference)"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/results/dgamma_1x3.json:L1"
+    denominator: ""
+    population: "清浄 Pt(110) 3×3 スラブの Δγ は定義により 0（基準）。dgamma_lib の退化検算 degenerate_clean_as_slab が厳密に 0.0。"
+    rounding: ""
+  - id: N123
+    value: -0.05271476207377718
+    unit: "J/m²"
+    text: "−0.0527"
+    text_en: "−0.0527"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/results/dgamma_1x3.json:L1"
+    denominator: ""
+    population: "理想 (1×3) ミッシングロー構造（3×3 セル、N=54）。dgamma_1x3.json（dgamma_lib.py の式、3×3 の clean_110 参照）。DFT 緩和の Δγ（補正なし）。"
+    rounding: "小数 4 桁"
+  - id: N124
+    value: -0.05924956243441811
+    unit: "J/m²"
+    text: "−0.0592"
+    text_en: "−0.0592"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/results/dgamma_1x3.json:L1"
+    denominator: ""
+    population: "理想 (1×3) ミッシングロー構造（3×3 セル、N=54）。dgamma_1x3.json（dgamma_lib.py の式、3×3 の clean_110 参照）。gen_23 の再計算値（F2B_r4.json の gen_23 の DFT Δγ と一致を assert 済み）。"
+    rounding: "小数 4 桁"
+  - id: N125
+    value: 0.006534800360640934
+    unit: "J/m²"
+    text: "0.0065"
+    text_en: "0.0065"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/results/dgamma_1x3.json:L1"
+    denominator: ""
+    population: "理想 (1×3) ミッシングロー構造（3×3 セル、N=54）。dgamma_1x3.json（dgamma_lib.py の式、3×3 の clean_110 参照）。|Δγ(1×3) − Δγ(gen_23)|。"
+    rounding: "小数 4 桁"
+  - id: N126
+    value: 0.01
+    unit: "J/m²"
+    text: "0.01"
+    text_en: "0.01"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r6_checks.md:L49"
+    denominator: ""
+    population: "計算前に定めた判定帯 b_DFT = max(0.01, 3·ε_DFT) の下限 0.01 J/m²（docs/model-specs/pt3facet-epasurf-trainseed.md:87）。収束試験は 0.01 を分解しない（r6_checks.md §3 (i)）。"
+    rounding: ""
+  - id: N127
+    value: 0.630992
+    unit: ""
+    text: "0.63"
+    text_en: "0.63"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r3_epa_vs_dgamma.csv:L3"
+    denominator: ""
+    population: "設計図129 A-3。生成物（学習 seed 42 の EPA 条件モデル、3×3、gen-epasurf-s42-20260808）の fragment EPA（EPA_post）と MLIP スラブ Δγ の Spearman ρ。結合キー (id, cond)、2,891 行（excluded 25 件を除く）。最小（facet 100/110/111 の層）（0.630992）。"
+    rounding: "小数 2 桁"
+  - id: N128
+    value: 0.832238
+    unit: ""
+    text: "0.83"
+    text_en: "0.83"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r3_epa_vs_dgamma.csv:L5"
+    denominator: ""
+    population: "設計図129 A-3。生成物（学習 seed 42 の EPA 条件モデル、3×3、gen-epasurf-s42-20260808）の fragment EPA（EPA_post）と MLIP スラブ Δγ の Spearman ρ。結合キー (id, cond)、2,891 行（excluded 25 件を除く）。最大（facet 100/110/111 の層）（0.832238）。"
+    rounding: "小数 2 桁"
+  - id: N129
+    value: 0.796108
+    unit: ""
+    text: "0.80"
+    text_en: "0.80"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r3_epa_vs_dgamma.csv:L7"
+    denominator: ""
+    population: "設計図129 A-3。生成物（学習 seed 42 の EPA 条件モデル、3×3、gen-epasurf-s42-20260808）の fragment EPA（EPA_post）と MLIP スラブ Δγ の Spearman ρ。結合キー (id, cond)、2,891 行（excluded 25 件を除く）。最小（(110) の N_top 16〜20 の層）（0.796108）。"
+    rounding: "小数 2 桁"
+  - id: N130
+    value: 0.931624
+    unit: ""
+    text: "0.93"
+    text_en: "0.93"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r3_epa_vs_dgamma.csv:L6"
+    denominator: ""
+    population: "設計図129 A-3。生成物（学習 seed 42 の EPA 条件モデル、3×3、gen-epasurf-s42-20260808）の fragment EPA（EPA_post）と MLIP スラブ Δγ の Spearman ρ。結合キー (id, cond)、2,891 行（excluded 25 件を除く）。最大（(110) の N_top 16〜20 の層）（0.931624）。"
+    rounding: "小数 2 桁"
+  - id: N131
+    value: -0.225272
+    unit: ""
+    text: "−0.23"
+    text_en: "−0.23"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r3_epa_vs_dgamma.csv:L2"
+    denominator: ""
+    population: "設計図129 A-3。生成物（学習 seed 42 の EPA 条件モデル、3×3、gen-epasurf-s42-20260808）の fragment EPA（EPA_post）と MLIP スラブ Δγ の Spearman ρ。結合キー (id, cond)、2,891 行（excluded 25 件を除く）。全 facet をまとめた層（n=2,891、ρ=-0.225272）。"
+    rounding: "小数 2 桁"
+  # ===== 設計図131（SI）で追加。N133 以降。本文では未使用 =====
+  - id: N133
+    value: 40
+    unit: ""
+    text: "576 件中 40 件"
+    text_en: "40 of 576"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r6_checks.md:L21"
+    denominator: "576（生成 seed 42 標本の全行）"
+    population: "設計図131 S6。match_split が unassignable（サイト格子に割り付けられなかった）の構造。生成 seed 42 標本（学習 seed 42。L1〜L4 各 128 件・U 64 件）。腕別 L1:2, L2:16, L3:11, L4:5, U:6（r6_checks.md:23）。"
+    rounding: "整数"
+  - id: N134
+    value: 0
+    unit: ""
+    text: "40 件中 0 件（残り 536 件でも 0）"
+    text_en: "0 of 40 and 0 of the remaining 536"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r6_checks.md:L24"
+    denominator: "40（割付不能）／536（それ以外）"
+    population: "設計図131 S6。緩和後の幾何検査（broken_post）が真の行。割付不能 40 件で 0（r6_checks.md:24）、それ以外 536 件で 0（:32 付近の参考欄）。"
+    rounding: "整数"
+  - id: N135
+    value: 2.4089
+    unit: "Å"
+    text: "2.41–2.59 Å（中央値 2.53 Å）"
+    text_en: "2.41–2.59 Å (median 2.53 Å)"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r6_checks.md:L25"
+    denominator: "40（割付不能）"
+    population: "設計図131 S6。割付不能 40 件の緩和後の最短原子間距離 min_dist_post。最小 2.4089・中央値 2.5338・最大 2.5913（r6_checks.md:25）。"
+    rounding: "小数 2 桁"
+  - id: N136
+    value: 2.3895
+    unit: "Å"
+    text: "2.39–2.69 Å（中央値 2.57 Å）"
+    text_en: "2.39–2.69 Å (median 2.57 Å)"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r6_checks.md:L33"
+    denominator: "536（割付不能以外）"
+    population: "設計図131 S6。割付不能以外 536 件の min_dist_post。最小 2.3895・中央値 2.5655・最大 2.6926（r6_checks.md:33）。"
+    rounding: "小数 2 桁"
+  - id: N137
+    value: 20
+    unit: ""
+    text: "n_unmatched_post: 1 が 20 件、2 が 18 件、3 が 1 件、6 が 1 件"
+    text_en: "1 for 20 structures, 2 for 18, 3 for 1, and 6 for 1"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r6_checks.md:L28"
+    denominator: "40（割付不能）"
+    population: "設計図131 S6。割付不能 40 件の n_unmatched_post（照合段が記録した割付できなかった数）の分布（r6_checks.md:28）。"
+    rounding: "整数"
+  - id: N138
+    value: 0.0037
+    unit: "J/m²"
+    text: "0.0037 J/m²"
+    text_en: "0.0037 J m⁻²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261006_pt110-n52-mr-dft/NOTE.md:L3"
+    denominator: ""
+    population: "設計図131 S9。2×4 セル N=52 の genMR の k 点感度 ε_k（高 k 単点との差）。ε_DFT（判定帯の式の中の量）とは別の量（r6_checks.md §3 (i)）。"
+    rounding: "有効数字 2 桁"
+  - id: N139
+    value: 0.01
+    unit: "J/m²"
+    text: "b_DFT = max(0.01 J/m², 3·ε_DFT)"
+    text_en: "b_DFT = max(0.01 J m⁻², 3 ε_DFT)"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L87"
+    denominator: ""
+    population: "設計図131 S9。DFT の判定帯の事前登録の式（pt3facet-epasurf-trainseed.md:87）。本文で判定に使った値は下限の 0.01 J/m²（N126）。"
+    rounding: "式（定義の転記）"
+  - id: N140
+    value: 0.01
+    unit: ""
+    text: "ε_DFT の定義式"
+    text_en: "ε_DFT = |E0_clean(7×9×1) − E0_clean(5×7×1)| / A_110 × 16.022 + 2 |μ(20³) − μ(16³)| / A_110 × 16.022"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L87"
+    denominator: ""
+    population: "設計図131 S9。ε_DFT の定義式の転記（pt3facet-epasurf-trainseed.md:87）。ε_DFT の実測値は記録が無く、ここには載せない。"
+    rounding: "式（定義の転記）"
+  - id: N141
+    value: 2
+    unit: ""
+    text: "ε_DFT の項の説明"
+    text_en: "the first term is the difference, for the relaxed clean (110) slab, between single-point energies with Γ-centred 7×9×1 and 5×7×1 k-meshes; the second term is the difference in the bulk Pt energy per atom μ at a lattice constant of 3.97 Å between Γ-centred 20×20×20 and 16×16×16 meshes, multiplied by 2, the largest difference in atom number |N − 63| considered; 16.022 is the conversion factor from eV Å⁻² to J m⁻²"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L87"
+    denominator: ""
+    population: "設計図131 S9。pt3facet-epasurf-trainseed.md:87 の括弧内の説明（第 1 項・第 2 項）の転記。"
+    rounding: "式（定義の転記）"
+  - id: N142
+    value: 750
+    unit: ""
+    text: "750 エポック"
+    text_en: "750 epochs"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md:L78"
+    denominator: ""
+    population: "設計図131 S11。バルク固定 v3 の学習エポック数（学習率の減衰の周期も 750）。"
+    rounding: "整数"
+  - id: N143
+    value: 42
+    unit: ""
+    text: "42"
+    text_en: "42"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md:L79"
+    denominator: ""
+    population: "設計図131 S11。バルク固定 v3 本番の学習の乱数 seed。データ分割の seed も 42 だが別のもの（bulkfix-v3-pt110.md:98）。"
+    rounding: "整数"
+  - id: N144
+    value: 0.0001
+    unit: ""
+    text: "学習率 1e-4（AdamW、コサインで 1e-7 まで減衰）"
+    text_en: "1×10⁻⁴ (AdamW, cosine decay to 1×10⁻⁷)"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md:L80"
+    denominator: ""
+    population: "設計図131 S11。バルク固定 v3 の学習率。"
+    rounding: "式（設定の転記）"
+  - id: N145
+    value: 64
+    unit: ""
+    text: "1 回 16 構造、勾配 4 回蓄積（実効 64）"
+    text_en: "16 structures per step with gradient accumulation over 4 steps (effective batch size 64)"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md:L81"
+    denominator: ""
+    population: "設計図131 S11。バルク固定 v3 のバッチ。"
+    rounding: "式（設定の転記）"
+  - id: N146
+    value: 664
+    unit: ""
+    text: "検証ロス最良の ckpt（epoch 664、loss_val=1.92）"
+    text_en: "the checkpoint with the lowest validation loss (epoch 664, validation loss 1.92), specified before the generated structures were examined"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md:L110"
+    denominator: ""
+    population: "設計図131 S11。バルク固定 v3 本番の評価に使う ckpt の選定規則（bulkfix-v3-pt110.md:110。『どちらを使うかは生成結果を見る前に決める』と同行に記載）。最終エポック（749）は参考として 1 回だけ比較する、とも同行にある。"
+    rounding: "整数"
+  - id: N147
+    value: 2.0
+    unit: ""
+    text: "条件付き 2.0、無条件 0.0"
+    text_en: "2.0 for the conditioned arms and 0.0 for the unconditional arm"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md:L45"
+    denominator: ""
+    population: "設計図131 S11。バルク固定 v3 の生成時ガイダンス強度（無条件の腕は γ の条件を外し、原子の役割は保つ）。"
+    rounding: "小数 1 桁"
+  - id: N148
+    value: 0.2
+    unit: ""
+    text: "20%"
+    text_en: "20%"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md:L44"
+    denominator: "1（学習ステップごとの確率）"
+    population: "設計図131 S11。バルク固定 v3 で γ を学習中に無条件にする確率。"
+    rounding: "整数 %"
+  - id: N149
+    value: 699
+    unit: ""
+    text: "epoch 699（loss_val=0.25）、全 750 エポック"
+    text_en: "epoch 699 of 750 epochs (validation loss 0.25)"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L23"
+    denominator: ""
+    population: "設計図131 S11。粗い段（EPA 条件）の本番モデル mdl-epasurf-s42-20260808 の生成に使った best ckpt。"
+    rounding: "整数"
+  - id: N150
+    value: 1001
+    unit: ""
+    text: "本番は seed 未指定。追試は +seed=1001 と +seed=1002"
+    text_en: "not specified for the production model; the replicate models used +seed=1001 and +seed=1002"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L75"
+    denominator: ""
+    population: "設計図131 S11。粗い段の学習 seed（本番は未指定で、s42 はデータ分割の seed）。"
+    rounding: "整数"
+  - id: N151
+    value: 64
+    unit: ""
+    text: "勾配蓄積 8 回（実効 64）"
+    text_en: "gradient accumulation over 8 steps (effective batch size 64)"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L68"
+    denominator: ""
+    population: "設計図131 S11。粗い段のバッチ（accumulate_grad_batches=8、実バッチ 64=512÷8）。"
+    rounding: "整数"
+  - id: N152
+    value: 0.0001
+    unit: ""
+    text: "学習率 1e-4（AdamW、コサインで 1e-7 まで減衰）、p_unconditional=0.2"
+    text_en: "1×10⁻⁴ (AdamW, cosine decay to 1×10⁻⁷), unconditional probability 0.2"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L68"
+    denominator: ""
+    population: "設計図131 S11。粗い段の学習率と無条件化の確率（mattergen 側の既定が決める設定。学習時の config.yaml の該当行で実測と同行に記載）。"
+    rounding: "式（設定の転記）"
+  - id: N153
+    value: "ec00a2705854622fbbd898ccfb7701072fcd674709102d009fb919c1b8cc5dde"
+    unit: ""
+    text: "MACE の sha256"
+    text_en: "ec00a2705854622fbbd898ccfb7701072fcd674709102d009fb919c1b8cc5dde"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/pm_copy/config/pipeline_pm_base.yaml:L17"
+    denominator: ""
+    population: "設計図131 S11。pipeline_pm_base.yaml の mace_model（path は ${PROJECT_ROOT}/MatterGen_Pt_v2/02_relax/models/mace-mh-1.model、head omat_pbe）の sha256。粗い段の学習 seed 追試 run のコピーの記載。ファイルの実測はしていない。"
+    rounding: "文字列の転記"
+  - id: N154
+    value: "8570734b3bf1ba60ee8bb146cbcbfd1e67363a98"
+    unit: ""
+    text: "主ツリーの HEAD"
+    text_en: "8570734b3bf1ba60ee8bb146cbcbfd1e67363a98"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/si/s11_provenance.md:L10"
+    denominator: ""
+    population: "設計図131 S11。${PROJECT_ROOT}/mattergen の git rev-parse HEAD（2026-11-13 実測）。"
+    rounding: "文字列の転記"
+  - id: N155
+    value: "2c4d6ce2083bf66a8ae937a701ffb6c4b20ae260"
+    unit: ""
+    text: "worktree の HEAD"
+    text_en: "2c4d6ce2083bf66a8ae937a701ffb6c4b20ae260"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/si/s11_provenance.md:L28"
+    denominator: ""
+    population: "設計図131 S11。${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23 の git rev-parse HEAD（2026-11-13 実測）。"
+    rounding: "文字列の転記"
+  - id: N156
+    value: 7
+    unit: ""
+    text: "追跡ファイル 7 件"
+    text_en: "7 tracked files"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/si/s11_provenance.md:L33"
+    denominator: ""
+    population: "設計図131 S11。worktree の git status --porcelain の ' M' 行（2026-11-13 実測。s11_provenance.md:33-39）。"
+    rounding: "整数"
+  - id: N157
+    value: 13
+    unit: ""
+    text: "未追跡ファイル 13 件"
+    text_en: "13 untracked files"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/si/s11_provenance.md:L40"
+    denominator: ""
+    population: "設計図131 S11。worktree の git status --porcelain の '??' 行（s11_provenance.md:40-52）。すべて mattergen/conf と mattergen/surface の下。"
+    rounding: "整数"
+  - id: N158
+    value: 1
+    unit: ""
+    text: "追跡ファイル 1 件の変更と未追跡 8 件"
+    text_en: "one modified tracked file and 8 untracked files"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/si/s11_provenance.md:L15"
+    denominator: ""
+    population: "設計図131 S11。主ツリーの git status --porcelain（s11_provenance.md:15-23）。"
+    rounding: "整数"
+  - id: N159
+    value: 2.0
+    unit: ""
+    text: "全ての腕で 2.0"
+    text_en: "2.0 for the conditioned and the unconditional arms"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L43"
+    denominator: ""
+    population: "設計図131 S11。粗い段（EPA 条件）の生成時ガイダンス強度。条件付きの腕も無条件の腕も 2.0（pt3facet-epasurf-trainseed.md:43。surface モデルが g=0 では surface ラベルを無視するため）。"
+    rounding: "小数 1 桁"
+  - id: N160
+    value: 750
+    unit: ""
+    text: "750 エポック"
+    text_en: "750 epochs"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L23"
+    denominator: ""
+    population: "設計図131 S11。粗い段（EPA 条件）の学習エポック数（max_epochs=750。best ckpt は epoch 699 で終端 749 ではない。pt3facet-epasurf-trainseed.md:23）。"
+    rounding: "整数"
+  - id: N161
+    value: -0.059251693340288125
+    unit: "J/m²"
+    text: "−0.05925 J/m²"
+    text_en: "−0.05925 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/results/dgamma_dipole.json:L36"
+    denominator: ""
+    population: "設計図134 §3-A・§3-D。3×3 Pt(110)、63 原子（理想 (1×3) は 54 原子）。双極子補正あり（LDIPOL = .TRUE.、IDIPOL = 3、DIPOL の z は清浄スラブの中央 0.474191）の再緩和。Δγ(dip) は補正ありの清浄スラブを基準にし、Δγ(nodip) は補正なしの値（dgamma_dipole.py が計算済み。E_ref を混ぜない）。run: runs/20261112_pt110-3x3-dipole-sensitivity（all_converged=true）。最安定の生成構造 gen_23 の補正ありの Δγ。"
+    rounding: "小数 5 桁"
+  - id: N162
+    value: -0.0527079619536938
+    unit: "J/m²"
+    text: "−0.05271 J/m²"
+    text_en: "−0.05271 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/results/dgamma_dipole.json:L41"
+    denominator: ""
+    population: "設計図134 §3-A・§3-D。3×3 Pt(110)、63 原子（理想 (1×3) は 54 原子）。双極子補正あり（LDIPOL = .TRUE.、IDIPOL = 3、DIPOL の z は清浄スラブの中央 0.474191）の再緩和。Δγ(dip) は補正ありの清浄スラブを基準にし、Δγ(nodip) は補正なしの値（dgamma_dipole.py が計算済み。E_ref を混ぜない）。run: runs/20261112_pt110-3x3-dipole-sensitivity（all_converged=true）。理想 (1×3) の補正ありの Δγ。"
+    rounding: "小数 5 桁"
+  - id: N163
+    value: -0.05924956243441811
+    unit: "J/m²"
+    text: "−0.05925 J/m²"
+    text_en: "−0.05925 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/results/dgamma_dipole.json:L37"
+    denominator: ""
+    population: "設計図134 §3-A・§3-D。3×3 Pt(110)、63 原子（理想 (1×3) は 54 原子）。双極子補正あり（LDIPOL = .TRUE.、IDIPOL = 3、DIPOL の z は清浄スラブの中央 0.474191）の再緩和。Δγ(dip) は補正ありの清浄スラブを基準にし、Δγ(nodip) は補正なしの値（dgamma_dipole.py が計算済み。E_ref を混ぜない）。run: runs/20261112_pt110-3x3-dipole-sensitivity（all_converged=true）。gen_23 の補正なしの Δγ。"
+    rounding: "小数 5 桁"
+  - id: N164
+    value: -0.05271476207377718
+    unit: "J/m²"
+    text: "−0.05271 J/m²"
+    text_en: "−0.05271 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/results/dgamma_dipole.json:L42"
+    denominator: ""
+    population: "設計図134 §3-A・§3-D。3×3 Pt(110)、63 原子（理想 (1×3) は 54 原子）。双極子補正あり（LDIPOL = .TRUE.、IDIPOL = 3、DIPOL の z は清浄スラブの中央 0.474191）の再緩和。Δγ(dip) は補正ありの清浄スラブを基準にし、Δγ(nodip) は補正なしの値（dgamma_dipole.py が計算済み。E_ref を混ぜない）。run: runs/20261112_pt110-3x3-dipole-sensitivity（all_converged=true）。理想 (1×3) の補正なしの Δγ。"
+    rounding: "小数 5 桁"
+  - id: N165
+    value: -2.1309058700139105e-06
+    unit: "J/m²"
+    text: "−2.1 × 10⁻⁶ J/m²"
+    text_en: "−2.1 × 10⁻⁶ J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/results/dgamma_dipole.json:L38"
+    denominator: ""
+    population: "設計図134 §3-A・§3-D。3×3 Pt(110)、63 原子（理想 (1×3) は 54 原子）。双極子補正あり（LDIPOL = .TRUE.、IDIPOL = 3、DIPOL の z は清浄スラブの中央 0.474191）の再緩和。Δγ(dip) は補正ありの清浄スラブを基準にし、Δγ(nodip) は補正なしの値（dgamma_dipole.py が計算済み。E_ref を混ぜない）。run: runs/20261112_pt110-3x3-dipole-sensitivity（all_converged=true）。gen_23 の補正あり − 補正なし（Table 1 の 4 桁表示 1×10⁻⁴ より 2 桁小さい）。"
+    rounding: "有効 2 桁"
+  - id: N166
+    value: 6.80012008337505e-06
+    unit: "J/m²"
+    text: "+6.8 × 10⁻⁶ J/m²"
+    text_en: "+6.8 × 10⁻⁶ J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/results/dgamma_dipole.json:L43"
+    denominator: ""
+    population: "設計図134 §3-A・§3-D。3×3 Pt(110)、63 原子（理想 (1×3) は 54 原子）。双極子補正あり（LDIPOL = .TRUE.、IDIPOL = 3、DIPOL の z は清浄スラブの中央 0.474191）の再緩和。Δγ(dip) は補正ありの清浄スラブを基準にし、Δγ(nodip) は補正なしの値（dgamma_dipole.py が計算済み。E_ref を混ぜない）。run: runs/20261112_pt110-3x3-dipole-sensitivity（all_converged=true）。理想 (1×3) の補正あり − 補正なし（Table 1 の 4 桁表示 1×10⁻⁴ より 2 桁小さい）。"
+    rounding: "有効 2 桁"
+  - id: N167
+    value: 15
+    unit: ""
+    text: "15/15"
+    text_en: "15/15"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1001-20261111_r1.json:L26"
+    denominator: "15 目標"
+    population: "設計図134 §3-C・設計図127。粗い段（断片 EPA 条件・3×3）を同じデータで学習 seed だけ変えて学習した追加の 2 本のうち学習 seed 1001 のモデルの gate127 判定（r1。V・F1・F2 とも PASS、values_are_reference_only_because_V_not_PASS=false）。15 目標×128 件＝1,920 要求（設計図127 §3-5 :81）。run: runs/20261111_coarse-epa-trainseed-rep。多数派が確定した目標数 m（いずれかの面の Wilson 95% 下限が 1/2 超）。"
+    rounding: "整数"
+  - id: N168
+    value: 15
+    unit: ""
+    text: "15/15"
+    text_en: "15/15"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1002-20261111_r1.json:L26"
+    denominator: "15 目標"
+    population: "設計図134 §3-C・設計図127。粗い段（断片 EPA 条件・3×3）を同じデータで学習 seed だけ変えて学習した追加の 2 本のうち学習 seed 1002 のモデルの gate127 判定（r1。V・F1・F2 とも PASS、values_are_reference_only_because_V_not_PASS=false）。15 目標×128 件＝1,920 要求（設計図127 §3-5 :81）。run: runs/20261111_coarse-epa-trainseed-rep。多数派が確定した目標数 m（いずれかの面の Wilson 95% 下限が 1/2 超）。"
+    rounding: "整数"
+  - id: N169
+    value: 116
+    unit: ""
+    text: "128 件中 116"
+    text_en: "116 of 128"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1001-20261111_r1.json:L28"
+    denominator: "128 件"
+    population: "設計図134 §3-C・設計図127。粗い段（断片 EPA 条件・3×3）を同じデータで学習 seed だけ変えて学習した追加の 2 本のうち学習 seed 1001 のモデルの gate127 判定（r1。V・F1・F2 とも PASS、values_are_reference_only_because_V_not_PASS=false）。15 目標×128 件＝1,920 要求（設計図127 §3-5 :81）。run: runs/20261111_coarse-epa-trainseed-rep。多数派の件数が最小の目標（-5.0 eV/atom）での多数派の件数。"
+    rounding: "整数"
+  - id: N170
+    value: 97
+    unit: ""
+    text: "128 件中 97"
+    text_en: "97 of 128"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1002-20261111_r1.json:L28"
+    denominator: "128 件"
+    population: "設計図134 §3-C・設計図127。粗い段（断片 EPA 条件・3×3）を同じデータで学習 seed だけ変えて学習した追加の 2 本のうち学習 seed 1002 のモデルの gate127 判定（r1。V・F1・F2 とも PASS、values_are_reference_only_because_V_not_PASS=false）。15 目標×128 件＝1,920 要求（設計図127 §3-5 :81）。run: runs/20261111_coarse-epa-trainseed-rep。多数派の件数が最小の目標（-5.0 eV/atom）での多数派の件数。"
+    rounding: "整数"
+  - id: N171
+    value: 25
+    unit: ""
+    text: "1920 要求中 25"
+    text_en: "25 of 1920 requests"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1001-20261111_r1.json:L316"
+    denominator: "1,920 要求"
+    population: "設計図134 §3-C・設計図127。粗い段（断片 EPA 条件・3×3）を同じデータで学習 seed だけ変えて学習した追加の 2 本のうち学習 seed 1001 のモデルの gate127 判定（r1。V・F1・F2 とも PASS、values_are_reference_only_because_V_not_PASS=false）。15 目標×128 件＝1,920 要求（設計図127 §3-5 :81）。run: runs/20261111_coarse-epa-trainseed-rep。F2 の k2（MLIP 上で、清浄面より低い γ をもち学習データに一致しない構造の数。MLIP の値）。"
+    rounding: "整数"
+  - id: N172
+    value: 16
+    unit: ""
+    text: "1920 要求中 16"
+    text_en: "16 of 1920 requests"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1002-20261111_r1.json:L316"
+    denominator: "1,920 要求"
+    population: "設計図134 §3-C・設計図127。粗い段（断片 EPA 条件・3×3）を同じデータで学習 seed だけ変えて学習した追加の 2 本のうち学習 seed 1002 のモデルの gate127 判定（r1。V・F1・F2 とも PASS、values_are_reference_only_because_V_not_PASS=false）。15 目標×128 件＝1,920 要求（設計図127 §3-5 :81）。run: runs/20261111_coarse-epa-trainseed-rep。F2 の k2（MLIP 上で、清浄面より低い γ をもち学習データに一致しない構造の数。MLIP の値）。"
+    rounding: "整数"
+  - id: N173
+    value: 21
+    unit: ""
+    text: "うち MLIP の Δγ が −0.05 J/m² 未満は 21"
+    text_en: "21 with MLIP Δγ < −0.05 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1001-20261111_r1.json:L344"
+    denominator: "k2 の 25 件"
+    population: "設計図134 §3-C・設計図127。粗い段（断片 EPA 条件・3×3）を同じデータで学習 seed だけ変えて学習した追加の 2 本のうち学習 seed 1001 のモデルの gate127 判定（r1。V・F1・F2 とも PASS、values_are_reference_only_because_V_not_PASS=false）。15 目標×128 件＝1,920 要求（設計図127 §3-5 :81）。run: runs/20261111_coarse-epa-trainseed-rep。F2 の k2_strong（k2 のうち MLIP の Δγ < −0.05 J/m²）。"
+    rounding: "整数"
+  - id: N174
+    value: 13
+    unit: ""
+    text: "うち MLIP の Δγ が −0.05 J/m² 未満は 13"
+    text_en: "13 with MLIP Δγ < −0.05 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1002-20261111_r1.json:L335"
+    denominator: "k2 の 16 件"
+    population: "設計図134 §3-C・設計図127。粗い段（断片 EPA 条件・3×3）を同じデータで学習 seed だけ変えて学習した追加の 2 本のうち学習 seed 1002 のモデルの gate127 判定（r1。V・F1・F2 とも PASS、values_are_reference_only_because_V_not_PASS=false）。15 目標×128 件＝1,920 要求（設計図127 §3-5 :81）。run: runs/20261111_coarse-epa-trainseed-rep。F2 の k2_strong（k2 のうち MLIP の Δγ < −0.05 J/m²）。"
+    rounding: "整数"
+  - id: N175
+    value: 6
+    unit: ""
+    text: "6 型"
+    text_en: "6 distinct types"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1001-20261111_r1.json:L345"
+    denominator: "k2 の 25 件"
+    population: "設計図134 §3-C・設計図127。粗い段（断片 EPA 条件・3×3）を同じデータで学習 seed だけ変えて学習した追加の 2 本のうち学習 seed 1001 のモデルの gate127 判定（r1。V・F1・F2 とも PASS、values_are_reference_only_because_V_not_PASS=false）。15 目標×128 件＝1,920 要求（設計図127 §3-5 :81）。run: runs/20261111_coarse-epa-trainseed-rep。F2 の k2 の構造の型数。"
+    rounding: "整数"
+  - id: N176
+    value: 5
+    unit: ""
+    text: "5 型"
+    text_en: "5 distinct types"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1002-20261111_r1.json:L336"
+    denominator: "k2 の 16 件"
+    population: "設計図134 §3-C・設計図127。粗い段（断片 EPA 条件・3×3）を同じデータで学習 seed だけ変えて学習した追加の 2 本のうち学習 seed 1002 のモデルの gate127 判定（r1。V・F1・F2 とも PASS、values_are_reference_only_because_V_not_PASS=false）。15 目標×128 件＝1,920 要求（設計図127 §3-5 :81）。run: runs/20261111_coarse-epa-trainseed-rep。F2 の k2 の構造の型数。"
+    rounding: "整数"
+  - id: N177
+    value: 6
+    unit: ""
+    text: "6 件すべて"
+    text_en: "all six"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/dft/summary_seedrep_dft.md:L12"
+    denominator: "6 件"
+    population: "設計図134 §3-C。追加 2 本（学習 seed 1001・1002）それぞれの MLIP の Δγ が低い順 3 構造（計 6 件）の DFT 緩和（設計図132。記述のみ・合否に使わない）。本番構造との同一性は構造照合をしていない。出典 ${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/dft/summary_seedrep_dft.md の Δγ_DFT 列・判定帯列（b_DFT = ±0.01 J/m²）。判定帯列が STABLE の行数（ts1001 の 3 行・ts1002 の 3 行、いずれも収束）。"
+    rounding: "整数"
+  - id: N178
+    value: -0.0333
+    unit: "J/m²"
+    text: "−0.059〜−0.033 J/m²"
+    text_en: "−0.059 to −0.033 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/dft/summary_seedrep_dft.md:L13"
+    denominator: "6 件"
+    population: "設計図134 §3-C。追加 2 本（学習 seed 1001・1002）それぞれの MLIP の Δγ が低い順 3 構造（計 6 件）の DFT 緩和（設計図132。記述のみ・合否に使わない）。本番構造との同一性は構造照合をしていない。出典 ${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/dft/summary_seedrep_dft.md の Δγ_DFT 列・判定帯列（b_DFT = ±0.01 J/m²）。value は Δγ_DFT 列の最大 -0.0333（13 行）、最小は -0.0592（12 行、ts1001 と ts1002 の rank 1 の 2 件）。"
+    rounding: "小数 3 桁"
+  # ===== 設計図136 §3-0: 緩和前後 γ の arm 別平均・中央値と目標に対する傾き（scratch/n179_pre_post_stats.py）=====
+  - id: N179
+    value: 2.2059
+    unit: "J/m²"
+    text: "2.2059 J/m²"
+    text_en: "2.2059 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L7"
+    denominator: "64（arm U、broken 除外 0）"
+    population: "緩和前の 無条件 U 腕 64 件の γ_pre の 平均（statistics.fmean / statistics.median、eval_samples.csv の gamma_pre 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N180
+    value: 2.0222
+    unit: "J/m²"
+    text: "2.0222 J/m²"
+    text_en: "2.0222 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L12"
+    denominator: "128（arm L1、broken 除外 0）"
+    population: "緩和前の L1 腕 128 件の γ_pre の 平均（statistics.fmean / statistics.median、eval_samples.csv の gamma_pre 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N181
+    value: 2.1514
+    unit: "J/m²"
+    text: "2.1514 J/m²"
+    text_en: "2.1514 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L17"
+    denominator: "128（arm L2、broken 除外 0）"
+    population: "緩和前の L2 腕 128 件の γ_pre の 平均（statistics.fmean / statistics.median、eval_samples.csv の gamma_pre 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N182
+    value: 2.4731
+    unit: "J/m²"
+    text: "2.4731 J/m²"
+    text_en: "2.4731 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L22"
+    denominator: "128（arm L3、broken 除外 0）"
+    population: "緩和前の L3 腕 128 件の γ_pre の 平均（statistics.fmean / statistics.median、eval_samples.csv の gamma_pre 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N183
+    value: 2.7851
+    unit: "J/m²"
+    text: "2.7851 J/m²"
+    text_en: "2.7851 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L27"
+    denominator: "128（arm L4、broken 除外 0）"
+    population: "緩和前の L4 腕 128 件の γ_pre の 平均（statistics.fmean / statistics.median、eval_samples.csv の gamma_pre 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N184
+    value: 2.1936
+    unit: "J/m²"
+    text: "2.1936 J/m²"
+    text_en: "2.1936 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L8"
+    denominator: "64（arm U、broken 除外 0）"
+    population: "緩和前の 無条件 U 腕 64 件の γ_pre の 中央値（statistics.fmean / statistics.median、eval_samples.csv の gamma_pre 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N185
+    value: 1.9986
+    unit: "J/m²"
+    text: "1.9986 J/m²"
+    text_en: "1.9986 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L13"
+    denominator: "128（arm L1、broken 除外 0）"
+    population: "緩和前の L1 腕 128 件の γ_pre の 中央値（statistics.fmean / statistics.median、eval_samples.csv の gamma_pre 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N186
+    value: 2.1431
+    unit: "J/m²"
+    text: "2.1431 J/m²"
+    text_en: "2.1431 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L18"
+    denominator: "128（arm L2、broken 除外 0）"
+    population: "緩和前の L2 腕 128 件の γ_pre の 中央値（statistics.fmean / statistics.median、eval_samples.csv の gamma_pre 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N187
+    value: 2.4567
+    unit: "J/m²"
+    text: "2.4567 J/m²"
+    text_en: "2.4567 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L23"
+    denominator: "128（arm L3、broken 除外 0）"
+    population: "緩和前の L3 腕 128 件の γ_pre の 中央値（statistics.fmean / statistics.median、eval_samples.csv の gamma_pre 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N188
+    value: 2.7952
+    unit: "J/m²"
+    text: "2.7952 J/m²"
+    text_en: "2.7952 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L28"
+    denominator: "128（arm L4、broken 除外 0）"
+    population: "緩和前の L4 腕 128 件の γ_pre の 中央値（statistics.fmean / statistics.median、eval_samples.csv の gamma_pre 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N189
+    value: 2.1571
+    unit: "J/m²"
+    text: "2.1571 J/m²"
+    text_en: "2.1571 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L32"
+    denominator: "64（arm U、broken 除外 0）"
+    population: "緩和後の 無条件 U 腕 64 件の γ_post の 平均（statistics.fmean / statistics.median、eval_samples.csv の gamma_post 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N190
+    value: 2.0147
+    unit: "J/m²"
+    text: "2.0147 J/m²"
+    text_en: "2.0147 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L37"
+    denominator: "128（arm L1、broken 除外 0）"
+    population: "緩和後の L1 腕 128 件の γ_post の 平均（statistics.fmean / statistics.median、eval_samples.csv の gamma_post 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N191
+    value: 2.1131
+    unit: "J/m²"
+    text: "2.1131 J/m²"
+    text_en: "2.1131 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L42"
+    denominator: "128（arm L2、broken 除外 0）"
+    population: "緩和後の L2 腕 128 件の γ_post の 平均（statistics.fmean / statistics.median、eval_samples.csv の gamma_post 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N192
+    value: 2.3114
+    unit: "J/m²"
+    text: "2.3114 J/m²"
+    text_en: "2.3114 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L47"
+    denominator: "128（arm L3、broken 除外 0）"
+    population: "緩和後の L3 腕 128 件の γ_post の 平均（statistics.fmean / statistics.median、eval_samples.csv の gamma_post 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N193
+    value: 2.4236
+    unit: "J/m²"
+    text: "2.4236 J/m²"
+    text_en: "2.4236 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L52"
+    denominator: "128（arm L4、broken 除外 0）"
+    population: "緩和後の L4 腕 128 件の γ_post の 平均（statistics.fmean / statistics.median、eval_samples.csv の gamma_post 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N194
+    value: 1.9927
+    unit: "J/m²"
+    text: "1.9927 J/m²"
+    text_en: "1.9927 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L38"
+    denominator: "128（arm L1、broken 除外 0）"
+    population: "緩和後の L1 腕 128 件の γ_post の 中央値（statistics.fmean / statistics.median、eval_samples.csv の gamma_post 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N195
+    value: 2.1205
+    unit: "J/m²"
+    text: "2.1205 J/m²"
+    text_en: "2.1205 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L43"
+    denominator: "128（arm L2、broken 除外 0）"
+    population: "緩和後の L2 腕 128 件の γ_post の 中央値（statistics.fmean / statistics.median、eval_samples.csv の gamma_post 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N196
+    value: 2.2710
+    unit: "J/m²"
+    text: "2.2710 J/m²"
+    text_en: "2.2710 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L48"
+    denominator: "128（arm L3、broken 除外 0）"
+    population: "緩和後の L3 腕 128 件の γ_post の 中央値（statistics.fmean / statistics.median、eval_samples.csv の gamma_post 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N197
+    value: 2.3773
+    unit: "J/m²"
+    text: "2.3773 J/m²"
+    text_en: "2.3773 J/m²"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L53"
+    denominator: "128（arm L4、broken 除外 0）"
+    population: "緩和後の L4 腕 128 件の γ_post の 中央値（statistics.fmean / statistics.median、eval_samples.csv の gamma_post 列）。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁"
+  - id: N198
+    value: 1.0982
+    unit: ""
+    text: "1.10 [1.02, 1.17]"
+    text_en: "1.10 [1.02, 1.17]"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L57"
+    denominator: "512（L1〜L4 の構造、broken 除外 0）"
+    population: "緩和前 γ_pre の目標に対する最小二乗傾き。x=その arm の目標値（targets.json の arms）、y=gamma_pre、arm ∈ {L1..L4} かつ broken_pre==False の 512 構造。95% CI は構造単位の復元抽出 bootstrap（random.seed(0)、2000 回、各回 [random.randrange(n) for _ in range(n)]、傾き昇順の [49] と [1949]）= [1.0213, 1.1724]、切片 -0.3162 J/m²（JSON :L58）。傾き 1 が y=x。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁（本文は 2 桁）"
+  - id: N199
+    value: 0.5978
+    unit: ""
+    text: "0.60 [0.52, 0.68]"
+    text_en: "0.60 [0.52, 0.68]"
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json:L64"
+    denominator: "512（L1〜L4 の構造、broken 除外 0）"
+    population: "緩和後 γ_post の目標に対する最小二乗傾き。x=その arm の目標値（targets.json の arms）、y=gamma_post、arm ∈ {L1..L4} かつ broken_post==False の 512 構造。95% CI は構造単位の復元抽出 bootstrap（random.seed(0)、2000 回、各回 [random.randrange(n) for _ in range(n)]、傾き昇順の [49] と [1949]）= [0.5180, 0.6783]、切片 0.7601 J/m²（JSON :L65）。傾き 1 が y=x。学習 seed42 モデル・生成 seed42 の評価（runs/20261002_bulkfix-v3-eval/results/eval_samples.csv、576 行。arm U 64・L1〜L4 各 128、broken_pre・broken_post とも False で除外 0 件）。算出: ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py（標準ライブラリ。結果 JSON は同名 .json）。"
+    rounding: "小数 4 桁（本文は 2 桁）"
+
+allow_bare: ["E_ref", "N_ref", "(N − N_ref)", "1,024 件", "1,024 unconditionally", "63-atom", "(16–20)", "15 target", "−4.3 eV/atom", "lower 32", "下 32 原子", "16〜20", "63 原子", "N_top", "μ", "−4.3 eV/atom", "15 の目標", "3 個以下", "(1×3)", "下 4 層", "Table 1", Pt, (111), (100), (110), (1×2), 3×3, 2×4, MACE-MH-1, '2026', 1 スカラー, 2 水準, 10 本,
+  7 層, '[001]', 0–3 個, 10・50・90, 50 と 90, 4 水準, 128 件, 64 件, 95%, 2 本, 1 本, 0 を, '[1-10]',
+  1 セル, 0.05 J/m², 3 分の 1, 50 件, 4 個, 3 本, Ir(110), Cu(110), Au(110), 1 列, (331), 4×8, Model 1, Model 2, 2 つ, 2 種類, w = 2.0, w = 0, 15 目標, OMat24, 4 候補, 2 モデル, 3 構造, 6 件, N = 1,014, 0.06〜0.15 J/m², 下限 > 0, 810 件, n = 40, 2 点, 3 目標, 4 位, 4 腕, '0.5281', '4.0', '56']

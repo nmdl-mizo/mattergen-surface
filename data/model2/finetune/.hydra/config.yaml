@@ -1,0 +1,198 @@
+data_module:
+  _target_: mattergen.common.data.datamodule.CrystDataModule
+  _recursive_: true
+  properties:
+  - surface_energy_J_m2
+  site_properties:
+  - surface_role
+  transforms:
+  - _target_: mattergen.common.data.transform.symmetrize_lattice
+    _partial_: true
+  - _target_: mattergen.common.data.transform.set_chemical_system_string
+    _partial_: true
+  dataset_transforms:
+  - _target_: mattergen.common.data.dataset_transform.filter_sparse_properties
+    _partial_: true
+  average_density: 0.062
+  root_dir: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/datasets/cache/Pt_110_gammatop_cell24_v3
+  train_dataset:
+    _target_: mattergen.common.data.dataset.CrystalDataset.from_cache_path
+    cache_path: ${data_module.root_dir}/train
+    properties: ${data_module.properties}
+    site_properties: ${data_module.site_properties}
+    transforms: ${data_module.transforms}
+    dataset_transforms: ${data_module.dataset_transforms}
+  val_dataset:
+    _target_: mattergen.common.data.dataset.CrystalDataset.from_cache_path
+    cache_path: ${data_module.root_dir}/val
+    properties: ${data_module.properties}
+    site_properties: ${data_module.site_properties}
+    transforms: ${data_module.transforms}
+    dataset_transforms: ${data_module.dataset_transforms}
+  test_dataset:
+    _target_: mattergen.common.data.dataset.CrystalDataset.from_cache_path
+    cache_path: ${data_module.root_dir}/test
+    properties: ${data_module.properties}
+    site_properties: ${data_module.site_properties}
+    transforms: ${data_module.transforms}
+    dataset_transforms: ${data_module.dataset_transforms}
+  num_workers:
+    train: 32
+    val: 8
+    test: 8
+  batch_size:
+    train: 16
+    val: 16
+    test: 16
+  max_epochs: 900
+trainer:
+  _target_: pytorch_lightning.Trainer
+  accelerator: gpu
+  devices: 1
+  num_nodes: 1
+  precision: 32
+  max_epochs: 750
+  accumulate_grad_batches: 4
+  gradient_clip_val: 0.5
+  gradient_clip_algorithm: value
+  check_val_every_n_epoch: 5
+  strategy:
+    _target_: pytorch_lightning.strategies.ddp.DDPStrategy
+    find_unused_parameters: true
+  logger:
+    _target_: pytorch_lightning.loggers.WandbLogger
+    project: mattergen-surface
+    entity: null
+    job_type: train_finetune
+    settings:
+      _target_: wandb.Settings
+      start_method: fork
+      _save_requirements: false
+  callbacks:
+  - _target_: pytorch_lightning.callbacks.LearningRateMonitor
+    logging_interval: step
+    log_momentum: false
+  - _target_: pytorch_lightning.callbacks.ModelCheckpoint
+    monitor: loss_val
+    mode: min
+    save_top_k: 1
+    save_last: true
+    verbose: false
+    every_n_epochs: 1
+    filename: '{epoch}-{loss_val:.2f}'
+  - _target_: pytorch_lightning.callbacks.ModelCheckpoint
+    save_top_k: -1
+    save_last: false
+    verbose: false
+    every_n_epochs: 250
+    save_on_train_epoch_end: true
+    filename: periodic-{epoch}-{step}
+  - _target_: pytorch_lightning.callbacks.TQDMProgressBar
+    refresh_rate: 50
+  - _target_: mattergen.common.data.callback.SetPropertyScalers
+lightning_module:
+  _target_: mattergen.diffusion.lightning_module.DiffusionLightningModule
+  optimizer_partial:
+    lr: 0.0001
+    _target_: torch.optim.AdamW
+    _partial_: true
+  scheduler_partials:
+  - scheduler:
+      _target_: torch.optim.lr_scheduler.CosineAnnealingLR
+      T_max: ${trainer.max_epochs}
+      eta_min: 1.0e-07
+      _partial_: true
+    interval: epoch
+    frequency: 1
+    strict: true
+  diffusion_module:
+    _target_: mattergen.surface.diffusion.SurfaceInpaintingDiffusionModule
+    model:
+      _target_: mattergen.denoiser.GemNetTDenoiser
+      hidden_dim: 512
+      gemnet:
+        _target_: mattergen.common.gemnet.gemnet.GemNetT
+        num_targets: 1
+        latent_dim: ${eval:'${..hidden_dim} * (1 + len(${..property_embeddings}))'}
+        atom_embedding:
+          _target_: mattergen.common.gemnet.layers.embedding_block.AtomEmbedding
+          emb_size: ${...hidden_dim}
+          with_mask_type: ${eval:'${...denoise_atom_types} and "${...atom_type_diffusion}"
+            == "mask"'}
+        emb_size_atom: ${..hidden_dim}
+        emb_size_edge: ${..hidden_dim}
+        max_neighbors: 50
+        max_cell_images_per_dim: 5
+        cutoff: 7.0
+        num_blocks: 4
+        regress_stress: true
+        otf_graph: true
+        scale_file: ${oc.env:PROJECT_ROOT}/common/gemnet/gemnet-dT.json
+      denoise_atom_types: true
+      atom_type_diffusion: mask
+      property_embeddings_adapt: {}
+      property_embeddings: {}
+    corruption:
+      _target_: mattergen.diffusion.corruption.multi_corruption.MultiCorruption
+      sdes:
+        pos:
+          _target_: mattergen.surface.reflect.SurfaceReflectedVESDE
+          wrapping_boundary: 1.0
+          sigma_max: 5.0
+          limit_info_key: num_atoms
+          z_lo_frac: 0.4551438039708187
+          z_hi_frac: 0.7116769746349706
+    loss_fn:
+      _target_: mattergen.surface.reflect.SurfaceReflectMaterialsLoss
+      reduce: sum
+      include_pos: true
+      include_cell: false
+      include_atomic_numbers: false
+      weights:
+        pos: 1.0
+    pre_corruption_fn:
+      _target_: mattergen.property_embeddings.SetEmbeddingType
+      p_unconditional: 0.2
+      dropout_fields_iid: false
+      always_conditional_fields:
+      - surface_role
+adapter:
+  adapter:
+    property_embeddings_adapt:
+      surface_energy_J_m2:
+        _target_: mattergen.property_embeddings.PropertyEmbedding
+        name: surface_energy_J_m2
+        unconditional_embedding_module:
+          _target_: mattergen.property_embeddings.EmbeddingVector
+          hidden_dim: ${lightning_module.diffusion_module.model.hidden_dim}
+        conditional_embedding_module:
+          _target_: mattergen.diffusion.model_utils.NoiseLevelEncoding
+          d_model: ${lightning_module.diffusion_module.model.hidden_dim}
+        scaler:
+          _target_: mattergen.common.utils.data_utils.StandardScalerTorch
+    site_property_embeddings_adapt:
+      surface_role:
+        _target_: mattergen.property_embeddings.PropertyEmbedding
+        name: surface_role
+        unconditional_embedding_module:
+          _target_: mattergen.property_embeddings.EmbeddingVector
+          hidden_dim: ${lightning_module.diffusion_module.model.hidden_dim}
+        conditional_embedding_module:
+          _target_: mattergen.diffusion.model_utils.CategoryValueEncoding
+          d_model: ${lightning_module.diffusion_module.model.hidden_dim}
+          n_classes: 2
+    _target_: mattergen.adapter.GemNetTAdapter
+    zero_condition_embeddings: false
+    property_embeddings: {}
+    site_property_embeddings: {}
+  pretrained_name: mattergen_base
+  model_path: ${PROJECT_ROOT}/mattergen/outputs/mattergen_base
+  load_epoch: last
+  full_finetuning: true
+  use_configured_diffusion_module: true
+  unfreeze_last_blocks: false
+  gemnet_pbc:
+  - true
+  - true
+  - false
+seed: 42

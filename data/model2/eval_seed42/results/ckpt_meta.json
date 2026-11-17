@@ -1,0 +1,28 @@
+{
+ "e664": {
+  "path": "${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/mattergen-surface/ergfngvn/checkpoints/epoch=664-loss_val=1.92.ckpt",
+  "global_step": 8645,
+  "epoch": 664,
+  "desk_step": 8645,
+  "desk_epoch": 664,
+  "step_matches_desk": true,
+  "epoch_matches_desk": true,
+  "callbacks_keys": [
+   "ModelCheckpoint{'monitor': 'loss_val', 'mode': 'min', 'every_n_train_steps': 0, 'every_n_epochs': 1, 'train_time_interval': None}",
+   "ModelCheckpoint{'monitor': None, 'mode': 'min', 'every_n_train_steps': 0, 'every_n_epochs': 250, 'train_time_interval': None}"
+  ]
+ },
+ "e749": {
+  "path": "${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/mattergen-surface/ergfngvn/checkpoints/periodic-epoch=749-step=9750.ckpt",
+  "global_step": 9750,
+  "epoch": 749,
+  "desk_step": 9750,
+  "desk_epoch": 749,
+  "step_matches_desk": true,
+  "epoch_matches_desk": true,
+  "callbacks_keys": [
+   "ModelCheckpoint{'monitor': 'loss_val', 'mode': 'min', 'every_n_train_steps': 0, 'every_n_epochs': 1, 'train_time_interval': None}",
+   "ModelCheckpoint{'monitor': None, 'mode': 'min', 'every_n_train_steps': 0, 'every_n_epochs': 250, 'train_time_interval': None}"
+  ]
+ }
+}

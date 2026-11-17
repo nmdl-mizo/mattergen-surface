@@ -1,0 +1,33 @@
+# 図台帳。png は paperfig.save_fig で保存したもののみ有効（check_figs が検査）。一次データは各スクリプト冒頭と figures/scratch/*.json に記録。
+# id は本文の Fig 番号と一致させる（build_submission.py は Fig n を id F{n} に対応づける）。png ファイル名の接頭辞（F0〜F5）は旧番号のまま（設計図136 §3-A-4）。
+figures:
+  - id: F1
+    png: figures/png/F0_model_overview.png
+    script: figures/scripts/fig_F0_model_overview.py
+    width: double
+    claims: [C1]
+  - id: F2
+    png: figures/png/F1_facet_selection.png
+    script: figures/scripts/fig_F1_facet_selection.py
+    width: single
+    claims: [C2]
+  - id: F3
+    png: figures/png/F2_pt110_stable_candidates.png
+    script: figures/scripts/fig_F2_pt110_stable_candidates.py
+    width: double
+    claims: [C3]
+  - id: F4
+    png: figures/png/F3_gamma_pre_post.png
+    script: figures/scripts/fig_F3_gamma_pre_post.py
+    width: double
+    claims: [C5, C11]
+  - id: F5
+    png: figures/png/F4_nontrain_extraction.png
+    script: figures/scripts/fig_F4_nontrain_extraction.py
+    width: single
+    claims: [C6]
+  - id: F6
+    png: figures/png/F5_mlip_vs_dft.png
+    script: figures/scripts/fig_F5_mlip_vs_dft.py
+    width: single
+    claims: [C7]

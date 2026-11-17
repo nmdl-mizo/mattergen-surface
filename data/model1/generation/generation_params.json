@@ -1,0 +1,96 @@
+{
+  "gen_id": "gen-epasurf-s42-20260808",
+  "model_id": "mdl-epasurf-s42-20260808",
+  "smoke": false,
+  "conditions": [
+    {
+      "name": "uncond",
+      "props": "{}",
+      "num_batches": 16
+    },
+    {
+      "name": "epa_-5.7",
+      "props": "{'energy_per_atom_eV':-5.7}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-5.6",
+      "props": "{'energy_per_atom_eV':-5.6}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-5.5",
+      "props": "{'energy_per_atom_eV':-5.5}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-5.4",
+      "props": "{'energy_per_atom_eV':-5.4}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-5.3",
+      "props": "{'energy_per_atom_eV':-5.3}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-5.2",
+      "props": "{'energy_per_atom_eV':-5.2}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-5.1",
+      "props": "{'energy_per_atom_eV':-5.1}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-5.0",
+      "props": "{'energy_per_atom_eV':-5.0}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-4.9",
+      "props": "{'energy_per_atom_eV':-4.9}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-4.8",
+      "props": "{'energy_per_atom_eV':-4.8}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-4.7",
+      "props": "{'energy_per_atom_eV':-4.7}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-4.6",
+      "props": "{'energy_per_atom_eV':-4.6}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-4.5",
+      "props": "{'energy_per_atom_eV':-4.5}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-4.4",
+      "props": "{'energy_per_atom_eV':-4.4}",
+      "num_batches": 2
+    },
+    {
+      "name": "epa_-4.3",
+      "props": "{'energy_per_atom_eV':-4.3}",
+      "num_batches": 2
+    }
+  ],
+  "batch_size": 64,
+  "diffusion_guidance_factor": 2.0,
+  "sampling_config_name": "sf_WithSurface",
+  "sampling_config_path": "${PROJECT_ROOT}/mattergen/sampling_conf",
+  "num_atoms_distribution": "MIYAMOTO_SF_MERGED356",
+  "checkpoint_epoch": "best",
+  "record_trajectories": false,
+  "reproducibility": "no seed argument in generate.py",
+  "generated_at_utc": "2026-08-08T15:51:03.009351+00:00"
+}

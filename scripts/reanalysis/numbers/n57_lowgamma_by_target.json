@@ -1,0 +1,34 @@
+{
+ "source": "${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_mace_gen-epasurf-s42-20260808.json",
+ "train_110_epa_max": -4.59978,
+ "k_by_target": {
+  "-4.3": 4,
+  "-4.4": 1,
+  "-4.5": 7,
+  "-4.6": 5,
+  "-4.7": 3,
+  "-4.8": 3,
+  "-4.9": 3,
+  "-5.0": 0
+ },
+ "n_generated_in_110_by_target": {
+  "-4.3": 125,
+  "-4.4": 128,
+  "-4.5": 126,
+  "-4.6": 123,
+  "-4.7": 126,
+  "-4.8": 128,
+  "-4.9": 112,
+  "-5.0": 6
+ },
+ "k_total": 26,
+ "n_requested_cond": 1920,
+ "outside_targets": [
+  "-4.5",
+  "-4.4",
+  "-4.3"
+ ],
+ "k_outside": 12,
+ "expected_k_outside": 12,
+ "k_outside_as_expected": true
+}

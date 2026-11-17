@@ -1,0 +1,303 @@
+# モデル仕様カード【下書き】pt3facet-epasurf（設計図70 §3-2・schema_version 1）。status は draft のまま。
+# 作成: 2026-10-05 scribe（親セッションの依頼。承認前の下書き。approve は親がユーザー承認後に実行する）。
+# 位置づけ: 学習も生成もやり直さない。既に済んだ学習（mdl-epasurf-s42-20260808）と生成（gen-epasurf-s42-20260808）が
+#   何だったかを記録し、その上で行う追加評価（Δγ 算出と (110) 候補の DFT 確認）の定義を置く。
+# 略称（evidence 内は原則フルパス。P は次の絶対パスの省略）:
+#   P = ${PROJECT_ROOT}/pt-surface-model-for-paper
+#   CFG = P/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml（学習時に Hydra が書き出した実効設定）
+#   GP = P/07_generate/output/gen-epasurf-s42-20260808/generation_params.json（生成時の記録）
+#   BRIEF = P/docs/handoff/2026-10-05_gamma-analysis-kickoff-brief.md
+#   D38 = P/docs/design/38_delta_gamma_and_110_dft_check.md（r1。2026-10-05 に strategist 審査を反映。評価項目の根拠は『設計図38 r1 §x』で示す）
+# 注意: P/config/pipeline.yaml の generate 節は、現在 g40 アーム（guidance 4.0・uncond 0・EPA 9値）の上書き値になっている
+#   （pipeline.yaml:142-149）。正本アーム gen-epasurf-s42-20260808 の生成値（guidance 2.0・uncond 1024・EPA 15値）は
+#   GP に残っているので、生成条件の機械照合は gen_meta（GP）で行い、pipeline.yaml の該当キーは bind しない。
+schema_version: 1
+lineage: pt3facet-epasurf
+project: pt-surface-model-for-paper
+title: Pt 3面同時学習 MatterGen（EPA 条件付け）の生成構造評価（gen-epasurf-s42-20260808）
+status: approved
+reference_model:
+  name: 本パイプラインの学習済みモデル mdl-epasurf-s42-20260808 の best ckpt（epoch=699, loss_val=0.25。生成にはこれを使った）
+  path: ${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/mattergen-surface/4zvw5bl6/checkpoints/epoch=699-loss_val=0.25.ckpt
+items:
+- id: base.checkpoint
+  category: base
+  question: 学習の起点 ckpt は何か。前段 ckpt からの連鎖を許すか
+  value: 起点は元の MatterGen（mattergen_base）の ckpt 1 つ（adapter.model_path=${PROJECT_ROOT}/mattergen/outputs/mattergen_base、load_epoch=last）。EPA 条件と surface 条件のアダプタを足して全パラメータを fine-tune する（full_finetuning=true、凍結なし）。前段の fine-tune 済みモデルからの連鎖はしていない。生成に使った ckpt は『best』指定で、実体は epoch=699（loss_val=0.25）。学習は max_epochs=750 で、最良の epoch は終端（749）ではない。連鎖を許すかどうかをユーザーが決めた記録は、読んだ資料には無い。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml:53-56（full_finetuning・load_epoch・model_path・pretrained_name）、${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml:269（max_epochs 750）、${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/model_state.json（checkpoint_path と val_loss_min_epoch=699）、${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:126-132（finetune 節）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/08_stage6_finetune.md:158-162、${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/output/gen-epasurf-s42-20260808/generation_params.json:90-92（checkpoint_epoch=best）'
+  bindings:
+  - kind: config
+    key: finetune.base_model
+    expected: ${PROJECT_ROOT}/mattergen/outputs/mattergen_base
+  - kind: config
+    key: finetune.full_finetuning
+    expected: true
+- id: arch.diff
+  category: arch
+  question: 基準モデル（reference_model）とのアーキテクチャ差分は何か。凍結・adapter・損失マスク・拡散対象
+  value: 'デノイザは元の MatterGen と同じ GemNet-T 系（隠れ次元512・4ブロック・カットオフ7Å）で、全パラメータを fine-tune する（凍結なし）。足したのは条件の入口（アダプタ）2つ: 結晶全体の条件 EPA（キー energy_per_atom_eV）と、原子ごとの条件 surface（2クラスのカテゴリ）。損失マスクは無く、損失は座標・原子種・セルの3つ全部（重みは座標0.1・原子種1.0・セル1.0、集約は sum）。拡散するのも3つ全部で、座標の拡散は3方向とも周期 wrap する型（NumAtomsVarianceAdjustedWrappedVESDE）。固定層やインペインティングは使っていない（学習も生成も 16〜20 原子の『生成単位』を丸ごと拡散する）。生成単位に下層45原子を足して7層に戻す処理は、生成の後段（Stage 9）で行う。これは fcc-surface の bulkfix-v3-pt110 カード（座標のみ拡散・下側32原子固定・z 反射）とは別系統の設計である。'
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml:1-52（アダプタと GemNet 設定）、${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml:145-168（pos SDE と loss_fn の include_* と weights）、${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml:169-219（model と条件付けの入口）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/08_stage6_finetune.md:96-108、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/01_pipeline_redesign_strategy.md:260-264（Stage 9 バルク補完）'
+- id: label.definition
+  category: label
+  question: 条件ラベルの定義式・絶対/相対・単位・緩和前/後・物理的な値域
+  value: '条件ラベル EPA（キー energy_per_atom_eV、単位 eV/atom）の定義: 学習用スラブ（3×3 セル・7層・63原子が基本。欠陥で 61〜65 原子）を MACE-MH-1（omat_pbe）で緩和した後、z の低い順に 45 原子を削除して残した『生成単位』（上側 16〜20 原子。セルは緩和後のまま）に MACE の単点計算を1回行い、そのエネルギー E_SP を残した原子数 N で割った値。EPA = E_SP / N。つまり、上面側の原子群だけの原子あたり絶対エネルギーで、バルク基準の相対値ではない（バルク EPA は −6.097 eV/atom）。ラベルは緩和後構造から取る。実測した学習データの値域は、面平均で (111)=-5.29・(100)=-5.07・(110)=-4.79 eV/atom 付近、データ全体の支持域は約 −5.43〜−4.60（pipeline.yaml の support_range_ev）、全 349 件の平均 −4.976・標準偏差 0.2219（σ_train=0.2212、train 277 件）。表面エネルギー γ は本パイプラインのラベルにも評価にも使っていない（設計図01 D9。γ は後から追加解析で出す）。'
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/scripts/build_dataset.py:352-363（EPA = E_SP / N）、同:260-292（z 昇順に45原子削除）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/01_pipeline_redesign_strategy.md:212-218,486、${PROJECT_ROOT}/pt-surface-model-for-paper/gates/04_dataset/gate_20260808-094446.json（epa_band_tripwire の面別平均）、${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/sigma_train.json、${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:117,348、${PROJECT_ROOT}/pt-surface-model-for-paper/00_raw/output/bulk_epa.json（epa_eV=-6.0974）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/13_stage10_evaluate.md:84（γ は算出しない）'
+  bindings:
+  - kind: config
+    key: dataset.cut_remove_bottom
+    expected: 45
+  - kind: config
+    key: relax.model
+    expected: MACE-MH-1
+  - kind: config
+    key: relax.head
+    expected: omat_pbe
+- id: label.range
+  category: label
+  question: 条件ラベルの物理的な値域と、生成の目標値
+  value: 学習データのラベルの支持域は約 −5.43〜−4.60 eV/atom（dataset.csv の実測 min/max の2桁丸め）。生成の目標は −5.7〜−4.3 の 0.1 刻み15値で、支持域の外側（−5.7・−5.6・−5.5・−4.5・−4.4・−4.3 の6値）を含む。目標値の帯域区分は、中心（−5.4・−5.3・−5.1・−4.9・−4.8）、中間（−5.2・−5.0・−4.7・−4.6）、外側（上記6値）としている。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:348-352（support_range_ev と帯域区分）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/01_pipeline_redesign_strategy.md:244、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/10_stage7_generate.md:52、${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/output/gen-epasurf-s42-20260808/generation_params.json（15条件の props）'
+- id: conditioning.path
+  category: conditioning
+  question: 条件付けの経路・キー名・CFG 係数・無条件側の扱い
+  value: 'EPA（キー energy_per_atom_eV）は結晶全体の条件として、ノイズ水準の符号化＋標準化を通してアダプタから入る。surface（キー surface、0/1 の2クラス）は原子ごとの条件で、学習データでは幾何ベース（z の隙間による層クラスタリング。隙間の閾値 0.5Å）で最上層側を 1 とする。学習中は条件を 20% の確率で無条件にする（p_unconditional=0.2、無条件側は学習可能な埋め込みベクトル）。生成時の surface ラベルは、条件として値を指定するのではなく、原子数分布 MIYAMOTO_SF_MERGED356 の各エントリ（n=16〜20 に対し surface 個数 k=n−9）から SetSurfaceProperty で与えられる。EPA 条件は properties_to_condition_on={''energy_per_atom_eV'': 目標値}、無条件の腕は {}。'
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml:12-13,25-26,29-52（クロスと site の条件経路）、${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml:73-74,76-77（data_module.properties と site_properties）、${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml:220-223（p_unconditional=0.2）、${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:119（surface_z_gap_A）、${PROJECT_ROOT}/mattergen/sampling_conf/sf_WithSurface.yaml:42-44（set_site_properties の surface）、${PROJECT_ROOT}/mattergen/mattergen/common/data/num_atoms_distribution.py:61-67、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/10_stage7_generate.md:50-71'
+- id: conditioning.cfg
+  category: conditioning
+  question: 生成時のガイダンス（CFG）係数と無条件の腕の扱い
+  value: 条件付きの腕（EPA 15目標）も無条件の腕もガイダンス強度 2.0 で生成した（設計図10は『uncond を含む全条件で 2.0』）。理由は、surface モデルが g=0 では surface ラベルを無視するため。全ての条件で batch_size=64。条件付きは目標1つにつき 2 バッチ＝128 構造、無条件は 16 バッチ＝1,024 構造、合計 2,944 構造（生成インデックスの実測も 15×128＋1,024）。乱数 seed は generate.py に引数が無く、指定していない（再現性は保証されない）。なお pipeline.yaml の generate 節は現在 g40 アーム（guidance 4.0）の上書き値で、この腕の値ではない。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/output/gen-epasurf-s42-20260808/generation_params.json:7-12,87-92（uncond 16 バッチ・EPA 各2バッチ・diffusion_guidance_factor=2.0・batch_size=64・reproducibility）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/10_stage7_generate.md:50-66、${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/output/gen-epasurf-s42-20260808/generated_index.csv（condition 別件数の実測: epa_* 各128・uncond 1024）、${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:140-149'
+  bindings:
+  - kind: gen_meta
+    key: diffusion_guidance_factor
+    expected: 2.0
+  - kind: gen_meta
+    key: batch_size
+    expected: 64
+  - kind: gen_meta
+    key: sampling_config_name
+    expected: sf_WithSurface
+  - kind: gen_meta
+    key: num_atoms_distribution
+    expected: MIYAMOTO_SF_MERGED356
+  - kind: gen_meta
+    key: checkpoint_epoch
+    expected: best
+- id: data_build.recipe
+  category: data_build
+  question: 学習構造の作り方（構造源・セル規約・層構成・固定層・緩和方式・対称規約・件数）
+  value: '構造源は Pt の fcc バルク（mp-126）から切り出した Pt(111)・(100)・(110) の 3×3×1 セル・7層の清浄スラブ（基準は 63 原子）。上層だけに空孔 0〜2 個・吸着原子 0〜2 個を入れた構造を列挙し（吸着の最小距離係数 0.75）、3 面合計 40,799 件。【重複除去 1 回目】緩和前に対称同等な配置を多重キーの指紋＋StructureMatcher（ltol 0.1・stol 0.1・angle_tol 2.0・scale なし）でまとめ、代表 1,596 件（(111) 753・(100) 274・(110) 569）。【緩和】MACE-MH-1（head=omat_pbe）で、z の低い順 45 原子を固定し、BFGS 1000 ステップ→FIRE 2000 ステップ、fmax 0.01 eV/Å、セル固定（フィルタなし）。1,596/1,596 件が収束。【重複除去 2 回目】緩和後に StructureMatcher（ltol 0.2・stol 0.025・angle_tol 5°・scale なし）で、面×原子数の層ごとに比較して代表を選び、結果は 349 件（(111) 81・(100) 90・(110) 178。sym 185・asym 164）。【データセット化】緩和後構造から z の低い順に 45 原子を削除して生成単位（16〜20 原子）を切り出し、EPA と surface ラベルを付ける（ラベルは label.definition・conditioning.path）。データセット ID は ds-20260808-N349。対称規約: キャッシュ構築で Niggli 簡約をしない（surface の向きを保つため）。'
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:62-86,106-124,228-233、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/01_pipeline_redesign_strategy.md:198-225、${PROJECT_ROOT}/pt-surface-model-for-paper/gates/01_enumerate/gate_20260807-001145.json（ledger 40,799）、${PROJECT_ROOT}/pt-surface-model-for-paper/gates/02_dedup/gate_20260808-015424.json（代表数 753/274/569）、${PROJECT_ROOT}/pt-surface-model-for-paper/gates/03_relax/gate_20260808-130409.json（1,596/1,596 収束）、${PROJECT_ROOT}/pt-surface-model-for-paper/gates/04_dataset/gate_20260808-094446.json（349 件・面別件数）、${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/scripts/build_dataset.py:195-292'
+  bindings:
+  - kind: config
+    key: relax.nfix
+    expected: 45
+  - kind: config
+    key: relax.fmax
+    expected: 0.01
+  - kind: config
+    key: relax.cell_filter
+    expected: none
+  - kind: config
+    key: dataset.cut_remove_bottom
+    expected: 45
+  - kind: config
+    key: cache.niggli_reduction
+    expected: false
+- id: data_build.surface_label
+  category: data_build
+  question: 学習時の surface ラベルの作り方（幾何ベースのラベルと、生成との整合）
+  value: 学習データの surface ラベルは、切り出した生成単位の z を隙間（0.5 Å）でクラスタリングした最上層側を 1 とする幾何ベース。3×3 セルの 1 原子層は 9 原子なので、surface=1 の個数は n−9（n=16〜20 で 7〜11）で、生成側の原子数分布 MIYAMOTO_SF_MERGED356 の値と完全一致する。349 件中 348 件が下層 9 原子で、1 件（Pt_110_3x3x1_v2-03_a2-183_Pt）だけ下層が 8 原子（最下層に空孔がある sym 構造）。surface ラベルの並び順（学習は False 先頭・生成は True 先頭）は、ユーザー裁定で実害なしと決着済み。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:117-120、${PROJECT_ROOT}/pt-surface-model-for-paper/gates/04_dataset/gate_20260808-094446.json（surface_label_bulk_layer_size: 9 が 348 件・8 が 1 件）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/10_stage7_generate.md:69-75,440、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/05_stage4_surface_label_fix.md'
+  bindings:
+  - kind: config
+    key: dataset.surface_label
+    expected: geometric_layer
+  - kind: config
+    key: dataset.surface_z_gap_A
+    expected: 0.5
+  - kind: config
+    key: dataset.surface_bulk_layer_atoms
+    expected: 9
+- id: split.scheme
+  category: split
+  question: train/val/test の分け方と独立性
+  value: source（sym/asym）×面×EPA 三分位の層ごとに seed 42 でシャッフルし、比率 0.8/0.1/0.1 で割り当てる。実際の件数は train 277・val 36・test 36（合計 349）。学習・検証・テストを独立に分ける（test を val の複写にしていない）。独立性の確認は、全ペアではなく、分割をまたぐペアから最大 50 組を標本抽出して重複 0 を見た（50/50 組で重複 0）という範囲に留まる。設計図01は『全ペア検査』と書いているが、ゲートの実体は標本検査である。原子配置の独立性（分割をまたぐ同一配置の有無）の全数検査は、読んだ記録には無い。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:121-124、${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/scripts/build_dataset.py:372-415、${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/dataset.csv（split 列の実測: train 277・val 36・test 36）、${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/sigma_train.json（n_train=277）、${PROJECT_ROOT}/pt-surface-model-for-paper/gates/04_dataset/gate_20260808-094446.json:34-38（split_cross_duplication_sample: 50/50）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/01_pipeline_redesign_strategy.md:219-224'
+  bindings:
+  - kind: config
+    key: dataset.split.ratio
+    expected:
+    - 0.8
+    - 0.1
+    - 0.1
+  - kind: config
+    key: dataset.split.stratify
+    expected:
+    - source
+    - facet
+    - epa_tercile
+  - kind: config
+    key: dataset.split.seed
+    expected: 42
+- id: train_gen_consistency.constraints
+  category: train_gen_consistency
+  question: 学習と生成で一致させる制約（原子数分布・固定層・座標範囲・テンプレート）
+  value: 【原子数】学習も生成も 16〜20 原子の生成単位。生成の原子数は MIYAMOTO_SF_MERGED356（n=16〜20 の確率 0.0197/0.1320/0.5421/0.2022/0.1039）から確率的に引く。この分布は旧データセット（356 件）由来の固定値で、今回の学習データ 349 件の分布そのものではない（349 件の件数比は 7/48/185/72/37 で近い値）。【ラベルの整合】学習ラベル EPA は『緩和後構造の切り出し単位の単点 EPA』なので、モデル出力に対する直接の評価点は『生成直後のセル（再構成前）の単点 EPA』（Stage 8）に置き、緩和後の EPA は副次とする。【固定層・テンプレート】生成では固定層もテンプレートも使わない。生成後に、参照スラブ（63 原子）の下位 45 原子を結合して 7 層に戻し（Stage 9）、下位 45 原子を固定して MACE 緩和する（Stage 10）。したがって、生成構造の下位 45 原子は参照清浄スラブの下位 45 原子の複製で、全構造で同一になる（この一致は Δγ の相殺の前提なので、設計図38で実測して確認する）。【座標範囲】範囲制限・反射は無い（周期 wrap）。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/10_stage7_generate.md:67-71、${PROJECT_ROOT}/mattergen/mattergen/common/data/num_atoms_distribution.py:61-67、${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/dataset.csv（n_atoms の実測件数比）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/01_pipeline_redesign_strategy.md:253-258,260-264、${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/relax_generated.py:157-158（z 下位 nfix 原子を FixAtoms）、${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:170-184、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/13_stage10_evaluate.md:84-85'
+  bindings:
+  - kind: config
+    key: evaluate.relax_generated.nfix
+    expected: 45
+  - kind: config
+    key: evaluate.epa_phase_primary
+    expected: raw_generated
+- id: explicit_defaults.flags
+  category: explicit_defaults
+  question: 既定値に任せず明示指定するフラグとその値
+  value: 'pipeline.yaml が明示している学習・生成まわりの設定: fine-tune は全パラメータ（full_finetuning=true）、seed=42、起点は mattergen_base、アダプタは sf_epa_surface、Hydra の設定名は finetune-sf-epa-surface、データモジュールは miyamoto_sf_epa_surface、勾配蓄積 accumulate_grad_batches=8（実バッチ 64＝512÷8。4 だと GPU13-in で VRAM 不足）。生成は sf_WithSurface、原子数分布 MIYAMOTO_SF_MERGED356、1 バッチ 64、条件付きは目標あたり 2 バッチ、ckpt は best。【pipeline.yaml に無く、mattergen 側の既定が決めている設定（機械照合されない）: max_epochs=750・学習率 1e-4（AdamW、コサインで 1e-7 まで減衰、T_max=750）・p_unconditional=0.2・勾配クリップ 0.5（値）・精度 32・DDP・損失の重み（座標0.1・原子種1.0・セル1.0）。実測は学習時に書き出された config.yaml（${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml）の該当行。データ側 max_epochs=900 の用途は未確認（学習の長さを決めるのは trainer.max_epochs=750）】。pipeline.yaml の generate.diffusion_guidance_factor・epa_values・num_batches_uncond は現在 g40 アームの値なので bind しない（正本アームの値は conditioning.cfg の gen_meta で照合）。'
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:126-138,140-154、${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml:68,223-227,232,235,240,258-259,269-271、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/08_stage6_finetune.md:158-174、${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/finetune.log'
+  bindings:
+  - kind: config
+    key: finetune.full_finetuning
+    expected: true
+  - kind: config
+    key: finetune.seed
+    expected: 42
+  - kind: config
+    key: finetune.base_model
+    expected: ${PROJECT_ROOT}/mattergen/outputs/mattergen_base
+  - kind: config
+    key: finetune.adapter
+    expected: sf_epa_surface
+  - kind: config
+    key: finetune.config_name
+    expected: finetune-sf-epa-surface
+  - kind: config
+    key: finetune.data_module
+    expected: miyamoto_sf_epa_surface
+  - kind: config
+    key: finetune.accumulate_grad_batches
+    expected: 8
+  - kind: config
+    key: generate.sampling_config_name
+    expected: sf_WithSurface
+  - kind: config
+    key: generate.num_atoms_distribution
+    expected: MIYAMOTO_SF_MERGED356
+  - kind: config
+    key: generate.batch_size
+    expected: 64
+  - kind: config
+    key: generate.num_batches_epa
+    expected: 2
+  - kind: config
+    key: generate.checkpoint_epoch
+    expected: best
+- id: comparison.arms
+  category: comparison
+  question: 比較するアーム・ベースラインと、そのあいだで同一であるべきもの
+  value: 条件付き生成（15目標の合計 1,920 要求）と無条件生成（1,024 要求）を並べて報告する。推定対象は『要求1件あたりの sub-pristine 収率』（sub-pristine＝清浄面より安定な構造）。率の分母は要求数に固定し、除外は miss として数える（LESSONS C45）。主判定は (110) の1検定で、(111)・(100) は記述として報告する（多重比較の補正はしない）。補助分母（(110) の生成件数）で出した率は補助と明記し、判定を上書きしない（主値が NO_DIFF_DETECTED なら、補助分母で差が出ても NO_DIFF_DETECTED のまま）。(110) を出した要求の割合は条件付き 874/1920 = 45.5%、無条件 585/1024 = 57.1%（条件付きで (110) が出るのは目標 −4.3〜−5.0 の8水準だけ）。したがって要求あたりの分母は条件付きに不利（保守側）に働く。条件付きのほうが多いと書くのは、事前登録した片側 Fisher 検定が p<0.05（COND_HIGHER）のときだけ。COND_HIGHER でも『条件付けが安定構造を作った』とは書かず、『要求あたりの収率が高かった』と書く。NO_DIFF_DETECTED は『差が無い』ではなく『この大きさ未満の差は検出できない』と読む。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/38_delta_gamma_and_110_dft_check.md 設計図38 r1 §9-1（G38-3）・§9-2（決定マージン vs ばらつき。874/1920 と 585/1024 は 2026-10-05 strategist が relax_generated_summary.csv を面×目標で集計）・§9-3・§9-5、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/handoff/2026-10-05_gamma-analysis-kickoff-brief.md:43'
+- id: eval.delta_gamma_def
+  category: evaluation
+  question: Δγ の定義（何を・どの構造のエネルギーで・どう割るか。γ の絶対値か差か）
+  value: Δγ = [E_slab − E_ref,facet − (N − 63)·μ] / A_facet（単位 J/m²、1 eV/Å² = 16.02177 J/m²）。E_slab は Stage 10 の MACE 緩和後の7層全体のエネルギー（relax_generated_summary.csv の energy_eV）。N は緩和後スラブの全原子数＝N_top＋45（N_top は生成単位の原子数）。A_facet は清浄スラブの面内セル面積 |a×b|。下45原子は生成側・清浄側とも同じ固定層なので、底面の寄与は相殺する。これは上面だけの差であって、γ の絶対値ではない（fcc-surface の bulkfix-v3-pt110 カードの γ_top とは別の量）。基準は『3×3 セルの未再構成 (1×1) 清浄面』である。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/38_delta_gamma_and_110_dft_check.md 設計図38 r1 §3-0（量の定義。基準面の明記を含む）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/handoff/2026-10-05_gamma-analysis-kickoff-brief.md:30-34、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/handoff/2026-10-05_gamma-analysis-kickoff-brief.md:22'
+- id: eval.reference
+  category: evaluation
+  question: Δγ の参照量（清浄スラブのエネルギーとバルクの化学ポテンシャル）の作り方
+  value: E_ref,facet は 00_raw/output/pristine_{111,100,110}.cif を、Stage 10 と同じ手順（MACE-MH-1・omat_pbe・float64、z 下位45原子固定、BFGS 1000 → FIRE 2000、fmax 0.01 eV/Å、セル固定）で緩和したエネルギー。μ_MACE は 00_raw/output/bulk_epa.json の epa_eV（−6.09739 eV/atom、同じ計算器）。スラブ面内格子（a0≈3.977 Å 相当）と MACE バルク a0（3.9577 Å）の差による μ の感度は、歪ませたバルクの一点計算で別途報告する。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/38_delta_gamma_and_110_dft_check.md r1 §3-0・§3-2、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/handoff/2026-10-05_gamma-analysis-kickoff-brief.md:25-26,35（バルク EPA と清浄スラブの所在・同じ緩和手順を要する旨）、${PROJECT_ROOT}/pt-surface-model-for-paper/00_raw/output/bulk_epa.json（epa_eV と a0_ang の実測）'
+- id: eval.exclusion
+  category: evaluation
+  question: Δγ を出せない構造の扱い（除外と率の分母）
+  value: 'Δγ を出さず、率の計算では miss に数える除外は2種類。X1: 非 Pt 原子を含む構造（μ を定義できない）。件数は Stage 10 の 2,916 件中 22 件（Stage 8 の 2,944 件中では 23 件。件数の違いは母集団の違い）。X2: 下45原子が清浄スラブの下45原子と一致しない構造（最近接対応で最大変位 > 1e-4 Å）。X2 の件数は設計図38 の自己検査 W4（AC-5）の実測で確定する。有効行 = 2,916 − X1 − X2（AC-6 で件数照合）。X2 の不一致率が 1% を超えたら FLAG。除外は面×アームごとに報告する。'
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/38_delta_gamma_and_110_dft_check.md 設計図38 r1 §3-0（除外の定義）・§5 AC-5・AC-6（X1=22。出所は ${PROJECT_ROOT}/pt-surface-model-for-paper/gates/10_evaluate/gate_20260815-224248_gen-epasurf-s42-20260808.json:186）・§9-2（層別除外率）、${PROJECT_ROOT}/pt-surface-model-for-paper/08_epa_raw/output/gen-epasurf-s42-20260808/epa_raw.csv（Stage 8 の n_nonPt>0 は 2,944 件中 23 件の実測）'
+- id: eval.threshold
+  category: evaluation
+  question: 『清浄面より安定（MACE）』の閾値 δ の決め方
+  value: 『清浄面より安定（MACE）』は Δγ_MACE < −δ_MACE。δ_MACE = max(3ε, 0.01 J/m²)。ε は、緩和後構造が清浄スラブと StructureMatcher で一致した生成構造の |Δγ| の95パーセンタイル（面ごと。20件未満の面は 0.01 J/m² の床だけを使い FLAG）。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/38_delta_gamma_and_110_dft_check.md r1 §3-0・§9-1 G38-1、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/handoff/2026-10-05_gamma-analysis-kickoff-brief.md:36-37（閾値 δ の事前登録が要るという記述。数値は設計図38 側）'
+- id: eval.dft_selection
+  category: evaluation
+  question: DFT に回す候補の選び方
+  value: DFT 候補は、(110)・Pt のみ・除外なし・Δγ_MACE < −δ_MACE の構造を、条件付きと無条件をまとめて並べ、Δγ_MACE 昇順に StructureMatcher で重複除去する（greedy。代表は Δγ_MACE 最小）。加えて、署名 (N_top, 第7層の列占有, 第8層の列占有, topo_label) ごとに最大2件の上限をかける（同じモチーフの微小な変種で上位が埋まるのを防ぐ）。その上で Δγ_MACE の昇順で上位5件（5件未満なら全件、0件なら候補なしで DFT は清浄 (110) と既存 (110) の parity だけ行う）。Track D／healed で同じ (id, cond) の DFT 緩和が既にあれば（OUTCAR に 'reached required accuracy' がある場合）再利用する。
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/38_delta_gamma_and_110_dft_check.md 設計図38 r1 §3-3 手順9（選定・署名上限・既存 DFT の再利用判定）・§9-1（G38-2）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/handoff/2026-10-05_gamma-analysis-kickoff-brief.md:11-12,27,38-39'
+- id: eval.dft_settings
+  category: evaluation
+  question: DFT の計算設定と、エネルギーの取り方・バルク参照の作り方
+  value: 'DFT は Track D と同一設定（PBE PAW Pt 04Feb2005、ENCUT 450、PREC Accurate、ISMEAR 1・SIGMA 0.2、EDIFF 1e-6、EDIFFG −0.02、IBRION 2、ISIF 2、(110) は Γ中心 5×7×1、z 下位45原子固定）。エネルギーは最終イオンステップの energy(sigma→0)（E0）。清浄 (110) の DFT 緩和は 00_raw/output/pristine_110.cif から直接始め、同設定で行う。μ_DFT は fcc Pt 4原子立方セルの E–V 走査（Γ中心 16×16×16、a = 3.93・3.95・3.97・3.99・4.01・4.03・4.05 Å の7点、同 ENCUT・PREC・スメアリング）を、x = V^(−2/3) の3次多項式（3次 Birch–Murnaghan）でフィットした極小の E0/4。a=3.9774 Å（スラブ格子）の1点の E0/4 は μ_DFT,strained（感度用）。DFT のノイズ床 ε_DFT 用の追加計算が2つある: (1) clean_110 の緩和後構造の Γ中心 7×9×1 の単点、(2) バルク a=3.97 Å の Γ中心 20×20×20 の単点。'
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/38_delta_gamma_and_110_dft_check.md 設計図38 r1 §3-4（Track G の計算一覧）・§3-5（s7b 手順1・2。BM フィットの形）・§3-0（ε_DFT）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/handoff/2026-10-05_gamma-analysis-kickoff-brief.md:27,35、${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml:270-300（dft 節。Track D の設定）'
+  bindings:
+  - kind: config
+    key: dft.encut
+    expected: 450
+  - kind: config
+    key: dft.ismear
+    expected: 1
+  - kind: config
+    key: dft.sigma
+    expected: 0.2
+  - kind: config
+    key: dft.ediff
+    expected: 1.0e-06
+  - kind: config
+    key: dft.ediffg
+    expected: -0.02
+  - kind: config
+    key: dft.ibrion
+    expected: 2
+  - kind: config
+    key: dft.isif
+    expected: 2
+  - kind: config
+    key: dft.prec
+    expected: Accurate
+  - kind: config
+    key: dft.energy_convention
+    expected: sigma0
+  - kind: config
+    key: dft.kmesh.110
+    expected:
+    - 5
+    - 7
+    - 1
+  - kind: config
+    key: dft.kmesh_centering
+    expected: gamma
+- id: eval.dft_verdict
+  category: evaluation
+  question: DFT での安定・不安定の判定規則
+  value: '帯は ±0.01 J/m² の固定ではなく b_DFT = max(0.01, 3·ε_DFT) J/m²。ε_DFT = |E0_clean(7×9×1) − E0_clean(5×7×1)| / A_110 × 16.022 + 2·|μ(20³) − μ(16³)| / A_110 × 16.022（第1項は clean_110 の k 点を密にした単点との差、第2項はバルク a=3.97 Å の 20³ と 16³ の μ の差に |N−63| の最大値 2 を掛けたもの）。これは事前登録の式で、結果を見てから帯を動かさない。三値判定: Δγ_DFT < −b_DFT を STABLE、> +b_DFT を UNSTABLE、その間を INDETERMINATE（判定不能）。主張の判定は4値（上から順に最初に当たるもの）: CLAIM_OK（主値と歪み格子 μ の両方で STABLE の候補がある）／CLAIM_FLAG（主値だけ STABLE の候補がある）／CLAIM_INDET（STABLE が無く、INDETERMINATE が1件以上ある）／CLAIM_NO（全候補 UNSTABLE）。候補0件は NOT_EVALUATED。MACE の Δγ だけで『清浄面より安定』とは書かない。DFT 確認は存在（そういう構造がある）の主張にだけ使い、『MACE で安定なものの多くが DFT でも安定』のような率は書かない（候補は MACE で選んだ上位なので選抜に偏りがある）。'
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/38_delta_gamma_and_110_dft_check.md 設計図38 r1 §3-0（DFT のノイズ床と帯・三値判定）・§9-1（G38-4・G38-5）・§9-5（存在の主張にだけ使う）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/handoff/2026-10-05_gamma-analysis-kickoff-brief.md:47'
+- id: eval.recon_like
+  category: evaluation
+  question: 『再構成 like』の判定の仕方と呼称の線引き
+  value: '『再構成 like』は再構成表面そのものではない。トポロジー判定を記述ラベルとして付ける: pristine-like / L7-row-vacant（第7層に占有0の列がある）/ L8-row-added（第7層が (3,3,3) で、第8層に占有2以上の列がある）/ other。層の基準 z は 10f で緩和した ref_110（清浄 (110) の緩和後構造）の第6・7層の z（第8層は z7 + (z7 − z6)）。ラベルは上から順に最初に当たるもので、互いに素。旧名の missing-row-like・added-row-like は使わない。『再構成 like』を主張文に付けてよいのは、CLAIM_OK か CLAIM_FLAG を与えた候補そのものについて topo_label が other でなく、かつユーザーが上面図・側面図を目視して認めた場合だけ。それ以外は『清浄面より安定な (110) 生成構造』とだけ書く。周期（3×3 セル）を明記し、3×3 には (1×2) が入らないことを書く。限界: N_top が 16〜20 に制限されているので、純粋な (1×3) missing-row（N_top=15）はこのモデルから生成されえない。L7-row-vacant は必ず余った原子を伴う（列の持ち上げ型）ので、missing-row と呼ぶかどうかは目視で決める。'
+  source: user_confirmed
+  evidence: '承認時確認: 「良いと思います」 / ${PROJECT_ROOT}/pt-surface-model-for-paper/docs/design/38_delta_gamma_and_110_dft_check.md 設計図38 r1 §3-3 手順8（ラベル定義・層の基準 z）・§9-4（限界と、呼称は事前登録しない旨）・§9-5（主張規則）、${PROJECT_ROOT}/pt-surface-model-for-paper/docs/handoff/2026-10-05_gamma-analysis-kickoff-brief.md:40,45'
+approval:
+  approved_at: '2026-10-05T19:26:00+09:00'
+  user_quote: 良いと思います
+  where: セッション「Δγ算出と(110)候補DFT確認」(local_a69befdc) 2026-10-05、確認項目 A1〜A7・B・C の提示に対する返答
+  content_sha256: 437cc36c97962074e2d7e6ec57b93ba18741e569fd6ea99068da84970db4e844

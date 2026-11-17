@@ -1,0 +1,7 @@
+# Snapshot of the manuscript ledgers copied into ledgers/ (the manuscript line may keep revising the originals).
+# copied_at: 2026-11-17T19:29:28+0900
+# sha256_source = bytes read from the original at copy time; sha256_repo = the file in this repository (after path sanitization).
+file	sha256_source	sha256_repo
+numbers.yaml	7b365d11853f974e043a55525d2e9da8170240560132f15058ad31704e3ab07d	4bec7660ca11619cc39f770523fe61b7c0498165445b3ea0608dda1d48bdef5c
+claims.yaml	76f617d41a3f10ac16406189f05dadfaa39470cd08e398a73be4a304397f20c9	76f617d41a3f10ac16406189f05dadfaa39470cd08e398a73be4a304397f20c9
+figures.yaml	c0b0b91ca768c6517e4dbbc137900743a66c571416ae521cf0a671dd70e38cb6	c0b0b91ca768c6517e4dbbc137900743a66c571416ae521cf0a671dd70e38cb6

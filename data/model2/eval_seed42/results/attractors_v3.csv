@@ -1,0 +1,9 @@
+N_slab,material_id,role,key_post,n_unmatched
+53,asym__Pt_110_1x1_mace_2x4x1_v3-01_a0-01_Pt,min_gamma,"V[L3x0y0,L3x0y2,L3x0y4]|A[-]",0
+54,asym__Pt_110_1x1_mace_2x4x1_v2-06_a0-01_Pt,min_gamma,"V[L3x0y0,L3x2y4]|A[-]",0
+55,asym__Pt_110_1x1_mace_2x4x1_v3-02_a2-70_Pt,min_gamma,"V[L3x0y0,L3x0y2]|A[holx1y5]",0
+56,asym__Pt_110_1x1_mace_2x4x1_v0-01_a0-01_Pt,min_gamma,V[-]|A[-],0
+57,asym__Pt_110_1x1_mace_2x4x1_v2-03_a3-194_Pt,min_gamma,"V[L3x0y0]|A[holx1y3,holx1y5]",0
+58,asym__Pt_110_1x1_mace_2x4x1_v1-01_a3-582_Pt,min_gamma,"V[-]|A[holx1y1,holx1y3]",0
+59,asym__Pt_110_1x1_mace_2x4x1_v0-01_a3-1943_Pt,min_gamma,"V[-]|A[holx1y1,holx1y3,holx3y5]",0
+56,asym__Pt_110_1x1_mace_2x4x1_v0-01_a0-01_Pt,clean,V[-]|A[-],0

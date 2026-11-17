@@ -1,0 +1,380 @@
+{
+  "meta": {
+    "gen_id": "gen-epasurf-s42-20260808",
+    "design_ref": "docs/design/38_delta_gamma_and_110_dft_check.md",
+    "scope_note": "転記と算術のみ。MLIP・StructureMatcher は呼ばない"
+  },
+  "checks": {
+    "I1": {
+      "ok": true,
+      "observed": 2916,
+      "expected": 2916
+    },
+    "I2": {
+      "ok": true,
+      "observed": {
+        "excluded": 25,
+        "X1": 22,
+        "X2": 3
+      },
+      "expected": {
+        "X1": 22,
+        "X2": 3
+      }
+    }
+  },
+  "G38-0": "PASS",
+  "G38-1": {
+    "111": {
+      "n_match": 229,
+      "eps": 2.1474524272951815e-05,
+      "delta": 0.01,
+      "verdict": "PASS",
+      "note": ""
+    },
+    "100": {
+      "n_match": 32,
+      "eps": 1.0895440505983712e-05,
+      "delta": 0.01,
+      "verdict": "PASS",
+      "note": ""
+    },
+    "110": {
+      "n_match": 69,
+      "eps": 3.0765174519092626e-05,
+      "delta": 0.01,
+      "verdict": "PASS",
+      "note": ""
+    }
+  },
+  "G38-2": {
+    "verdict": "PASS",
+    "n_candidates": 5,
+    "n_sub_pristine_110": 52
+  },
+  "G38-3": {
+    "111": {
+      "arms": {
+        "cond": {
+          "k": 0,
+          "n_requested": 1920,
+          "rate_per_request": 0.0,
+          "wilson95": [
+            0.0,
+            0.0019967647557865404
+          ],
+          "n_generated_in_facet": 749,
+          "n_excluded": 16,
+          "aux_rate_per_generated": 0.0,
+          "aux_wilson95": [
+            0.0,
+            0.005102613273599022
+          ],
+          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+        },
+        "uncond": {
+          "k": 0,
+          "n_requested": 1024,
+          "rate_per_request": 0.0,
+          "wilson95": [
+            0.0,
+            0.0037374040400176777
+          ],
+          "n_generated_in_facet": 188,
+          "n_excluded": 0,
+          "aux_rate_per_generated": 0.0,
+          "aux_wilson95": [
+            -1.6999871429692237e-18,
+            0.020024132657813925
+          ],
+          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+        }
+      },
+      "fisher_one_sided_p": 1.0,
+      "verdict": "NO_DIFF_DETECTED",
+      "alpha": 0.05,
+      "primary": false
+    },
+    "100": {
+      "arms": {
+        "cond": {
+          "k": 0,
+          "n_requested": 1920,
+          "rate_per_request": 0.0,
+          "wilson95": [
+            0.0,
+            0.0019967647557865404
+          ],
+          "n_generated_in_facet": 280,
+          "n_excluded": 3,
+          "aux_rate_per_generated": 0.0,
+          "aux_wilson95": [
+            8.556230215479947e-19,
+            0.013533818620629409
+          ],
+          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+        },
+        "uncond": {
+          "k": 0,
+          "n_requested": 1024,
+          "rate_per_request": 0.0,
+          "wilson95": [
+            0.0,
+            0.0037374040400176777
+          ],
+          "n_generated_in_facet": 240,
+          "n_excluded": 0,
+          "aux_rate_per_generated": 0.0,
+          "aux_wilson95": [
+            0.0,
+            0.015753919941558815
+          ],
+          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+        }
+      },
+      "fisher_one_sided_p": 1.0,
+      "verdict": "NO_DIFF_DETECTED",
+      "alpha": 0.05,
+      "primary": false
+    },
+    "110": {
+      "arms": {
+        "cond": {
+          "k": 26,
+          "n_requested": 1920,
+          "rate_per_request": 0.013541666666666667,
+          "wilson95": [
+            0.00925783402778335,
+            0.019768185015867305
+          ],
+          "n_generated_in_facet": 874,
+          "n_excluded": 4,
+          "aux_rate_per_generated": 0.029748283752860413,
+          "aux_wilson95": [
+            0.020380647097230822,
+            0.04323158978175232
+          ],
+          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+        },
+        "uncond": {
+          "k": 26,
+          "n_requested": 1024,
+          "rate_per_request": 0.025390625,
+          "wilson95": [
+            0.017385271922686633,
+            0.0369435920684239
+          ],
+          "n_generated_in_facet": 585,
+          "n_excluded": 2,
+          "aux_rate_per_generated": 0.044444444444444446,
+          "aux_wilson95": [
+            0.030508074788561847,
+            0.06432468194791346
+          ],
+          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+        }
+      },
+      "fisher_one_sided_p": 0.9922581348234951,
+      "verdict": "NO_DIFF_DETECTED",
+      "alpha": 0.05,
+      "primary": true
+    }
+  },
+  "by_target_breakdown": {
+    "111": {
+      "epa_-5.2": {
+        "n_generated": 111,
+        "k_sub_pristine": 0
+      },
+      "epa_-5.3": {
+        "n_generated": 128,
+        "k_sub_pristine": 0
+      },
+      "epa_-5.4": {
+        "n_generated": 128,
+        "k_sub_pristine": 0
+      },
+      "epa_-5.5": {
+        "n_generated": 127,
+        "k_sub_pristine": 0
+      },
+      "epa_-5.6": {
+        "n_generated": 128,
+        "k_sub_pristine": 0
+      },
+      "epa_-5.7": {
+        "n_generated": 127,
+        "k_sub_pristine": 0
+      },
+      "uncond": {
+        "n_generated": 188,
+        "k_sub_pristine": 0
+      }
+    },
+    "100": {
+      "epa_-4.9": {
+        "n_generated": 14,
+        "k_sub_pristine": 0
+      },
+      "epa_-5.0": {
+        "n_generated": 121,
+        "k_sub_pristine": 0
+      },
+      "epa_-5.1": {
+        "n_generated": 128,
+        "k_sub_pristine": 0
+      },
+      "epa_-5.2": {
+        "n_generated": 17,
+        "k_sub_pristine": 0
+      },
+      "uncond": {
+        "n_generated": 240,
+        "k_sub_pristine": 0
+      }
+    },
+    "110": {
+      "epa_-4.3": {
+        "n_generated": 125,
+        "k_sub_pristine": 4
+      },
+      "epa_-4.4": {
+        "n_generated": 128,
+        "k_sub_pristine": 1
+      },
+      "epa_-4.5": {
+        "n_generated": 126,
+        "k_sub_pristine": 7
+      },
+      "epa_-4.6": {
+        "n_generated": 123,
+        "k_sub_pristine": 5
+      },
+      "epa_-4.7": {
+        "n_generated": 126,
+        "k_sub_pristine": 3
+      },
+      "epa_-4.8": {
+        "n_generated": 128,
+        "k_sub_pristine": 3
+      },
+      "epa_-4.9": {
+        "n_generated": 112,
+        "k_sub_pristine": 3
+      },
+      "epa_-5.0": {
+        "n_generated": 6,
+        "k_sub_pristine": 0
+      },
+      "uncond": {
+        "n_generated": 585,
+        "k_sub_pristine": 26
+      }
+    }
+  },
+  "distinct_after_dedup_110": 6,
+  "train_baseline": {
+    "111": {
+      "test": {
+        "n": 12,
+        "k": 0,
+        "rate": 0.0,
+        "wilson95": [
+          2.1025014877572554e-17,
+          0.24249400665524087
+        ]
+      },
+      "train": {
+        "n": 63,
+        "k": 0,
+        "rate": 0.0,
+        "wilson95": [
+          3.2700536737149548e-18,
+          0.05747119958885172
+        ]
+      },
+      "val": {
+        "n": 6,
+        "k": 0,
+        "rate": 0.0,
+        "wilson95": [
+          3.384324554477539e-17,
+          0.39033428790216534
+        ]
+      }
+    },
+    "100": {
+      "test": {
+        "n": 6,
+        "k": 0,
+        "rate": 0.0,
+        "wilson95": [
+          3.384324554477539e-17,
+          0.39033428790216534
+        ]
+      },
+      "train": {
+        "n": 72,
+        "k": 0,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.05065117259645781
+        ]
+      },
+      "val": {
+        "n": 12,
+        "k": 0,
+        "rate": 0.0,
+        "wilson95": [
+          2.1025014877572554e-17,
+          0.24249400665524087
+        ]
+      }
+    },
+    "110": {
+      "test": {
+        "n": 18,
+        "k": 0,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.17587922364665765
+        ]
+      },
+      "train": {
+        "n": 142,
+        "k": 2,
+        "rate": 0.014084507042253521,
+        "wilson95": [
+          0.0038710162227705573,
+          0.04989599134902606
+        ]
+      },
+      "val": {
+        "n": 18,
+        "k": 0,
+        "rate": 0.0,
+        "wilson95": [
+          0.0,
+          0.17587922364665765
+        ]
+      }
+    }
+  },
+  "mu_sensitivity": {
+    "mu_MACE": -6.09738738208788,
+    "mu_MACE_strained": -6.094570177824507,
+    "strained_a_A": 3.9774,
+    "max_abs_diff_Jm2": 0.0014650910455855648,
+    "n_sub_pristine_changed": 0
+  },
+  "excluded_counts": {
+    "X1": 22,
+    "X2": 3
+  },
+  "figures": [
+    "figs/dgamma_mace_hist.pdf",
+    "figs/dgamma_mace_hist.png"
+  ]
+}

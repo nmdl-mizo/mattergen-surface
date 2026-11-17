@@ -1,0 +1,128 @@
+{
+ "pairing": "paired",
+ "pairing_detail": {
+  "status": "paired",
+  "n_checked": 448,
+  "n_equal": 448,
+  "equal_rate": 1.0,
+  "per_arm_equal_vs_L1": {
+   "L2": 128,
+   "L3": 128,
+   "L4": 128,
+   "U(i<64)": 64
+  },
+  "note": "L1 を基準に L2〜L4（各 128 対）と U（先頭 64 対）の MASTER 行の prior sha256 を比べた"
+ },
+ "analysis_mode": "paired",
+ "G_72_K": {
+  "discriminable": true,
+  "thr_in": 0.2941424852371579,
+  "null_in_q97_5": 0.09125604891228974,
+  "oracle_in_median": 0.9804749507905264,
+  "mode": "paired",
+  "other_mode_not_used": "strat"
+ },
+ "n_perm": 10000,
+ "perm_seed": 0,
+ "created": "2026-10-02T17:24:44",
+ "in_range_excluded": {
+  "n_ik_out_of_range": 10,
+  "n_ik": 512,
+  "by_N_arm": {
+   "N54_L3": 5,
+   "N54_L4": 5
+  }
+ },
+ "G_72_1": {
+  "mode": "paired",
+  "n_pairs_eligible": 128,
+  "n_pairs_tied": 0,
+  "tied_rate": 0.0,
+  "n_samples": 502,
+  "T": 0.8270620356848054,
+  "nq": 0.0942869388532605,
+  "T_worst": 0.8270620356848054,
+  "T_best": 0.8270620356848054,
+  "T_12": 0.578125,
+  "nq_12": 0.171875,
+  "T_23": 0.7073170731707317,
+  "nq_23": 0.18699186991869918,
+  "T_34": 0.5934959349593496,
+  "nq_34": 0.17073170731707318,
+  "T_nonattr": 0.8143462590113052,
+  "nq_nonattr": 0.09996649312193451,
+  "n_nonattr": 485,
+  "verdict": "PASS",
+  "reasons": [],
+  "health_flag": false,
+  "health": {
+   "rates": {
+    "L1": 0.0,
+    "L2": 0.0,
+    "L3": 0.0,
+    "L4": 0.0,
+    "U": 0.0
+   },
+   "spread_L": 0.0,
+   "flag_abs": false,
+   "flag_spread": false,
+   "flag": false
+  },
+  "thr_in": 0.2941424852371579,
+  "gamma": "gamma_pre",
+  "broken": "broken_pre"
+ },
+ "G_72_0": {
+  "verdict": "OK",
+  "rates": {
+   "L1": 0.0,
+   "L2": 0.0,
+   "L3": 0.0,
+   "L4": 0.0,
+   "U": 0.0
+  },
+  "spread_L": 0.0,
+  "flag_abs": false,
+  "flag_spread": false,
+  "flag": false
+ },
+ "G_72_2": {
+  "mode": "paired",
+  "n_pairs_eligible": 128,
+  "n_pairs_tied": 0,
+  "tied_rate": 0.0,
+  "n_samples": 502,
+  "T": 0.5859864118356721,
+  "nq": 0.09393691662962728,
+  "T_worst": 0.5859864118356721,
+  "T_best": 0.5859864118356721,
+  "T_12": 0.46875,
+  "nq_12": 0.171875,
+  "T_23": 0.5121951219512195,
+  "nq_23": 0.18699186991869918,
+  "T_34": 0.2032520325203252,
+  "nq_34": 0.17073170731707318,
+  "T_nonattr": 0.5592876581325188,
+  "nq_nonattr": 0.10064138958537285,
+  "n_nonattr": 485,
+  "verdict": "PASS",
+  "reasons": [],
+  "health_flag": false,
+  "health": {
+   "rates": {
+    "L1": 0.0,
+    "L2": 0.0,
+    "L3": 0.0,
+    "L4": 0.0,
+    "U": 0.0
+   },
+   "spread_L": 0.0,
+   "flag_abs": false,
+   "flag_spread": false,
+   "flag": false
+  },
+  "thr_in": 0.2941424852371579,
+  "gamma": "gamma_post",
+  "broken": "broken_post"
+ }
+}

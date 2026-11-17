@@ -1,0 +1,31 @@
+{
+  "n_total": 15,
+  "n_in_window": 9,
+  "per_arm": {
+    "L3": {
+      "n": 5,
+      "in": 4
+    },
+    "L4": {
+      "n": 5,
+      "in": 2
+    },
+    "U": {
+      "n": 5,
+      "in": 3
+    }
+  },
+  "n_unconverged": 1,
+  "out_ids": [
+    "s45_L3_14",
+    "s45_L4_48",
+    "s46_L4_57",
+    "s45_L4_10",
+    "s46_U_41",
+    "s45_U_93"
+  ],
+  "out_residual_min": -0.7382575565647551,
+  "out_residual_max": -0.37526555101809045,
+  "out_all_negative": true,
+  "in_abs_residual_max": 0.1401559336082716
+}

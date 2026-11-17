@@ -1,0 +1,44 @@
+{
+ "input": "${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_dft_gen-epasurf-s42-20260808.json",
+ "novelty_csv": "${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/stats/novelty_unique_postrelax_gen-epasurf-s42-20260808.csv",
+ "join_key": "(cond,id)",
+ "figsize_in": [
+  6.8,
+  7.0
+ ],
+ "candidates": [
+  {
+   "rank": 1,
+   "cond": "epa_-4.8",
+   "tag": "−4.8",
+   "novel": true,
+   "dgamma_mace_Jm2": -0.1168505233363308,
+   "dgamma_dft_Jm2": -0.059249562434418125
+  },
+  {
+   "rank": 2,
+   "cond": "epa_-4.3",
+   "tag": "−4.3",
+   "novel": true,
+   "dgamma_mace_Jm2": -0.0717285892369562,
+   "dgamma_dft_Jm2": -0.03648961617414454
+  },
+  {
+   "rank": 3,
+   "cond": "epa_-4.9",
+   "tag": "−4.9",
+   "novel": true,
+   "dgamma_mace_Jm2": -0.0692883790806533,
+   "dgamma_dft_Jm2": -0.0354194000802603
+  },
+  {
+   "rank": 5,
+   "cond": "epa_-4.6",
+   "tag": "−4.6",
+   "novel": true,
+   "dgamma_mace_Jm2": -0.0164423966688841,
+   "dgamma_dft_Jm2": 0.047133666056656726
+  }
+ ],
+ "n_points": 4
+}

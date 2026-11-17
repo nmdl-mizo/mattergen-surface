@@ -1,0 +1,49 @@
+{
+  "structures": {
+    "clean_110": {
+      "outcar": "${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/inputs/clean_110/OUTCAR",
+      "E0_eV": -359.64353882,
+      "N": 63,
+      "converged": true,
+      "ldipol_line": "LDIPOL =      T    correct potential (dipole corrections)",
+      "idipol_line": "IDIPOL =      3    1-x, 2-y, 3-z, 4-all directions"
+    },
+    "gen_23": {
+      "outcar": "${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/inputs/gen_23/OUTCAR",
+      "E0_eV": -360.01585943,
+      "N": 63,
+      "converged": true,
+      "ldipol_line": "LDIPOL =      T    correct potential (dipole corrections)",
+      "idipol_line": "IDIPOL =      3    1-x, 2-y, 3-z, 4-all directions"
+    },
+    "ideal_1x3": {
+      "outcar": "${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/inputs/ideal_1x3/OUTCAR",
+      "E0_eV": -305.10164267,
+      "N": 54,
+      "converged": true,
+      "ldipol_line": "LDIPOL =      T    correct potential (dipole corrections)",
+      "idipol_line": "IDIPOL =      3    1-x, 2-y, 3-z, 4-all directions"
+    }
+  },
+  "E_ref_dip(clean_110)": -359.64353882,
+  "E_ref_nodip(clean_110)": -359.64368494,
+  "mu_eV": -6.097010870317492,
+  "area_A2": 100.67617448039753,
+  "conv": 16.02176634,
+  "all_converged": true,
+  "note": "E_ref は双極子つき clean_110 を使用（補正なしの E_ref とは混ぜない）。未収束があれば all_converged=false で値は参考扱い",
+  "gen_23": {
+    "dgamma_dip_Jm2": -0.059251693340288125,
+    "dgamma_nodip_Jm2": -0.05924956243441811,
+    "diff_dip_minus_nodip_Jm2": -2.1309058700139105e-06
+  },
+  "ideal_1x3": {
+    "dgamma_dip_Jm2": -0.0527079619536938,
+    "dgamma_nodip_Jm2": -0.05271476207377718,
+    "diff_dip_minus_nodip_Jm2": 6.80012008337505e-06
+  },
+  "gen23_minus_1x3": {
+    "dip": -0.006543731386594323,
+    "nodip": -0.006534800360640934
+  }
+}

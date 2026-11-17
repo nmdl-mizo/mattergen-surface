@@ -1,0 +1,359 @@
+{
+ "self_checks": {
+  "u_diff": 0.0,
+  "T_diff": 1.1102230246251565e-16,
+  "null_fast": 0.09167671441651191,
+  "null_slow": 0.09076298642815428,
+  "null_diff": 0.0009137279883576349,
+  "tied_mismatch": 0,
+  "nan_T": true
+ },
+ "results": {
+  "oracle": {
+   "kind": "oracle",
+   "mode": "paired",
+   "n_iter": 1000,
+   "inner_perm": 1000,
+   "thr_in": 0.2941424852371579,
+   "probs": {
+    "PASS": 1.0,
+    "FAIL": 0.0,
+    "FLAG": 0.0
+   },
+   "reason_rates": {
+    "片側": 0.0,
+    "アトラクタ": 0.0,
+    "健全性": 0.0,
+    "条件無視": 0.0,
+    "弱い追従": 0.0,
+    "未評価": 0.0,
+    "T未定義": 0.0
+   },
+   "T_median": 0.9804749507905264,
+   "T_q10": 0.9804749507905264,
+   "T_q90": 0.9804749507905264,
+   "tied_rate_min": 0.0,
+   "tied_rate_median": 0.0,
+   "health_flag_rate": 0.0,
+   "elapsed_s": 231.78832006454468
+  },
+  "null": {
+   "kind": "null",
+   "mode": "paired",
+   "n_iter": 1000,
+   "inner_perm": 1000,
+   "thr_in": 0.2941424852371579,
+   "probs": {
+    "PASS": 0.0,
+    "FAIL": 0.975,
+    "FLAG": 0.025
+   },
+   "reason_rates": {
+    "片側": 0.0,
+    "アトラクタ": 0.0,
+    "健全性": 0.0,
+    "条件無視": 0.0,
+    "弱い追従": 0.025,
+    "未評価": 0.0,
+    "T未定義": 0.0
+   },
+   "T_median": -0.005710309884054814,
+   "T_q10": -0.07115209043634538,
+   "T_q90": 0.05927378756291656,
+   "tied_rate_min": 0.0,
+   "tied_rate_median": 0.0,
+   "health_flag_rate": 0.0,
+   "elapsed_s": 208.87283205986023
+  },
+  "dup": {
+   "kind": "dup",
+   "mode": "paired",
+   "n_iter": 1000,
+   "inner_perm": 1000,
+   "thr_in": 0.2941424852371579,
+   "probs": {
+    "PASS": 0.0,
+    "FAIL": 1.0,
+    "FLAG": 0.0
+   },
+   "reason_rates": {
+    "片側": 0.0,
+    "アトラクタ": 0.0,
+    "健全性": 0.0,
+    "条件無視": 1.0,
+    "弱い追従": 0.0,
+    "未評価": 0.0,
+    "T未定義": 0.0
+   },
+   "T_median": NaN,
+   "T_q10": NaN,
+   "T_q90": NaN,
+   "tied_rate_min": 1.0,
+   "tied_rate_median": 1.0,
+   "health_flag_rate": 0.0,
+   "elapsed_s": 24.020649433135986
+  },
+  "prodnull": {
+   "kind": "prodnull",
+   "mode": "paired",
+   "n_iter": 1000,
+   "inner_perm": 1000,
+   "thr_in": 0.2941424852371579,
+   "probs": {
+    "PASS": 0.0,
+    "FAIL": 0.985,
+    "FLAG": 0.015
+   },
+   "reason_rates": {
+    "片側": 0.0,
+    "アトラクタ": 0.0,
+    "健全性": 0.0,
+    "条件無視": 0.0,
+    "弱い追従": 0.015,
+    "未評価": 0.0,
+    "T未定義": 0.0
+   },
+   "T_median": -0.007984633945012382,
+   "T_q10": -0.07131563908819608,
+   "T_q90": 0.05073655470188584,
+   "tied_rate_min": 0.0,
+   "tied_rate_median": 0.0,
+   "health_flag_rate": 0.0,
+   "elapsed_s": 118.74268341064453
+  },
+  "health": {
+   "kind": "health",
+   "mode": "paired",
+   "n_iter": 1000,
+   "inner_perm": 1000,
+   "thr_in": 0.2941424852371579,
+   "probs": {
+    "PASS": 0.0,
+    "FAIL": 0.0,
+    "FLAG": 1.0
+   },
+   "reason_rates": {
+    "片側": 0.0,
+    "アトラクタ": 0.0,
+    "健全性": 1.0,
+    "条件無視": 0.0,
+    "弱い追従": 0.0,
+    "未評価": 0.0,
+    "T未定義": 0.0
+   },
+   "T_median": 0.9481359337203831,
+   "T_q10": 0.9475556791686871,
+   "T_q90": 0.9493477945506352,
+   "tied_rate_min": 0.0,
+   "tied_rate_median": 0.0,
+   "health_flag_rate": 1.0,
+   "elapsed_s": 227.87342524528503
+  },
+  "oneside": {
+   "kind": "oneside",
+   "mode": "paired",
+   "n_iter": 1000,
+   "inner_perm": 1000,
+   "thr_in": 0.2941424852371579,
+   "probs": {
+    "PASS": 0.0,
+    "FAIL": 0.0,
+    "FLAG": 1.0
+   },
+   "reason_rates": {
+    "片側": 1.0,
+    "アトラクタ": 0.0,
+    "健全性": 0.0,
+    "条件無視": 0.0,
+    "弱い追従": 0.0,
+    "未評価": 0.0,
+    "T未定義": 0.0
+   },
+   "T_median": 0.46323849831619923,
+   "T_q10": 0.41907287930302045,
+   "T_q90": 0.5059849731726547,
+   "tied_rate_min": 0.0,
+   "tied_rate_median": 0.0,
+   "health_flag_rate": 0.0,
+   "elapsed_s": 77.15795016288757
+  },
+  "attractor": {
+   "kind": "attractor",
+   "mode": "paired",
+   "n_iter": 1000,
+   "inner_perm": 1000,
+   "thr_in": 0.2941424852371579,
+   "probs": {
+    "PASS": 1.0,
+    "FAIL": 0.0,
+    "FLAG": 0.0
+   },
+   "reason_rates": {
+    "片側": 0.0,
+    "アトラクタ": 0.0,
+    "健全性": 0.0,
+    "条件無視": 0.0,
+    "弱い追従": 0.0,
+    "未評価": 0.0,
+    "T未定義": 0.0
+   },
+   "T_median": 0.9429495561276465,
+   "T_q10": 0.9371722497994839,
+   "T_q90": 0.951087557489839,
+   "tied_rate_min": 0.0,
+   "tied_rate_median": 0.0078125,
+   "health_flag_rate": 0.0,
+   "elapsed_s": 65.43814826011658
+  },
+  "attractor_X1": {
+   "kind": "attractor_X1",
+   "mode": "paired",
+   "n_iter": 1000,
+   "inner_perm": 1000,
+   "thr_in": 0.2941424852371579,
+   "probs": {
+    "PASS": 0.006,
+    "FAIL": 0.0,
+    "FLAG": 0.994
+   },
+   "reason_rates": {
+    "片側": 0.97,
+    "アトラクタ": 0.968,
+    "健全性": 0.0,
+    "条件無視": 0.0,
+    "弱い追従": 0.002,
+    "未評価": 0.0,
+    "T未定義": 0.0
+   },
+   "T_median": 0.41516060295929696,
+   "T_q10": 0.3710210921752343,
+   "T_q90": 0.46302866843535945,
+   "tied_rate_min": 0.0,
+   "tied_rate_median": 0.0078125,
+   "health_flag_rate": 0.0,
+   "elapsed_s": 111.02496147155762
+  },
+  "strat_oracle": {
+   "kind": "strat_oracle",
+   "mode": "strat",
+   "n_iter": 1000,
+   "inner_perm": 1000,
+   "thr_in": 0.28622675916981655,
+   "probs": {
+    "PASS": 1.0,
+    "FAIL": 0.0,
+    "FLAG": 0.0
+   },
+   "reason_rates": {
+    "片側": 0.0,
+    "アトラクタ": 0.0,
+    "健全性": 0.0,
+    "条件無視": 0.0,
+    "弱い追従": 0.0,
+    "未評価": 0.0,
+    "T未定義": 0.0
+   },
+   "T_median": 0.9540951246808436,
+   "T_q10": 0.9539147993102627,
+   "T_q90": 0.9543821473280737,
+   "tied_rate_min": null,
+   "tied_rate_median": null,
+   "health_flag_rate": 0.0,
+   "elapsed_s": 136.06136775016785
+  },
+  "strat_null": {
+   "kind": "strat_null",
+   "mode": "strat",
+   "n_iter": 1000,
+   "inner_perm": 1000,
+   "thr_in": 0.28622675916981655,
+   "probs": {
+    "PASS": 0.0,
+    "FAIL": 0.978,
+    "FLAG": 0.022
+   },
+   "reason_rates": {
+    "片側": 0.0,
+    "アトラクタ": 0.0,
+    "健全性": 0.0,
+    "条件無視": 0.0,
+    "弱い追従": 0.022,
+    "未評価": 0.0,
+    "T未定義": 0.0
+   },
+   "T_median": 0.0016979586350307032,
+   "T_q10": -0.05858315276189418,
+   "T_q90": 0.058450025379858835,
+   "tied_rate_min": null,
+   "tied_rate_median": null,
+   "health_flag_rate": 0.0,
+   "elapsed_s": 126.73590660095215
+  },
+  "K_false": {
+   "kind": "K_false",
+   "null_q97_5": 0.09593753551902016,
+   "oracle_median": -0.001075732808107359,
+   "thr_in": 0.09593753551902016,
+   "discriminable": false,
+   "n_ik_out_of_range": 0
+  }
+ },
+ "stop": [
+  "アトラクタ の PASS 率 1.000 > 0.05"
+ ],
+ "rows": [
+  {
+   "name": "PASS（oracle 標本・broken 0）",
+   "expect": "PASS≥0.9",
+   "got": "PASS=1.000 FAIL=0.000 FLAG=0.000  T 中央値=0.980 (q10 0.980)",
+   "ok": true
+  },
+  {
+   "name": "FAIL（独立抽出）",
+   "expect": "FAIL≥0.9",
+   "got": "PASS=0.000 FAIL=0.975 FLAG=0.025  T 中央値=-0.006",
+   "ok": true
+  },
+  {
+   "name": "FAIL（条件無視・複製）",
+   "expect": "tied_rate=1.0 → FAIL",
+   "got": "PASS=0.000 FAIL=1.000 FLAG=0.000  tied_rate min=1.0 median=1.0  理由「条件無視」率=1.000",
+   "ok": true
+  },
+  {
+   "name": "FAIL（本番型ヌル・複製+独立 N(0,0.02²)+座標 1e-3 Å 摂動）",
+   "expect": "T の中央値≈0・FAIL≥0.9",
+   "got": "PASS=0.000 FAIL=0.985 FLAG=0.015  T 中央値=-0.0080  tied_rate max/median=0.0",
+   "ok": true
+  },
+  {
+   "name": "FLAG（健全性・L4 の 30% broken）",
+   "expect": "G-72-0 FLAG → G-72-1 FLAG",
+   "got": "PASS=0.000 FAIL=0.000 FLAG=1.000  G-72-0 FLAG 率=1.000  理由「健全性」率=1.000",
+   "ok": true
+  },
+  {
+   "name": "FLAG（片側・L4 だけ oracle）",
+   "expect": "PASS≤0.05・理由「片側」≥0.9",
+   "got": "PASS=0.000 FAIL=0.000 FLAG=1.000  理由「片側」率=1.000  T 中央値=0.463",
+   "ok": true
+  },
+  {
+   "name": "FLAG（アトラクタ・oracle の L1 の 60%・L2 の 30% を min_gamma へ置換）",
+   "expect": "PASS≤0.05・理由「アトラクタ」≥0.9",
+   "got": "PASS=1.000 FAIL=0.000 FLAG=0.000  理由「アトラクタ」率=0.000  T 中央値=0.943",
+   "ok": false
+  },
+  {
+   "name": "G-72-K false（t_1〜t_4 を t_2 に置いて較正）",
+   "expect": "discriminable=false",
+   "got": "discriminable=False  oracle_in 中央値=-0.0011  null_in q97.5=0.0959  thr_in=0.0959",
+   "ok": true
+  }
+ ],
+ "params": {
+  "seed": 20261002,
+  "n_iter": 1000,
+  "inner_perm": 1000
+ }
+}

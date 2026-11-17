@@ -1,0 +1,53 @@
+# witness_A — 設計図129 Part A の AC 照合（r7_witness.py の生出力）
+
+AC-A1a   | 実測 80 | 期待 80 | 一致
+AC-A1b   | 実測 [(128, 128)] | 期待 [(128, 128)] | 一致
+AC-A1c   | 実測 [45, 46, 47, 48, 49, 50, 51, 52, 53, 54] | 期待 [45, 46, 47, 48, 49, 50, 51, 52, 53, 54] | 一致
+AC-A2 k=3 all | 実測 (284, 1280, 92, 1280) | 期待 (284, 1280, 92, 1280) | 一致
+AC-A2 k=4 all | 実測 (230, 1280, 19, 1280) | 期待 (230, 1280, 19, 1280) | 一致
+AC-A2 k=3 NT | 実測 (82, 1280, 31, 1280) | 期待 (82, 1280, 31, 1280) | 一致
+AC-A2 k=4 NT | 実測 (70, 1280, 4, 1280) | 期待 (70, 1280, 4, 1280) | 一致
+v105独立 k=3 all | 実測 (284, 1280, 92, 1280) | 期待 (284, 1280, 92, 1280) | 一致
+v105独立 k=3 NT | 実測 (82, 1280, 31, 1280) | 期待 (82, 1280, 31, 1280) | 一致
+v105独立 k=4 all | 実測 (230, 1280, 19, 1280) | 期待 (230, 1280, 19, 1280) | 一致
+v105独立 k=4 NT | 実測 (70, 1280, 4, 1280) | 期待 (70, 1280, 4, 1280) | 一致
+C12 負の対照: 半幅 0.05 での L3 窓内 = 189（AC-A2 の期待 284 と 異なる）
+v105_gate.md (s3) k=3 seed別 NT | 実測 [(45, 8, 2), (46, 6, 2), (47, 10, 6), '...'] | 期待 [(45, 8, 2), (46, 6, 2), (47, 10, 6), '...'] | 一致
+v105_gate.md (s3) k=4 seed別 NT | 実測 [(45, 5, 0), (46, 9, 1), (47, 9, 1), '...'] | 期待 [(45, 5, 0), (46, 9, 1), (47, 9, 1), '...'] | 一致
+AC-A3 k=3 all | 実測 10 | 期待 10 | 一致
+AC-A3 k=4 all | 実測 10 | 期待 10 | 一致
+AC-A4 k=3 NT | 実測 9 | 期待 9 | 一致
+AC-A4 k=4 NT | 実測 10 | 期待 10 | 一致
+AC-A5    | 実測 (8, True) | 期待 (8, True) | 一致
+AC-A5 区間の並置 | 実測 True | 期待 True | 一致
+AC-A6   | post_relax_epa.csv 側の未結合 = 0 件 / delta_gamma_mace.csv 側の未結合 = 0 件 / 全 facet の n = 2891（期待: n ≤ 2916。未結合数は期待値なし）
+AC-A7 mlip L3 | 実測 (2, 10) | 期待 (2, 10) | 一致
+AC-A7 mlip L4 | 実測 (2, 10) | 期待 (2, 10) | 一致
+AC-A7 mlip U@t3 | 実測 (0, 10) | 期待 (0, 10) | 一致
+AC-A7 mlip U@t4 | 実測 (0, 10) | 期待 (0, 10) | 一致
+AC-A7 全 50 件 converged=True | 実測 50 | 期待 50 | 一致
+AC-A7 dft L3 | 実測 (1, 10) | 期待 (1, 10) | 一致
+AC-A7 dft L4 | 実測 (0, 10) | 期待 (0, 10) | 一致
+AC-A7 dft U@t3 | 実測 (1, 10) | 期待 (1, 10) | 一致
+AC-A7 dft U@t4 | 実測 (0, 10) | 期待 (0, 10) | 一致
+AC-A7 同値性(gamma_dft_abs) | 実測 {('L1', 1): 4, ('L2', 2): 3, ('L3', 3): 1, ('L4', 4): 0, ('U', 3): 1, ('U', 4): 0} | 期待 {('L1', 1): 4, ('L2', 2): 3, ('L3', 3): 1, ('L4', 4): 0, ('U', 3): 1, ('U', 4): 0} | 一致
+AC-A8    | 実測 0.9923 | 期待 0.9923 | 一致
+         （右裾 0.9922581348 / 左裾 0.0162180079 / 期待 0.99226 を 4 桁に丸めた値 0.9923）
+AC-A9    | 実測 {'train': 403, 'val': 40, 'test': 44, 'novel': 47, 'unassignable': 40, 'multi_split': 1, 'enum_other': 1} | 期待 {'train': 403, 'val': 40, 'test': 44, 'novel': 47, 'unassignable': 40, 'multi_split': 1, 'enum_other': 1} | 一致
+AC-A9 計  | 実測 576 | 期待 576 | 一致
+
+## AC-A10 実演の生出力（common.TIER / common.hit / load_eval）
+TIER(match_split='foo') -> ValueError: 未知の match_split: 'foo' (broken_post=False)
+TIER(match_split='' , broken_post=False) -> ValueError: 未知の match_split: '' (broken_post=False)
+hit(gamma_post=None, k=3) -> False
+TIER(match_split='val') -> 'val'
+TIER(match_split='', broken_post=True) -> 'broken'
+hit(gamma_post=t_3+0.05) -> True（期待 True）
+hit(gamma_post=t_3+0.15) -> False（期待 False）
+hit(broken_post=True, gamma_post=t_3) -> False（期待 False）
+load_eval(broken_post='yes') -> ValueError: broken_post が True/False でない: 'yes' (/tmp/tmpqeab18un/x.csv)
+load_eval(gamma_post='') -> gamma_post=None broken_post=True seed=1
+load_eval(seed 列なし・gen_seed なし) -> ValueError: seed 列が無い CSV に gen_seed が与えられていない: /tmp/tmpqeab18un/x.csv
+disp_frac(自分自身) = 0.000000（期待 0）/ 格子ベクトル 1 本ぶんずらす = 0.000000（期待 0）/ 原子 2 を b 軸方向に 0.1 ずらす = 1.119393 Å（期待 0.1 × |b| = 1.119393）
+
+## 総括: MISMATCH 0 件 []

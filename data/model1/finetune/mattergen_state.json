@@ -1,0 +1,19 @@
+{
+  "commit": "80ff7cf0e7f05dbe47b0a16c7e703c4b1c641af9",
+  "branch": "miyamoto_gb",
+  "dirty": true,
+  "diff_sha256": "e55fccd4b5af972d0a905a5a565968cb00d89ba0be27d917f7ab1b66188e3e8b",
+  "diff_files": [
+    "docs/gb/model_registry.md",
+    "mattergen/common/loss.py",
+    "mattergen/conf/lightning_module/diffusion_module/gb.yaml",
+    "mattergen/conf/lightning_module/diffusion_module/gb_v5_stateinm3.yaml",
+    "mattergen/diffusion/sampling/pc_sampler.py",
+    "mattergen/gb/commit_sampler.py",
+    "mattergen/gb/constraints.py",
+    "mattergen/gb/diffusion.py",
+    "mattergen/scripts/generate_gb.py",
+    "mattergen/tests/test_gb_manifest.py",
+    "runs/20260725_v5_planf_eval/scripts/sbatch_eval_gb_v5_planf_product.sh"
+  ]
+}

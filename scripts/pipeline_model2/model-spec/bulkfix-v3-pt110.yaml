@@ -1,0 +1,551 @@
+# モデル仕様カード【下書き】bulkfix-v3-pt110（設計図70 §3-2・schema_version 1）。status は draft のまま。
+# 作成: 2026-10-02 scribe（親セッションの依頼。承認前の下書き。fcc-surface 配下には置かない）。
+# 略称（evidence 内は全てフルパスで記載）:
+#   RUL = ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md
+#   REB = ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-model-rebuild-decision.md
+# 【現状の実装との差: …】は、ユーザー想定と実装の食い違い、または食い違いの疑い・未確認を示す（ユーザーに確認してほしい核心）。
+schema_version: 1
+lineage: bulkfix-v3-pt110
+project: fcc-surface
+title: Pt(110) バルク固定・表面エネルギー条件付き生成 作り直し版（v3）
+status: approved
+reference_model:
+  name: 元の MatterGen（mattergen_base）。ここから全パラメータを fine-tune する
+  path: ${PROJECT_ROOT}/mattergen/outputs/mattergen_base
+items:
+- id: base.checkpoint
+  category: base
+  question: 学習の起点 ckpt は何か。前段 ckpt からの連鎖を許すか
+  value: 起点は元の MatterGen（mattergen_base）の最終 ckpt 1 つだけ。前段の fine-tune 済みモデルからの連鎖はしない（学習スクリプトは、起点ディレクトリに last.ckpt 以外があれば停止する）。連鎖を許すかどうかをユーザーが決めた記録は、読んだ資料には無い。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/b_ft_v3.sh:123-130（起点が単一の last.ckpt であることの検査）、${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:64-65'
+  bindings:
+  - kind: config
+    key: adapter.model_path
+    expected: ${PROJECT_ROOT}/mattergen/outputs/mattergen_base
+  - kind: config
+    key: adapter.pretrained_name
+    expected: mattergen_base
+- id: arch.diff
+  category: arch
+  question: 基準モデル（reference_model）とのアーキテクチャ差分は何か。凍結・adapter・損失マスク・拡散対象
+  value: デノイザは元と同じ GemNet-T 系（隠れ次元512・4ブロック・カットオフ7Å）で、全パラメータを fine-tune する（凍結なし）。表面エネルギー γ を結晶全体の条件、原子の役割（固定側／可動側の2クラス）を原子ごとの条件として、それぞれ追加の入口（アダプタ）から各ブロックに混ぜる。z 方向は周期にしない（グラフは pbc=[true,true,false]）。下側32原子は固定して残りの原子を埋める方式（インペインティング）。元との大きな違いは、拡散するのが座標だけで、原子種とセルは拡散しない点。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:58,142,161-190（実効設定）、${PROJECT_ROOT}/fcc-surface/docs/reviews/2026-10-01_bulkfix-model-overview-and-gaps.md:21-26（元との差の記述。旧モデルの記述で、新モデルも同じ構造かは設定から読み取った）'
+  bindings:
+  - kind: config
+    key: lightning_module.diffusion_module.model.gemnet.pbc
+    expected:
+    - true
+    - true
+    - false
+  - kind: config
+    key: lightning_module.diffusion_module.model.gemnet.num_blocks
+    expected: 4
+  - kind: config
+    key: lightning_module.diffusion_module.model.gemnet.emb_size_atom
+    expected: 512
+- id: arch.diffusion_target
+  category: arch
+  question: 拡散対象（座標・原子種・セルのどれを拡散し、どれを損失に入れるか）
+  value: 拡散するのは座標のみ。損失に入れるのも座標のみで、原子種とセルは入れない。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:145-152,155-157'
+  bindings:
+  - kind: config
+    key: lightning_module.diffusion_module.loss_fn.include_pos
+    expected: true
+  - kind: config
+    key: lightning_module.diffusion_module.loss_fn.include_atomic_numbers
+    expected: false
+  - kind: config
+    key: lightning_module.diffusion_module.loss_fn.include_cell
+    expected: false
+- id: arch.loss_mask
+  category: arch
+  question: 損失はどの原子に掛けるか（損失マスク）
+  value: '損失は可動側の原子の座標誤差だけ。固定側32原子は損失から外す。損失はサンプル内の和（sum）のまま維持する（平均にしない）。【現状の実装との差: 差なし（テストで確認済み）。設定上の損失は新しい反射版（SurfaceReflectMaterialsLoss）で集約が sum（config.yaml:154,158）。受け入れテストで、固定側の予測値に +100 を足しても損失の変化が 0.0、可動側に +0.1 を足すと変化し、既存の損失は同じ入力で変化する（3.2e5）ことが確かめられている（NOTE.md:40）。損失コード本体は今回の読み取り範囲外で、確認はこのテスト記録による】'
+  source: inherited
+  evidence: ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md:44（「新モデルでは FIXED を損失から外し、sum は維持する。」）、${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:153-158、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/NOTE.md:40
+  bindings:
+  - kind: config
+    key: lightning_module.diffusion_module.loss_fn._target_
+    expected: mattergen.surface.reflect.SurfaceReflectMaterialsLoss
+  - kind: config
+    key: lightning_module.diffusion_module.loss_fn.reduce
+    expected: sum
+- id: label.definition
+  category: label
+  question: 条件ラベルの定義式・絶対/相対・単位・緩和前/後・物理的な値域
+  value: '欠陥を入れた側（上面）の表面エネルギーの絶対値 γ [J/m²]。緩和後の構造から算出する。定義は γ_上面 = (E − Nμ)/A − γ_unrel。γ_unrel は、緩和前の上下対称スラブ（2×4・7層）の γ = 2.0445 J/m²（学習構造の下4層は緩和前の配置で固定されているので、下面の寄与として引く定数）。旧ラベル（清浄面との差で表した γ_rel）に 1.8949205 J/m² を足した値と同じで、清浄面の値は 1.8949 J/m²。学習の中では標準化されるが、ユーザーは絶対値で学習・生成したい。【現状の実装との差: 差なし（実測で確認）。学習に使うデータ（config.yaml:86 が指す保存先の train/val/test の surface_energy_J_m2.json）の値を実測すると、train 810 件が 1.8222〜3.4443（中央値 2.3047）、val 102 件が 1.8192〜3.4792、test 102 件が 1.9281〜3.0439。全て正で、0 付近から始まる清浄面基準の相対値ではなく、清浄面の値 1.8949 を含む絶対値の範囲にある（train の先頭値は 1.8949205499747024 で、清浄面の値と一致）。実測の生出力は label_range_measured.txt。作成スクリプトも、元の相対値に 1.8949205499747026 を足したことを確認している（最大差 2.2e-16、s1_top_ac.json）。残る注意: 列名は旧ラベルと同じ surface_energy_J_m2 のまま（config.yaml:13,85）なので、列名だけでは判別できない。dataset 名 gammaabs と gammatop の食い違いは、gammaabs が旧い定数で作った版（配線確認用に残置）で、本学習は gammatop を使うと設計図71 の改訂記録に書かれており解消した。学習スクリプトの冒頭の説明文だけが旧い名前のまま残っている（b_ft_v3.sh:12-13）。train には清浄面の値 1.8949 より低い値が 6 件ある（最小 1.8222）】'
+  source: user
+  evidence: '${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-model-rebuild-decision.md:12（「条件ラベルは「欠陥を導入した側の表面エネルギー」そのもの」にしたい。）、${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md:21（「条件ラベル＝欠陥を入れた側（上面）の表面エネルギーの絶対値。」＋γ_unrel の同日改訂はユーザー裁定と明記）。引用は決定記録の記載で、ユーザー発言そのものの録音ではない。実測: ${PROJECT_ROOT}/tmp/spec-card-draft-20261002/label_range_measured.txt:2-10、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/s1_top_ac.json:2-17、${PROJECT_ROOT}/fcc-surface/docs/design/71_bulkfix-v3-reflect-absgamma-rebuild.md:241（gammaabs=旧版・gammatop=r3 の説明）'
+  bindings:
+  - kind: config
+    key: data_module.properties
+    expected:
+    - surface_energy_J_m2
+  - kind: config
+    key: data_module.root_dir
+    expected: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/datasets/cache/Pt_110_gammatop_cell24_v3
+- id: label.range
+  category: label
+  question: 条件ラベルの物理的な値域と、生成の目標値
+  value: '実測した値域（学習データのラベル、J/m²）: train 810 件＝最小 1.8222・最大 3.4443・中央値 2.3047、val 102 件＝1.8192・3.4792・2.3282、test 102 件＝1.9281・3.0439・2.3129（合計 1,014 件で 1.8192〜3.4792）。負の値は無い。以前の推測値（約 1.82〜3.44）は実測と近いが、実測値で置き換えた。生成の目標は、新しい学習データのラベルの 10% 点・50% 点・90% 点と、50% 点と 90% 点の中間の4水準（審査者の手計算で 2.0854／2.3047／2.5517／2.7987。実装値で置き換える予定）。【現状の実装との差: 差なし（値域は絶対値の範囲）。学習データの値域に対して、目標 4 水準は全て範囲内。ただし原子数ごとに見ると範囲外になる組が出る（N=53 は全水準、N=54 は最高水準の見込みと設計図72:41 が記載）】'
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / 実測 ${PROJECT_ROOT}/tmp/spec-card-draft-20261002/label_range_measured.txt:2-10（出典の保存先は ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:86）、${PROJECT_ROOT}/fcc-surface/docs/design/72_bulkfix-v3-eval-paired-4level.md:34,41、実測の突き合わせ ${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/split_summary_top.csv（split×層ごとの最小・中央値・最大が実測と一致）'
+- id: conditioning.path
+  category: conditioning
+  question: 条件付けの経路・キー名・CFG 係数・無条件側の扱い
+  value: γ（キー名 surface_energy_J_m2）は結晶全体の条件として、ノイズ水準の符号化＋標準化を通してアダプタから入る。原子の役割（キー名 surface_role、固定側／可動側の2クラス）は原子ごとの条件。役割は常に条件あり（無条件化しない）。γ だけを学習中に20%の確率で無条件にする（無条件側は学習可能な埋め込みベクトル）。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:12-13,29-30,33-56,217-222'
+  bindings:
+  - kind: config
+    key: lightning_module.diffusion_module.model.gemnet.crystal_condition_on_adapt
+    expected:
+    - surface_energy_J_m2
+  - kind: config
+    key: lightning_module.diffusion_module.model.gemnet.site_condition_on_adapt
+    expected:
+    - surface_role
+  - kind: config
+    key: lightning_module.diffusion_module.pre_corruption_fn.always_conditional_fields
+    expected:
+    - surface_role
+  - kind: config
+    key: lightning_module.diffusion_module.pre_corruption_fn.p_unconditional
+    expected: 0.2
+- id: conditioning.cfg
+  category: conditioning
+  question: 生成時のガイダンス（CFG）係数と無条件の腕の扱い
+  value: 条件付きの腕はガイダンス強度 2.0。無条件の腕は 0.0（γ の条件を外すが、原子の役割は保つ）。ガイダンス強度は生成時の引数で、学習設定には出ないので機械照合しない。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/fcc-surface/docs/design/72_bulkfix-v3-eval-paired-4level.md:35'
+- id: data_build.range
+  category: data_build
+  question: 学習構造の作り方（構造源・セル規約・層構成・固定層・緩和方式・対称規約・件数）— 欠陥の範囲
+  value: 空孔 0〜3 個 × 吸着 0〜3 個の範囲のまま。(1×2) 欠損列再構成（missing row）は空孔4個が要るので学習の範囲外で、原稿に範囲外と明記する。
+  source: user
+  evidence: ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md:53（「ユーザーが (A) を選び、MR は補助の腕（裁定6）で記述的に見ることにした。」）、同:25（決定5）
+- id: data_build.recipe
+  category: data_build
+  question: 学習構造の作り方（構造源・セル規約・層構成・固定層・緩和方式・件数）
+  value: 'Pt(110) の 2×4 セル（a=7.915, b=11.194, c=31.194 Å）、7層×8原子 = 56原子。下4層32原子を固定、上3層が可動（N−32個）。固定層は緩和前の配置。列挙 3,857 件を MACE-MH-1（omat_pbe, float64, fmax 0.01, 下32原子固定）で全件緩和し、構造照合（StructureMatcher）で重複を除いて 1,014 件。【現状の実装との差: 差なし（再利用であることを確認）。新しい学習データは作り直していない。データ作成スクリプトは、現行データの学習 CSV と検証 CSV（緩和済み構造）を結合した 1,014 件を読み、ラベルに 1.8949 を足して分割し直しているだけで、再緩和・再除去はしていない（s1_build_top.py:50-51,53-54）。構造は同じで、変わるのはラベルと分割だけ。このカード上の「作り方」の記述は、元データの作成についての記録（overview:13-15）による】'
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s1_build_top.py:50-54（現行の train.csv と val.csv を読み、ラベルを加算）、${PROJECT_ROOT}/fcc-surface/docs/design/71_bulkfix-v3-reflect-absgamma-rebuild.md:13（入力は現行データ 1,014 件）、${PROJECT_ROOT}/fcc-surface/docs/reviews/2026-10-01_bulkfix-model-overview-and-gaps.md:13-15（元データの作り方）、${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md:21,32'
+- id: data_build.symmetry
+  category: data_build
+  question: 学習時の対称化などデータ変換
+  value: 学習時に、格子を対称化する変換（symmetrize_lattice）と化学系の文字列付与が掛かる。疎な性質を持つ構造の除外フィルタも掛かる。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:76-78,99-103'
+- id: split.independence
+  category: split
+  question: train/val/test の分け方と独立性
+  value: 'train・val・test に独立に分ける（test を val の複写にしない）。【現状の実装との差: 構造単位では満たす（確認済み）。作成スクリプトの検査で、train∩val・train∩test・val∩test の共通 id が全て 0 件、3 つの合計が 1,014 件（s1_top_ac.json:2-17）。test は val と別の保存先で（config.yaml:89-91 と :124-126）、保存先のラベルは 810/102/102 件と実測した。旧方式の test=val 複写（912/102）ではない。未確認が残るのは原子配置単位の独立性だけ: 作成スクリプトは配置の署名を比べておらず、分割をまたいで同じ原子配置が数件共有される見込みと設計図72:112 が書く（審査者の推測）。また分割は γ だけで層別し、原子数や配置では層別していない】'
+  source: user
+  evidence: '${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-model-rebuild-decision.md:15（「独立したテスト分割（現行は train 912／val 102／test=val の複写）。」ユーザーが「test/val/train に分けていないのか」と確認した）。記載は決定記録のもので、ユーザー発言そのものの録音ではない。確認: ${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/s1_top_ac.json:2-17、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s1_build_top.py:64-67、${PROJECT_ROOT}/tmp/spec-card-draft-20261002/label_range_measured.txt:2-10、${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:89-91,124-126、${PROJECT_ROOT}/fcc-surface/docs/design/72_bulkfix-v3-eval-paired-4level.md:112'
+  bindings:
+  - kind: config
+    key: data_module.test_dataset.cache_path
+    expected: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/datasets/cache/Pt_110_gammatop_cell24_v3/test
+  - kind: config
+    key: data_module.val_dataset.cache_path
+    expected: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/datasets/cache/Pt_110_gammatop_cell24_v3/val
+- id: split.ratio
+  category: split
+  question: train/val/test の比率と層別の仕方
+  value: '学習 810 件／検証 102 件／テスト 102 件。作り方: ラベルの三分位（境界は numpy.quantile の 1/3・2/3 点、約 2.2252 と 2.4251）で 3 層に分け、各層（各 338 件）を seed 42 の乱数でシャッフルして、層ごとにテスト 34・検証 34・学習 270 件に切る。層別するのは γ だけで、原子数や原子配置では層別しない。分割された id の集合は、旧い定数で作った版と完全に同じ（三分位が定数の加算に不変なため）。【現状の実装との差: 差なし（確認済み）。分割の作り方は作成スクリプトとその集計表から確認できた】'
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s1_build_top.py:57-67（三分位・層ごとの seed 42 のシャッフル・各層 round(0.1n)）、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/split_summary_top.csv:2-13（層別の件数: 各層 train 270・val 34・test 34）、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/s1_top_ac.json:18-37（旧版と id 集合が一致）、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/b_ft_v3.sh:14-15（n_train=810 -> 9750）'
+- id: train_gen_consistency.n_atoms
+  category: train_gen_consistency
+  question: 学習と生成で一致させる制約（原子数分布）
+  value: '原子数 N は、元の MatterGen と同じく学習構造の原子数分布から確率的に引く（目標値と無関係）。【現状の実装との差: 差なし（確認済み）。生成スクリプトは、乱数 seed を固定したうえで、元の MatterGen と同じ関数（from_num_atoms_distribution）で N を引き、目標値を参照しない（gen_v3.py:94-103,164）。引く先の分布は、新しい学習データ 810 件の N の件数比から作ったもので（設計図71:73）、実際に 100,000 回引いた頻度との各 N の最大差は 0.00199 だった（NOTE.md:28,100）。ここでの「学習分布」は train の 810 件のみ（val・test の N は含まない）。注意: N=53 は train に 3 件しかなく、確率は約 0.4% で、64 件の試行では出ない（NOTE.md:78）。分布の定義ファイル本体（num_atoms_distribution.py）は今回の読み取り範囲外で、確認は上記の検査記録による】'
+  source: user
+  evidence: '${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-model-rebuild-decision.md:13（「原子数は元の MatterGen と同じく、学習構造の原子数分布から確率的にサンプリング」したい。）、${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md:22。確認: ${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/gen_v3.py:94-103,164、${PROJECT_ROOT}/fcc-surface/docs/design/71_bulkfix-v3-reflect-absgamma-rebuild.md:73,99、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/NOTE.md:28-29,78,100'
+- id: train_gen_consistency.template
+  category: train_gen_consistency
+  question: 学習と生成で一致させる制約（テンプレート）
+  value: '目標値ごと・N ごとにテンプレート構造を変えない。全 N・全目標で共通の足場（セル＋固定側32原子）1つ。ユーザーは、目標値ごとに足場を変えると「最初からヒントを与えているようだ」と懸念した。【現状の実装との差: 差なし（確認済み）。生成スクリプトは足場を 1 つの清浄スラブ（N56.cif）の座標から 1 回だけ作り、全ての N・目標に同じものを使う（gen_v3.py:146,163）。N によって変わるのは可動原子の数だけ（N−32 個）で、目標値は足場に入らない。N の混在するバッチでも通ることはテスト済み（NOTE.md:42）】'
+  source: user
+  evidence: '${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md:50（ユーザーが「最初からヒントを与えているようだ」と懸念。）、同:14,23。引用は決定記録の記載。確認: ${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/gen_v3.py:146,163、${PROJECT_ROOT}/fcc-surface/docs/design/71_bulkfix-v3-reflect-absgamma-rebuild.md:18,47,91-95,100、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/NOTE.md:42'
+- id: train_gen_consistency.zrange
+  category: train_gen_consistency
+  question: 学習と生成で一致させる制約（座標範囲）
+  value: '可動原子の z の制限は学習時にもかけ、範囲の端で折り返す（反射）。範囲は全 N 共通で 14.1977 Å（固定側の最上面）〜22.20 Å。セル高さ 31.1939 Å に対する比では 0.45514〜0.71168。上限をセル上端にする案はユーザーの最初の回答にあったが、学習データの可動原子が 21 Å 以上に無く浮遊原子の危険があるため、確認のうえ 22.20 Å に決めた。【現状の実装との差: 学習側は満たす（確認済み）。学習の座標拡散は反射型（SurfaceReflectedVESDE）で、上下限の割合に c=31.19393 Å を掛けると 14.1977／22.2000 Å になり決定どおり（config.yaml:147-152）。全 N 共通の定数 1 組。反射の実装は設計図の受け入れテストで確認済み: 折り返し関数が帯の外を端で折り返す、周辺分布の KS 統計量が 0.00062（単なる押し込み clamp だと 0.42）、学習中の可動原子の z が帯内に収まる（NOTE.md:36-41）。生成側も同じ定数で、折り返しを使う設計（clamp は使わない）: 生成スクリプトは、同じ上下限の定数を足場の処理に渡し（gen_v3.py:141,163）、チェックポイントの設定が反射型で、上下限が一致しなければ停止し（:79-91,198）、生成後に可動原子の z が帯の外に出ていないかを検査する（:290）。まだ未確認の点: 反射の実装本体（reflect.py）は今回の読み取り範囲外で、確認は上記の記録による。新モデルでの実際の生成はまだ実行されておらず（ドライランのみ。NOTE.md:58,103）、生成物の z の分布そのものは未確認】'
+  source: user
+  evidence: '${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md:15（ユーザーは「端で折り返す」を選択）、同:24,37。引用は決定記録の記載。旧要件は ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-model-rebuild-decision.md:14。確認: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:147-152、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/gen_v3.py:79-91,141,163,198,290、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/NOTE.md:36-41,58,103、${PROJECT_ROOT}/fcc-surface/docs/design/71_bulkfix-v3-reflect-absgamma-rebuild.md:81,94'
+  bindings:
+  - kind: config
+    key: lightning_module.diffusion_module.corruption.sdes.pos.z_lo_frac
+    expected: 0.4551438039708187
+  - kind: config
+    key: lightning_module.diffusion_module.corruption.sdes.pos.z_hi_frac
+    expected: 0.7116769746349706
+- id: train_gen_consistency.fixed_layers
+  category: train_gen_consistency
+  question: 学習と生成で一致させる制約（固定層）
+  value: 下側32原子は、学習でも生成でも元の位置に固定する（生成後に 1e-3 Å 以上ずれたら不良構造として扱う）。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:142（固定して埋める方式の学習モジュール）、${PROJECT_ROOT}/fcc-surface/docs/design/72_bulkfix-v3-eval-paired-4level.md:38'
+- id: train_gen_consistency.n_atoms_extrap
+  category: train_gen_consistency
+  question: 生成だけで使う、学習に無い原子数の分布
+  value: B ブロックの生成でだけ、原子数を 52 に固定する分布（MIYAMOTO_SF_PT110_CELL24_V3_N52ONLY、p(52)=1）を使う。学習には N=52 は無い（空孔 0〜3 の範囲）。学習の分布と生成の分布が違うことを承知で使う外挿である。
+  source: user
+  evidence: 同上。分布キーの追加は設計図71 §2-4 が許す「辞書キーの追加のみ」の範囲
+- id: explicit_defaults.full_finetuning
+  category: explicit_defaults
+  question: '既定値に任せず明示指定するフラグ: 全体 fine-tune か（重みを凍結しないか）'
+  value: 全体 fine-tune（重みを凍結しない）。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:58'
+  bindings:
+  - kind: config
+    key: adapter.full_finetuning
+    expected: true
+- id: explicit_defaults.max_epochs
+  category: explicit_defaults
+  question: '既定値に任せず明示指定するフラグ: エポック数'
+  value: '750 エポック（学習率の減衰の周期も 750）。【現状の実装との差: 未確認が残る。設定にはデータ側の max_epochs: 900 も残っている（config.yaml:79）が、学習の長さを決める設定は 750（:276, :231, overrides.yaml:7）で、実行スクリプトが渡すのも trainer.max_epochs だけ（b_ft_v3.sh:204）。data_module.max_epochs は実行スクリプト・設計図71・実行の記録のいずれにも出てこず、900 の由来と用途は今回読める範囲では特定できなかった（設定ファイルの既定値の可能性があるが推測）】'
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:79,231,276、${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/overrides.yaml:7、${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/b_ft_v3.sh:204（V3 配下の scripts・NOTE.md を data_module.max_epochs で検索して該当なし）'
+  bindings:
+  - kind: config
+    key: trainer.max_epochs
+    expected: 750
+- id: explicit_defaults.seed
+  category: explicit_defaults
+  question: '既定値に任せず明示指定するフラグ: 乱数 seed'
+  value: '42'
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:236'
+  bindings:
+  - kind: config
+    key: seed
+    expected: 42
+- id: explicit_defaults.learning_rate
+  category: explicit_defaults
+  question: '既定値に任せず明示指定するフラグ: 学習率'
+  value: 1e-4（最適化は AdamW、コサインで 1e-7 まで減衰）。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:223-234'
+  bindings:
+  - kind: config
+    key: lightning_module.optimizer_partial.lr
+    expected: 0.0001
+- id: explicit_defaults.batch
+  category: explicit_defaults
+  question: '既定値に任せず明示指定するフラグ: バッチの大きさ'
+  value: 1 回あたり 16 構造、勾配を 4 回ためるので実効 64。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:72-75,240、${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/overrides.yaml:3-6'
+  bindings:
+  - kind: config
+    key: data_module.batch_size.train
+    expected: 16
+  - kind: config
+    key: trainer.accumulate_grad_batches
+    expected: 4
+- id: explicit_defaults.z_diffusion_type
+  category: explicit_defaults
+  question: '既定値に任せず明示指定するフラグ: 座標の拡散の型（z を周期 wrap する既定に戻っていないか）'
+  value: 座標の拡散は、z を範囲の端で折り返す反射型（SurfaceReflectedVESDE）。z も周期 wrap する旧来の型に黙って戻らないよう明示して照合する。
+  source: inherited
+  evidence: ${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md:24（決定4）、${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-model-rebuild-decision.md:14（旧モデルは z も周期 wrap する型だった）、${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:147
+  bindings:
+  - kind: config
+    key: lightning_module.diffusion_module.corruption.sdes.pos._target_
+    expected: mattergen.surface.reflect.SurfaceReflectedVESDE
+- id: comparison.arms
+  category: comparison
+  question: 比較するアーム・ベースラインと、そのあいだで同一であるべきもの
+  value: '目標 4 水準（新しい学習データのラベルの 10% 点・50% 点・90% 点と、50% 点と 90% 点の中間）と、γ 条件を外した無条件の腕。条件付きは各 128 件、無条件は 64 件。同じ乱数 seed・同じ原子数の並び・同じ ckpt（最終エポック）・同じノード／GPU で、標本ごとに対にする。腕のあいだで違うのは目標値（と、無条件の腕のガイダンス強度）だけ。旧モデルとの比較も同じ目標軸で行う。【現状の実装との差（疑い）: 旧モデルは原子数を件数比で固定割付、新モデルは確率抽選なので、旧との比較は同じ条件になっておらず、図に注記するだけとされている（design72:99）。これを許容するかをユーザーが決めた記録は未確認】 【ユーザー決定（2026-10-02）: 旧モデルとの比較で原子数の決め方が違う（旧は件数比で固定割付、新は確率的に選ぶ）点はこのまま許容する。新モデルの評価を主とし、旧モデルとの比較は参考にとどめる。旧モデルを同じ選び方で生成し直すことはしない】'
+  source: user
+  evidence: 'ユーザー決定（2026-10-02、仕様ズレ防止セッション）『1でよいです』（選択肢1＝このままにする・新モデルの評価が主で旧モデルとの比較は参考程度）。比較設計の出典: ${PROJECT_ROOT}/fcc-surface/docs/design/72_bulkfix-v3-eval-paired-4level.md:15（設計図72:15 はユーザー裁定と記載）,20,34-35,99'
+- id: comparison.aux_arm
+  category: comparison
+  question: 補助の腕（再構成が出るかの記述的な確認）
+  value: '補助の腕: 生成時の原子数分布に N=52 を加え、低い γ を目標に生成して、(1×2) 欠損列再構成が出るかを記述的に見る。主張の根拠にはしない。'
+  source: user
+  evidence: '${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md:17（「裁定6（補助の腕）: ユーザーの発案。」）、同:26。引用は決定記録の記載'
+- id: comparison.aux_arm_params
+  category: comparison
+  question: 補助の腕の数値（N=52 の確率と目標値）
+  value: 補助の腕（S6）は、設計図73 の B ブロック（N=52 に固定・各 64 件・目標 t_MR／t_1／無条件）で実施する。p=0.25 の混合分布での生成は行わない。
+  source: user
+  evidence: 現行値はメインの決定で可逆と記載（2026-10-01 裁定記録:17,26,40,68）。本改訂は設計図73 による置き換え
+- id: comparison.extrap_arms
+  category: comparison
+  question: 学習範囲外の目標と N=52 の生成で、どの腕を作るか
+  value: 'ckpt は本番評価と同じ epoch 664、seed 42、各腕 64 件。A ブロック（原子数は学習分布から抽選）: 目標 1.85（清浄面より下・学習範囲の端）、目標 t_MR（手で組んだ missing-row の MACE γ、約 1.733＝学習最小 1.822 より下）、目標 3.55（学習最大 3.444 より上）。B ブロック（原子数は 52 に固定＝空孔 4）: 目標 t_MR、目標 t_1（2.0854）、無条件（ガイダンス 0）。A の腕どうし・B の腕どうしは同じ原子数の並びと初期ノイズで対になる。'
+  source: user
+  evidence: ユーザー指示（2026-10-02、本セッション）『外挿実験を進めて、設計図と仕様カード追記案を作って』。腕の数値は設計図73 §3-0
+- id: comparison.dose_arms
+  category: comparison
+  question: 目標水準を増やす実験で、どの腕を作るか
+  value: ckpt は本番評価と同じ epoch 664、seed 42、各腕 128 件、ガイダンス強度 2.0。 原子数の並びと初期ノイズは既存の L1 腕と同じ（同じ seed・同じ生成スクリプト）。 腕のあいだで違うのは目標値だけ。新しい 8 腕の目標 γ（J/m²）は 1.95・2.20・2.43・2.67・2.92・3.05・3.20・3.35。既存の 4 水準（2.0854・2.3047・2.5517・2.7987）は 再生成せず、既存の標本を使う。合わせて 12 水準。 学習データ 810 件のうち目標±0.10 に入る件数は 56・306・174・67・62・14・5・7（順に）。 3.05 以上は学習例が 14 件以下と薄い。学習範囲（最小 1.822・最大 3.444）の内側だが、支持は薄い。
+  source: user
+  evidence: ユーザー指示（2026-10-05、本セッション）『では，水準を増やすジョブを投げておきましょう』。腕の数値は設計図74 §3-1。学習例の件数は train.csv（810 件）の実測
+- id: data_build.dedup
+  category: data_build
+  question: 学習構造の重複除去（方法・許容値・緩和前か後か・除去前後の件数）
+  value: '重複除去は2段で行う。(1) 列挙時に対称的に同等な配置をまとめる（軌道方式）。(2) 緩和後に StructureMatcher（ltol 0.2・stol 0.025・angle_tol 5°・primitive/scale/supercell なし）で比較し、3,857件を1,014件に絞る。比較は固定バルク40原子を除いた表面側16原子のみ、相手はエネルギー差±0.05 eVの既存代表に限る。v3 はこの1,014件をそのまま受け継ぎ、再除去はしていない。分割は除去後に行う。【未確認: 1,014件を総当たりで比べた実測はない（必要なら CPU ジョブで可能）。サイト割当ラベルの一致は分割をまたいで2件・分割内で4件あるが、これは構造の同一性ではない（docs/reviews/2026-10-01_doc72-independent-review.md:26）】'
+  source: inherited
+  evidence: 'ユーザーの原理原則（2026-10-02、仕様ズレ防止セッション）『MatterGenに学習させる構造は絶対に重複を排除してユニークな構造のみにすることは原理原則です』。実施記録: ${PROJECT_ROOT}/fcc-surface/runs/20260929_bulkfix-p2-cell24/logs/a2_dedup_1707256.out:4,6、${PROJECT_ROOT}/fcc-surface/pipeline/post_relax_dedup.py:168-169,174-208、${PROJECT_ROOT}/fcc-surface/runs/20260929_bulkfix-p2-cell24/logs/a4_build.txt:3、${PROJECT_ROOT}/fcc-surface/docs/design/65_bulkfix-p2-pt110-cell24-fullft-retrain.md:99,142'
+- id: evaluation.tracking
+  category: evaluation
+  question: 評価指標の定義（何を・緩和前か後か・絶対誤差か順位相関か）と比較対象
+  value: '追従性の主判定は、ユーザーが目標値と生成値のプロット図を目視で確認すること。数値指標（順位相関・hit 率など）は補助に回す。以下は補助指標の定義: 主判定は緩和前の γ（生成直後の構造を MACE で単点計算）。緩和後の γ は副次として必ず併記する。目標に当たった（hit）の定義は |γ − 目標| ≤ 0.10 J/m²。追従の機械判定は、同じ標本の対の中で、目標水準と γ の順位との相関（Spearman）を取り、置換で作った帰無と較正した閾値に照らす。最終判断はユーザーが図を目視で下し、機械判定は図のあとに開示する。【現状の実装との差（疑い）: 追従の主ゲートが絶対誤差ではなく順位相関で、絶対値の達成度（hit rate・目標との差の比）は「指定した γ をもつ構造を生成できた」と書く条件側にだけ使われる（design72:64,160,196）。追従の定義として順位相関を主にしてよいかを、ユーザーが決めた記録は未確認】'
+  source: user
+  evidence: 'ユーザー発言（2026-10-02、仕様ズレ防止セッション）『追従性の主な指標についてはプロット図の私の目視確認が結局重要です』。補助指標の定義の出典: ${PROJECT_ROOT}/fcc-surface/docs/design/72_bulkfix-v3-eval-paired-4level.md:8,14,36,40,64,160,186,196（設計図72:8,14 はユーザー裁定と記載）'
+- id: evaluation.checkpoint
+  category: evaluation
+  question: 評価に使う ckpt（最終エポックか、検証損失の最良か）
+  value: '本番の評価には検証ロスが最良のチェックポイント（epoch 664、loss_val=1.92）を使う。最終エポック（749）は参考として1回だけ比較する。どちらを使うかは生成結果を見る前に決める（結果を見てから良いほうを選ばない）。【現状の実装との差: 設計図72 は最終エポックで評価する前提（72:11,20）。本カード承認後に評価側の設計図を直す必要がある】'
+  source: user
+  evidence: 'ユーザー承認（2026-10-02、仕様ズレ防止セッション）『チェックポイントについては推奨案を承認します』（推奨案＝検証ロス最良を本番・最終を参考に1回比較）。ckpt 実在: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/mattergen-surface/ergfngvn/checkpoints/epoch=664-loss_val=1.92.ckpt。旧記述の出典: ${PROJECT_ROOT}/fcc-surface/docs/design/72_bulkfix-v3-eval-paired-4level.md:11,20、${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml:245-252'
+- id: evaluation.broken
+  category: evaluation
+  question: 不良構造の定義と、近接構造の扱い
+  value: '緩和前の不良: 最小原子間距離（最小映像）2.0 Å 未満、固定側のずれ 1e-3 Å 以上、可動原子の z が範囲外、単点計算の失敗や原子数・元素の不一致。hit rate の分母は、その腕の不良でない件数。旧モデルで「近接構造を受け入れる」とした裁定は、新モデルの評価後に改めて判断する。'
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/fcc-surface/docs/design/72_bulkfix-v3-eval-paired-4level.md:38,40、${PROJECT_ROOT}/fcc-surface/docs/decisions/2026-10-01_bulkfix-v3-model-spec-rulings.md:61,67'
+- id: evaluation.overfit_rediscovery
+  category: evaluation
+  question: テスト分割の使い道（過学習の確認・再発見）
+  value: テスト分割は、過学習の確認（3 つの分割で同じ条件の損失を測る）と、学習に使っていない構造の再発見（緩和後の配置の署名が一致するか）に使う。どちらも記述のみで、合否判定には使わない。
+  source: user_confirmed
+  evidence: '承認時確認: 「fcc-surface バルク固定 v3 の仕様カードについては概ね良いと思います．承認します」 / ${PROJECT_ROOT}/fcc-surface/docs/design/72_bulkfix-v3-eval-paired-4level.md:16,82-91,191'
+- id: evaluation.extrap
+  category: evaluation
+  question: 外挿と N=52 の生成の評価の仕方
+  value: 判定ゲートは置かず、記述のみ。緩和前と緩和後の γ（MACE、評価と同じ条件）の分布を、目標値・清浄面（1.8949）・学習範囲（1.822〜3.444）と並べて示す。missing-row は「N=52 かつ上面の片方の行の 4 サイトがすべて空（どの原子からも 0.6 Å 以上離れている）」で数える。結果の扱いはユーザーの目視判断で決める。原稿で扱う場合は、学習範囲外への外挿であることを明記する。
+  source: user
+  evidence: 同上。missing-row の判定の定義は fcc-surface/runs/20260929_bulkfix-p2-cell24/scripts/rowvac.py と runs/20261001_bulkfix-v3-reflect/scripts/s6_aggregate.py:109
+- id: evaluation.dose_estimands
+  category: evaluation
+  question: 12 水準で何を推定するか（判定は置くか）
+  value: '判定（合否のゲート）は置かず、記述だけにする。主判定は従来どおり、ユーザーが目標値と生成値の図を目視で確認すること。 記述する量: 水準別の中央値・偏差、水準別の中央値を目標に当てた傾きと切片（Theil–Sen。内側 7 水準・全 12 水準・ 上側 5 水準の 3 通り）、構造単位の Spearman、hit 率と崩れ率、t_1 から上へ数えた連続追従の上端。 γ は緩和前を主、緩和後を併記する。崩れの閾値は −0.05（−0.02 と −0.10 を併記）。 設計図72 の T と閾値は、12 水準では隣接水準の hit 窓が重なるため使わない。'
+  source: user
+  evidence: ユーザー指示（2026-10-05）。方針（記述のみ・図の目視が主）は既存のカード evaluation.tracking に従う。量の定義は設計図74 §3-4
+- id: comparison.gs_sweep_arms
+  category: comparison
+  question: ガイダンス強度を上げる実験で、どの腕を作るか
+  value: 'ckpt は本番評価と同じ epoch 664、seed 42、各腕 128 件、原子数は 52 に固定（N52ONLY、学習に無い原子数＝外挿）。 6 腕: 無条件（gs 0）／目標 t_MR=1.7329（手組み (1×2) の MACE γ、学習最小 1.822 より下）で gs 2.0・4.0・6.0／ 対照目標 t_1=2.0854（学習範囲内）で gs 4.0・6.0。 腕のあいだで違うのは目標とガイダンス強度だけで、原子数の並びと初期ノイズは共通（同じ seed・同じ生成スクリプト）。 gs の上限は 6.0（4.0 以上は本モデルで未実施。EPA 系の別モデルでは 4.0 で歩留まりが 62% に落ちた）。 本実験だけの設定で、本番評価の既定（conditioning.cfg の 2.0）は変えない。'
+  source: user
+  evidence: ユーザー指示（2026-10-06、ACSIN-16 ポスターライン）「guidance factorをもっと上げれば追従性が向上し，無条件生成と条件付き生成の差が現れるのではないか？と思っています」。腕の構成は ${PROJECT_ROOT}/fcc-surface/docs/design/81_bulkfix_v3_n52_guidance_sweep.md §3-2。追記案 bulkfix-v3-pt110.gs-sweep-addition-draft.md
+- id: evaluation.gs_sweep_estimands
+  category: evaluation
+  question: ガイダンス強度の実験で何を判定するか
+  value: '主指標は、要求 128 件あたりの「N=52 かつ緩和後に missing-row（上面の片方の行の 4 サイトが全て空）かつ 緩和後 γ が清浄面 1.8949 より低い」件数の割合。生成失敗・崩れ・未収束は外れとして数える（分母は 128 のまま）。 判定: ガイダンス 4 か 6 のどちらかで、目標 t_MR の腕が無条件より多く、かつ同じ強度の対照目標の腕より多い （差の 97.5% 信頼区間の下限が 0 より上）なら「目標に固有の効果あり」。両強度とも無条件との差の上限が 0.10 未満なら 「効果なし」。それ以外は「判定できない」。各腕の有効率（崩れず収束した割合）が 0.80 未満の腕は判定に使わない。 緩和前 γ の追従・site キーで手組みと同一の件数は記述のみ。'
+  source: user
+  evidence: ユーザー指示（2026-10-06）の仮説を、設計図81 §9 のゲート G-81-0・G-81-1 として事前登録
+- id: comparison.gs_sweep_scope
+  category: comparison
+  question: この実験で言えること・言えないこと
+  value: '1 つの学習済みモデル（seed 42 の epoch 664）・1 つの生成 seed・各腕 128 件による検証である。 無条件の出現率は既存 4/64（6%）程度なので、検出できるのは十数ポイント以上の増加で、小さい効果は「判定できない」に入る。 言えること: ガイダンスを強めたとき、学習に無い原子数で、清浄面より安定な再構成が目標に応じて増えるかどうか。 言えないこと: 再構成を「発見」した（(1×2) は既知）、学習範囲内での追従の改善、DFT での安定性（MACE のみ。DFT は設計図80）。'
+  source: user
+  evidence: 設計図81 §1・§9-4・§5-1（統計的前提）
+- id: comparison.gs_ext_arms
+  category: comparison
+  question: ガイダンス掃引の確認実験で、どの腕を何件作るか
+  value: '設計図81 の結果（各腕 128 件・seed 42）が「判定できない」だったため、新しい乱数 seed 43 の独立標本で確認する。 ckpt は本番評価と同じ epoch 664、原子数は 52 に固定（N52ONLY）。 3 腕・各 1024 件: 無条件（gs 0。目標は渡すが条件に使われない）／目標 t_MR=1.7328550570235723 で gs 6.0／ 対照目標 t_1=2.0853643209924995 で gs 6.0。目標値は設計図81 の targets_x.json の値をそのまま使う。 設計図81 の M2・M4・C4 は再生成しない。腕のあいだで違うのは目標とガイダンス強度だけ。 1 腕 1 ジョブで生成し、腕間の乱数の対化は求めない（検定が対を要しない）。新 seed の標本が設計図81 の標本と重ならないことは prior sha の照合で確認する。 k=6 のみ・この 3 腕に絞ったのは、設計図81 の 128 件の結果を見たうえでの選択であり、そのため主判定は新 seed の標本のみで行う。'
+  source: user
+  evidence: ユーザー裁定（2026-10-07）「(B)でgpuxx2にPD覚悟でいれておきましょう」（案4 の追加生成）、および「各 1024 件」「主判定は新 seed のみ」（2026-10-07 の選択式質問への回答）。腕の構成は設計図83 §3-1
+- id: evaluation.gs_ext_estimands
+  category: evaluation
+  question: 確認実験で何をどう判定するか
+  value: '主指標は設計図81 と同じ。要求 1024 件あたりの「N=52 かつ緩和後に missing-row かつ緩和後 γ が清浄面 1.8949205499747026 より低い」件数の割合。 生成失敗・崩れ・未収束は外れとして数える（分母は 1024 のまま）。有効＝N=52 かつ崩れず緩和収束。 判定は新 seed の標本のみ。差は M6 から引き、区間は Newcombe（各腕に Wilson）の 97.5%（z=2.2414、設計図81 と同じで緩めない）。 有効性: 3 腕すべての有効率が 0.80 以上でなければ判定しない。 PASS＝M6−無条件 と M6−対照目標 の区間の下限がともに 0 より上。 FAIL＝M6−無条件 の区間の上限が 0.03 未満（無条件に対する 3 ポイント以上の増加が除外される）。 それ以外は FLAG（有効率(M6) が有効率(無条件) より 0.10 以上低ければ degrade、M6−無条件 だけが 0 より上なら generic、それ以外は inconclusive）。 設計図81 の 128 件との合算、緩和前 γ の追従、site キーでの手組みとの同一件数は記述のみで判定に使わない。'
+  source: user
+  evidence: 設計図83 §9-0（C29 審査済み・条件付き GO）。FAIL 閾値 0.03 の意味づけはユーザー確認事項 1
+- id: comparison.gs_ext_scope
+  category: comparison
+  question: 確認実験で言えること・言えないこと
+  value: '1 つの学習済みモデル（seed 42 の epoch 664）・1 つの新しい生成 seed（43）・各腕 1024 件による確認である。 言えること: 設計図81 の結果が独立標本で再現するか。ガイダンスを強めたとき、学習に無い原子数で、 清浄面より安定な再構成が無条件・対照目標に比べて増えるか（大きさは区間つきで報告する）。 言えないこと: 1 つのモデル・1 つの生成 seed の結果なので、モデルを学習し直したときの再現性（別 seed の学習）、 学習範囲内での追従の改善、DFT での安定性（MACE のみ）、再構成を「発見」したこと（(1×2) は既知）。 結果が PASS でも、主張は「新標本 1024 件で M6 が無条件・対照目標より多かった」までで、「ガイダンスが目標に追従する」とは書かない。'
+  source: user
+  evidence: 設計図83 §1・§9-3・§9-4
+- id: comparison.robust_gen_seeds
+  category: comparison
+  question: 生成の乱数 seed を変えて再現するか確かめる実験で、どの腕を作るか
+  value: '生成 seed は 43 と 44。腕の構成は評価 run（${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval）と同じで、 L1〜L4 の 4 水準を各 128 件、無条件の腕 U を 64 件、ガイダンス強度 2.0、ckpt は epoch 664（v3 の本番評価と同じもの）。 目標は評価 run と同じ値（L1 2.0853643／L2 2.3046973／L3 2.5516762／L4 2.7986551。学習 810 件のラベルの 10% 点・50% 点・50% 点と 90% 点の中間・90% 点）を使い、 U は目標を渡すが条件には使われない。
+
+    同じ seed の中では、原子数の並びと初期ノイズが全腕で共通（対生成）。腕ごとに、原子数の列が n_seq.csv の先頭と一致することを検査する。 seed ごとに、原子数の並びだけを作る予行（dry-run）を先に走らせてから、5 腕を同時に投入する。 緩和・集計・判定は評価 run と同じ設定と同じスクリプトで行い、追従の閾値 thr_in（0.2941424852371579）は評価 run で較正済みの値をそのまま使って再較正しない。
+
+    seed 42（既存の評価）は発見標本、seed 43・44 は確認標本として扱う。seed を合算した値は判定に使わず、seed ごとに判定する。 学習の seed は変えない（ckpt は v3 の 1 本のまま）。'
+  source: user_confirmed
+  evidence: '設計図99 §1・§2-0・§2-2・§3-0・§3-A・§9（${PROJECT_ROOT}/fcc-surface/docs/design/99_bulkfix_v3_robustness_2a_2e.md）。 ユーザー承認の逐語（設計図99 冒頭 6〜8 行目、検討セッション local_b2162e38… での発言）: 「推奨どおり、案2（2a〜2e すべて）を土台にし、案4 も別ラインで並行して立てる方針で。本線への指示文と新ラインの起動ブリーフを整形して。」 「B-1 を本線へ送り、B-2 で新ライン fcc-surface/descriptor-cond のセッションを起動して。」 文面の承認（2026-10-26、本線セッションでユーザーが追記案の render を確認したうえで）: 「bulkfix-v3-pt110 の追記案（6 項目）を承認します。確認 3 点（2b の gpuix フォールバック削除・2d は各腕 10 件で計 50 件・2c の対照を gpuix で再緩和）も推奨どおりで。implementer に委任して進めて。」'
+- id: training.seed_replicate
+  category: comparison
+  question: 学習の乱数 seed を変えたモデル（複製モデル）をどう作り、どう評価するか
+  value: '学習 seed は 43。それ以外の学習設定は v3 と同じ。出力先は ..._v3reflect_seed43（v3 本番の出力先 Pt_110_gammatop_cell24_v3reflect_seed42 とは別）。 学習スクリプトは seed を必須の引数にして、指定がなければ停止する。直 SSH 専用の検査（hostname 検査）は残し、750 エポック、期待する global_step は 9750 を検査する。 データの分割（train 810／val 102／test 102）は分割 seed 42 のままで、学習 seed とは別。
+
+    系統の分け方: 本番 v3 の学習 seed は 42 のままで、この項目はそれを変えない（explicit_defaults.seed の値 42 と機械照合の seed: 42 は v3 本番のもの）。 複製モデルは別の系統（m43）として扱い、学習設定の seed だけが 43 になる。この項目は機械照合（bindings）を持たない。
+
+    ckpt の選定規則: ファイル名の loss_val（2 桁丸めの値）が最小のもの。同じ値なら epoch の大きい方。v3 で epoch 664 を選んだのと同じ規則。 選んだ ckpt が出力先 ..._seed43 の配下でなければ停止する（v3 seed 42 の ckpt を選んだら停止）。
+
+    評価は、生成 seed 42 で、腕の構成は comparison.robust_gen_seeds と同じ（L1〜L4 各 128 件、U 64 件、ガイダンス強度 2.0）。原子数の並びは評価 run の n_seq.csv と一致することを検査する。 学習は直 SSH の GPU で行う（gpuix への振替はしない）。
+
+    複製モデル m44（2026-10-28 追加。設計図101）: 学習 seed は 44。m43 が B_hit で FLAG だったために足した逐次追加で、学習 seed はここで打ち止めにする（45 以降は足さない）。 出力先は ..._v3reflect_seed44。それ以外の学習設定・750 エポック・期待 global_step 9750・ckpt の選定規則・「選んだ ckpt が出力先 ..._seed44 の配下でなければ停止」は m43 と同じ。 m43 と違い、学習は SLURM で行う。パーティションは gpuix,a100 で、物理 VRAM 80 GB 以上のノード（gpuix の gpu1・gpu3・gpu4〔RTX6000PRO 96 GB〕と a100〔A100 80 GB〕）に限り、それ以外は --exclude で外す（空いたところから流す。2026-10-28 改訂: 当初は --nodelist=gpu3）。--gres=shard:62。hostname の検査は SLURM_JOB_ID の検査に替える。 開始時の空き VRAM の閾値は 62489 MiB（= max(own_peak 45120, 48068) × 1.3。45120 は m43、48068 は v3 本番 seed 42 の prod 実測）。不足なら止める。 smoke は行わない（同じ設定の prod 実測が 2 本あるため）。 学習ハードは、実際に開始したノードの GPU（RTX6000PRO か A100）で、ログの node を記録する（seed 42・43 は GPU14 の RTX PRO 5000）。ハードの違いは記述と原稿の開示に書く。 評価は m43 と同じ（生成 seed 42、腕の構成と n_seq の一致検査も同じ）。'
+  source: user_confirmed
+  evidence: '設計図99 §2-0（学習・学習データの行）・§2-1・§2-2・§3-B・§9（${PROJECT_ROOT}/fcc-surface/docs/design/99_bulkfix_v3_robustness_2a_2e.md）。 既存の explicit_defaults.seed（expected 42）は v3 本番の学習 config の seed を照合するもので、本項目はこれと矛盾しないよう系統を分けて書いた。 ユーザー承認の逐語（設計図99 冒頭 6〜8 行目）: 「推奨どおり、案2（2a〜2e すべて）を土台にし、案4 も別ラインで並行して立てる方針で。本線への指示文と新ラインの起動ブリーフを整形して。」 「B-1 を本線へ送り、B-2 で新ライン fcc-surface/descriptor-cond のセッションを起動して。」 文面の承認（2026-10-26、本線セッションでユーザーが追記案の render を確認したうえで）: 「bulkfix-v3-pt110 の追記案（6 項目）を承認します。確認 3 点（2b の gpuix フォールバック削除・2d は各腕 10 件で計 50 件・2c の対照を gpuix で再緩和）も推奨どおりで。implementer に委任して進めて。」'
+- id: comparison.inrange_gs_sweep
+  category: comparison
+  question: 学習範囲内の目標で、ガイダンス強度を振る実験で、どの腕を作るか（記述のみ）
+  value: '新しく作る腕は、目標 L3・L4 × ガイダンス強度 1.0・4.0 の 4 腕。各 128 件、生成 seed 42、ckpt は epoch 664。原子数の並びは評価 run の n_seq.csv と一致させる（seed 42 で同じ抽選）。 学習範囲の内側での掃引で、N=52 に固定した既存の掃引（comparison.gs_sweep_arms）とは別。
+
+    対照: ガイダンス強度 0 は無条件の腕 U、2 は L3・L4 の既存の腕。評価 run の L3・L4・U の緩和前 CIF（128＋128＋64＝320 件）を gpuix で再緩和して、新しい 4 腕と緩和の環境をそろえる。 再緩和した値と評価 run の緩和後 γ との差は、記述として（中央値と最大値）出し、判定には使わない。
+
+    記述する量（水準ごと、ガイダンス強度 ∈ {0, 1, 2, 4}）: 緩和後の hit 率（Wilson 95%）、崩れ率、緩和前と緩和後の中央値の偏差、 hit 率をガイダンス強度に当てた Theil–Sen の傾きと、腕内ブートストラップ（10000 回、seed 1）の 95% 信頼区間。 二値のゲートは置かない。
+
+    読み方（事前登録）: 「ガイダンス強度とともに単調に増える」と書いてよいのは、両水準で傾きの下限（L95）が 0 より上のときだけ。 ガイダンス強度 4 の崩れ率が 2 より 0.10 以上高ければ「強度を上げると崩れが増える」と併記する。 腕の崩れ率が 0.20 を超える腕は傾きから外し、外したことを書く。外れて点が 3 点になった場合も傾きは出すが「3 点」と明記する。'
+  source: user_confirmed
+  evidence: '設計図99 §2-2・§3-C（${PROJECT_ROOT}/fcc-surface/docs/design/99_bulkfix_v3_robustness_2a_2e.md）。既存の gs 掃引の範囲は設計図99 §2-0（既存の gs 掃引の行）による。 ユーザー承認の逐語（設計図99 冒頭 6〜8 行目）: 「推奨どおり、案2（2a〜2e すべて）を土台にし、案4 も別ラインで並行して立てる方針で。本線への指示文と新ラインの起動ブリーフを整形して。」 「B-1 を本線へ送り、B-2 で新ライン fcc-surface/descriptor-cond のセッションを起動して。」 文面の承認（2026-10-26、本線セッションでユーザーが追記案の render を確認したうえで）: 「bulkfix-v3-pt110 の追記案（6 項目）を承認します。確認 3 点（2b の gpuix フォールバック削除・2d は各腕 10 件で計 50 件・2c の対照を gpuix で再緩和）も推奨どおりで。implementer に委任して進めて。」'
+- id: evaluation.dft_order_check
+  category: evaluation
+  question: DFT で水準の順序を確かめる手順（選定・拘束・清浄面の再計算・相関）
+  value: '選定（生成 seed 43 の判定集計の前に作る）: 緩和後の構造から、L1〜L4 の 4 腕すべてで緩和後に崩れていない共通の番号 i を昇順に 10 件取る。 U は i < 64 のうち緩和後に崩れていないものを昇順に 10 件取る。合計 50 件。崩れの判定は最小原子間距離などの幾何だけで決め、γ と hit は読まない。 選定リスト（selection_list.json）の更新時刻が judge.json より前であることを記録する。
+
+    入力: INCAR と KPOINTS は既存の DFT run（${PROJECT_ROOT}/fcc-surface/runs/20261006_pt110-n52-mr-dft/calc/genMR_relax/）と同一にする（差があれば停止）。 下 32 原子は Selective Dynamics で固定する（F F F）。初期構造は MACE で緩和した後の構造。 清浄面（clean）は、新しい 50 件と同じ拘束（下 32 固定）・同じ INCAR・KPOINTS で再計算する。既存の clean_relax（全原子緩和）の値は記述の比較にだけ使う。
+
+    量: γ_DFT_abs = 1.8949 ＋ Δγ_DFT。Δγ_DFT = [E(X) − E(clean) − (N_X − 56)·μ]/A × 16.02176634（μ＝−6.095686 eV/atom、A＝88.60331625 Å²）。 ρ_DM = ρ(γ_DFT_abs, γ_MACE_post)（n_valid は最大 50 件）。ρ_kD = ρ(k, γ_DFT_abs)（L 腕の 40 件）。 記述として ρ(k, N)、ρ(k, 吸着原子数)、DFT の hit（|γ_DFT_abs − t_k| ≤ 0.10）も出す。 信頼区間は、構造を単位にしたブートストラップ 10000 回（seed 1）の percentile。
+
+    DFT の計算条件は既存の DFT run と同じ（ENCUT 450、EDIFF 1E-6、ISMEAR 1／SIGMA 0.2、ISYM 0、EDIFFG −0.02、KPOINTS Γ 5×4×1、POTCAR は PAW_PBE Pt 04Feb2005）。'
+  source: user_confirmed
+  evidence: '設計図99 §2-0（DFT の既存手順・Δγ_DFT の行）・§2-2・§3-D（${PROJECT_ROOT}/fcc-surface/docs/design/99_bulkfix_v3_robustness_2a_2e.md）。 ユーザー承認の逐語（設計図99 冒頭 6〜8 行目）: 「推奨どおり、案2（2a〜2e すべて）を土台にし、案4 も別ラインで並行して立てる方針で。本線への指示文と新ラインの起動ブリーフを整形して。」 「B-1 を本線へ送り、B-2 で新ライン fcc-surface/descriptor-cond のセッションを起動して。」 文面の承認（2026-10-26、本線セッションでユーザーが追記案の render を確認したうえで）: 「bulkfix-v3-pt110 の追記案（6 項目）を承認します。確認 3 点（2b の gpuix フォールバック削除・2d は各腕 10 件で計 50 件・2c の対照を gpuix で再緩和）も推奨どおりで。implementer に委任して進めて。」'
+- id: evaluation.robustness_estimands
+  category: evaluation
+  question: 頑健化計算で何を・どの閾値で判定するか（A_hit・A_T・B_hit・B_T・D1・D2・E と G-99-0）
+  value: '判定は seed ごとに行い、seed を合算した値は判定に使わない。各ゲートの判定順は「FAIL → PASS → FLAG」。 hit は |γ_緩和後 − 目標| ≤ 0.10、分母はその腕の崩れていない件数。T は水準 k と γ の Spearman。追従の判定は評価 run の e4_lib.decide（正本）に従い、thr_in は 0.2941424852371579 を再較正しない。
+
+    G-99-0(s)（有効性。e4_lib.health）: PASS＝全腕で崩れ率 ≤ 0.20 かつ L の spread ≤ 0.10。FAIL＝ある腕の崩れ率 > 0.50。それ以外は FLAG。 A_hit(s)（s＝43・44）: 緩和後の L3・L4 の hit 差（Newcombe 95%、条件付き − U）。PASS＝L3 と L4 の両方で下限 L95 > 0。FAIL＝L3 か L4 の一方でも上限 U95 < 0。それ以外は FLAG。 A_T(s): e4_judge の G_72_2.verdict をそのまま使う（PASS／FAIL／FLAG は正本のとおり。FLAG は片側・アトラクタ・健全性・弱い追従）。 B_hit・B_T: A と同じ定義を、複製モデル m43 と m44（どちらも生成 seed 42）のそれぞれに適用する（合算しない）。G-99-0 も m43・m44 のそれぞれに適用する。 D1: ρ_DM（n_valid）。PASS＝L95 ≥ 0.60。FAIL＝U95 < 0.30。それ以外は FLAG（n_valid < 30 のときも FLAG）。 D2: ρ_kD（L 腕の 40 件）。PASS＝L95 > 0。FAIL＝U95 < 0。それ以外は FLAG。 E(r)（r＝1・2。R1 を独立に再生成した 2 回）: 3 目標（−5.2・−5.0・−4.9 eV/atom）それぞれの面一致率（分母は要求した 128 件に固定。完成処理に失敗したものは外れとして数える。Wilson 95%）。 PASS＝3 目標すべてで L95 ≥ 0.70。FAIL＝どれか 1 つでも U95 < 0.50。それ以外は FLAG。 2c（学習範囲内のガイダンス掃引）は記述のみで、ゲートを置かない。
+
+    合成規則: G-99-0(s) が FAIL の seed は A_hit(s)・A_T(s) を判定しない（判定不能と記録）。G-99-0(s) が FLAG の seed は A_hit(s) を計算するが PASS でも上限を FLAG にする。 D1 が FAIL のときは D2 を判定しない。
+
+    読み方（事前登録）: (i) 生成 seed: {42, 43, 44} のうち A_hit が PASS の数が 3 なら「生成 seed 3 本で L3・L4 の取り出しが再現する（42 は発見標本、43・44 は確認標本）」。2 なら「3 本中 2 本で再現」と書き 3 本の値を全部表に出す。1 以下なら seed 42 に依存した結果とみなす。 (ii'') 学習 seed（2026-10-28 改訂。設計図101 §9）: seed 42（発見標本。A_hit PASS）・m43（B_hit FLAG）・m44 の 3 本を、合算せずに読む。どの分岐でも「m44 は m43 が FLAG だったために足した（逐次追加）」と同じ位置に書く。 m44 が PASS なら「学習 seed 42（発見標本）で見た L3・L4 の取り出しは、独立な学習 seed 2 本のうち 1 本（44）で再現した。もう 1 本（43）では L4 の差は正、L3 の差は信頼区間が 0 をまたぐ」（値を併記）。 FLAG なら「独立な学習 seed 2 本（43・44）のどちらでも、L3・L4 の両方では差が確定しない」と書き、各本の L3・L4・U の値を表に出して、主張は学習 seed 42 のモデルに限る（G-99-0 による頭打ちの FLAG なら理由を併記）。 FAIL なら「m44 では L3 か L4 で条件付きが無条件を下回る。L3・L4 の取り出しは学習 seed に依存する」。 判定不能（G-99-0(m44) が FAIL）なら「学習 seed の頑健性は未確定」と書き、broken 率が 0.50 を超えた腕と率を併記する。 凍結時の未入力: 原稿の構成凍結（11/8）までに B_hit(m44) が出ていなければ「学習 seed 42 以外の 1 本（43）では確定しない」と書き、m44 は未完と開示する（凍結は遅らせない。投稿前に出れば差し替える）。 再実行の規則: 技術的な失敗（global_step 未達・ジョブ落ち・G-99-0 より前の停止）は同じ seed 44 で再実行してよい（回数と理由を台帳に書く）。B_hit(m44) が出た後は、再学習・ckpt の再選定・生成 seed を変えた再生成をしない。 判定に使う ckpt は選定規則で選んだ
+    1 個だけで、periodic・last.ckpt での再評価は判定に使わない。 記述として 3 モデル × {L3, L4, U} の緩和後 hit 率（Wilson 95%）を出す。 (iii) 順序: A_T・B_T は主張の本体には使わず、限定句にだけ使う。A_hit が PASS で A_T が FLAG（片側）なら「hit の差は再現する。隣接水準の順序は未解決」と読む。 (iv) MLIP: D2 で決める（D1 は D2 の前提）。PASS＝「DFT でも水準の順序が一致する（n=40）」、FLAG＝「n=40 では DFT の順序を確定できない」と ρ と信頼区間をそのまま書き主張は MACE の上に限定、FAIL＝主張を MACE の上に限定し DFT で順序が消えることを明記。 (v) R1: E(1)・E(2) が両方 PASS なら「独立な再生成 2 回でも面選択が再現する（Wilson 95%）。学習 seed は 1 本」と書く。どちらかが FLAG・FAIL なら両方の値を併記する。'
+  source: user_confirmed
+  evidence: '設計図99 §2-0（hit・T・thr_in の行）・§2-2・§3-E・§9・§9-2（${PROJECT_ROOT}/fcc-surface/docs/design/99_bulkfix_v3_robustness_2a_2e.md）。 ゲートは設計図99 §9 の事前登録表。設計図99 は C29 審査（条件付き GO）を通過済み（${PROJECT_ROOT}/fcc-surface/docs/reviews/2026-10-26_c29_review_design99.md）。 ユーザー承認の逐語（設計図99 冒頭 6〜8 行目）: 「推奨どおり、案2（2a〜2e すべて）を土台にし、案4 も別ラインで並行して立てる方針で。本線への指示文と新ラインの起動ブリーフを整形して。」 「B-1 を本線へ送り、B-2 で新ライン fcc-surface/descriptor-cond のセッションを起動して。」 文面の承認（2026-10-26、本線セッションでユーザーが追記案の render を確認したうえで）: 「bulkfix-v3-pt110 の追記案（6 項目）を承認します。確認 3 点（2b の gpuix フォールバック削除・2d は各腕 10 件で計 50 件・2c の対照を gpuix で再緩和）も推奨どおりで。implementer に委任して進めて。」'
+- id: comparison.robustness_scope
+  category: comparison
+  question: 頑健化計算で言えること・言えないこと
+  value: '主張は「バルク固定 v3 では、学習ラベル範囲の上側 2 水準（L3・L4）で、γ を条件にすると、緩和後も無条件より高い率で目標近傍の構造が出る」。 L1・L2 は seed 42 で信頼区間が 0 をまたぐため、主張に含めない。
+
+    言えること: 生成 seed 3 本（42・43・44）・学習 seed 3 本（42・43・44。44 は 43 が FLAG だったために足した逐次追加）・DFT n=50 の範囲での L3・L4 の取り出し（学習 seed についての書き方は evaluation.robustness_estimands の (ii'') による）。 言えないこと: L1・L2 の取り出し、学習 seed への一般性（学習 seed 4 本目以降は足さない）、学習ハードの一般性（seed 42・43 は GPU14、44 は RTX6000PRO か A100 のうち実際に開始したノード）、R1 の学習 seed に対する頑健性（R1 は元の ckpt 1 本に対する独立な再生成 2 回で、学習 seed は 1 本）。
+
+    R1 の再生成（2e）は、別プロジェクト pt-surface-model-for-paper の ckpt と承認済みカードを読み取りで参照し、生成条件は変えない。 判定の読み方は evaluation.robustness_estimands による。'
+  source: user_confirmed
+  evidence: '設計図99 §1・§2-2（comparison.robustness_scope の中身）・§3-E（${PROJECT_ROOT}/fcc-surface/docs/design/99_bulkfix_v3_robustness_2a_2e.md）。 ユーザー承認の逐語（設計図99 冒頭 6〜8 行目）: 「推奨どおり、案2（2a〜2e すべて）を土台にし、案4 も別ラインで並行して立てる方針で。本線への指示文と新ラインの起動ブリーフを整形して。」 「B-1 を本線へ送り、B-2 で新ライン fcc-surface/descriptor-cond のセッションを起動して。」 文面の承認（2026-10-26、本線セッションでユーザーが追記案の render を確認したうえで）: 「bulkfix-v3-pt110 の追記案（6 項目）を承認します。確認 3 点（2b の gpuix フォールバック削除・2d は各腕 10 件で計 50 件・2c の対照を gpuix で再緩和）も推奨どおりで。implementer に委任して進めて。」'
+- id: comparison.k1_zero_shot_4x8
+  category: comparison
+  question: 2x4 で学習した v3 を再学習なしで 4x8 セルに持ち出す実験（K1）で、セル・足場・原子数・ノイズ尺度・z 帯をどう定義するか
+  value: '4x8 セル: a''=2a=15.8306・b''=2b=22.3878・c''=2c=62.3879 Å（N56.cif の値の 2 倍、傾きなし）。Å の z は変えない（真空だけ 2 倍）。
+
+    固定: 2x4 の足場（下 32 原子）を xy に 2x2 に敷いた 128 原子（N_FIX 128）。可動は N−128 個。
+
+    原子数 N: 2x4 の分布（n=53〜59、キー MIYAMOTO_SF_PT110_CELL24_V3）を独立 4 枚の和として 4 回畳み込んだ n=212〜236（最頻 226、確率 0.1757）。キー MIYAMOTO_SF_PT110_CELL48_K1 を生成スクリプトの実行時に注入する（MatterGen 本体は編集しない）。
+
+    ノイズ尺度: 分率座標のノイズに掛ける (原子数)^(−1/3) の原子数を 2N'' にする（n-mult 2）。実空間のノイズが学習時（N≈56）と一致する（比 1.000）。比較用に n-mult 1（補正なし）の腕も作る。
+
+    z 帯: Å の帯 14.1977〜22.2 Å を保つ。分率は c'' で換算して 0.227572〜0.355838。学習済みモデルの設定に入っている旧セル基準の分率は、生成時に実行時の上書きで置き換える（二重: 反射を担う拡散側と、足場の射影器の両方）。
+
+    学習済みモデル: v3 の seed 42（epoch 664）。拡張時の複製は seed 44（epoch 424）。
+
+    評価の定数: 表面エネルギー γ = (E−N·μ)/A·16.02177 − (E_clean^4x8−224·μ)/A·16.02177 + 1.8949。A=354.4133 Å^2（2x4 の 4 倍）。E_clean^4x8 は清浄な 224 原子スラブを 2x4 の E_ASYM_CLEAN と同じ条件（MACE-MH-1・omat_pbe・float64・fmax 0.01・下 128 原子固定）で緩和したエネルギー。1.8949 は示強量なので 2x4 のまま。
+
+    【既存の項目との差】train_gen_consistency.template・.fixed_layers・.n_atoms・.zrange・data_build.recipe は 2x4（56 原子・下 32 固定）のまま。本項目は「4x8 で生成・評価する K1 に限り」置き換わる定義で、学習データ・学習設定は変えない。'
+  source: user_confirmed
+  evidence: 'D111 §3-0（:43-48）・§3-1 工程 2/4/6、r1-4（E_ASYM_CLEAN の出所 runs/20261001_bulkfix-v3-reflect/scripts/s0_sym.py:29 → runs/20260929_bulkfix-p2-cell24/relax/out_asym/shard_0/summary.csv:2）。定数の実測: ${PROJECT_ROOT}/fcc-surface/runs/20261102_k1-zero-shot-4x8/results/constants_4x8.json、検査 logs/ac1-5_check.out（AC-1〜5）。推測の理由: カードの既存項目は 2x4 の定義で、4x8 の定義はユーザーが明示していない ユーザー承認の逐語（2026-11-02、fcc-surface/recovery-ideas セッション local_32270539、追記案 runs/20261102_k1-zero-shot-4x8/aux/card_k1_preview.md と 4 項目の要約を提示後）: 「3 点まとめて承認」'
+- id: comparison.k1_zero_shot_4x8_arms
+  category: comparison
+  question: K1 で作る腕・件数・乱数・ガイダンス・hit の窓・分母
+  value: '本番（パイロット）: 腕 U（無条件）・L3（目標 2.5516762）・L4（目標 2.7986551）、各 64 件、生成 seed 42、ガイダンス強度 2.0（U は 0.0）、ckpt は v3 seed 42 の epoch 664 の 1 本。腕のあいだで原子数の並びと初期ノイズは共通（同じ seed・同じ件数・同じバッチ数で index ごとに対にする）。腕のあいだで違うのは目標値と U のガイダンス強度だけ。
+
+    ablation: U を 32 件ずつ 2 通り。(a) n-mult 1（ノイズ尺度を補正しない）、(b) c 不変（a,b だけ 2 倍・c は 31.19 Å のまま・z 帯の分率も 2x4 のまま・n-mult 1 = 何も補正しない素朴な持ち出し）。
+
+    hit: |γ_緩和後 − 目標| ≤ 0.10 J/m^2 かつ崩れていない。分母は要求した件数に固定し、崩れた標本は外れとして数える（2x4 の評価の「崩れていない件数」とは分母の定義が違うので、2x4 の数値と直接比べない）。
+
+    崩れの定義: 原子間距離の最小 2.0 Å 未満、固定原子のずれ 1e-3 Å 以上、可動原子の z が帯の外（緩和前）。緩和後はさらに非収束・緩和失敗・可動原子が固定層より下に落ちたもの。有効性ゲートは緩和前の崩れ率（腕ごと）。
+
+    ガイダンス強度・seed の掃引は行わない。拡張（パイロットの判定が PASS のとき各腕 128 件 × {seed 42, 複製 seed 44}、FLAG のとき追加 64 件を seed 43 で足して 128 件にプール）は設計図の規則に従う。'
+  source: user_confirmed
+  evidence: 'D111 §3-1 工程 10・15、§9-1、r1-2、r1-11（c 不変の腕）。腕の数値の出所は 2x4 の評価（runs/20261002_bulkfix-v3-eval/results/estimates.json:3-8 の目標、e1_gen_5arms.sbatch:102-105 の U = gs 0.0）。推測の理由: 4x8 での腕の定義はユーザーが明示していない ユーザー承認の逐語（2026-11-02、fcc-surface/recovery-ideas セッション local_32270539、追記案 runs/20261102_k1-zero-shot-4x8/aux/card_k1_preview.md と 4 項目の要約を提示後）: 「3 点まとめて承認」'
+- id: comparison.k1_zero_shot_4x8_controls
+  category: comparison
+  question: K1 の対照（混合タイルの帰無・純タイルの計器較正）の母集団と作り方
+  value: '混合タイル（鎖長・γ の帰無）: 母集団は 2x4 の学習元と同じ「空孔≤3 × 吸着≤3」の列挙 3,857 件（拡張版の空孔 4・吸着 4 を含む 11,771 件は学習の範囲外なので使わない。図の到達性の参照にとどめる）。生成した U 腕の原子数の列に 1 件ずつ対応させ、各 i について「4 枚の原子数の和が N_i」になる 4 件を、和の条件を満たす順序つき 4 つ組から一様に引く（充足不能なら和の差が最小の組を使い記録）。4 反復 × 64 = 256 件。seed 20261103。2x2 に敷いて 4x8 の下 128 固定で緩和し、γ と鎖長を出す。
+
+    純タイル（計器較正 G-K1-E）: 緩和済みの 2x4 構造を 2x2 に敷いた 20 件（拡張版 DB から 14・空孔≤3×吸着≤3 から 5・清浄 1。原子数で層別、seed 20261103）。緩和後の γ と 2x4 の γ の差の最大が 0.01 J/m^2 以下なら PASS、超えたら FAIL（結果を見ずに定数を直す）。緩和前の単点でも 1e-3 以内、占有（空孔数・吸着数）が 2x4 の 4 倍に一致することを併せて確かめる。
+
+    限定: この較正は評価定数（A・E_clean・N_clean）と式の検査であり、2x4 の極小が 4x8 でも極小であることの証明ではない。'
+  source: user_confirmed
+  evidence: 'D111 §3-1 工程 5/11、§5-1、r1-1・r1-4・r1-8（限定句 3・5）・r1-11。母集団の出所: runs/20260929_bulkfix-p2-cell24/relax/out_asym（3,857 件）、runs/20261018_bulkfix-v3b-full-enum/results/all_gamma.csv（11,771 件）。推測の理由: 4x8 の対照の母集団はユーザーが明示していない ユーザー承認の逐語（2026-11-02、fcc-surface/recovery-ideas セッション local_32270539、追記案 runs/20261102_k1-zero-shot-4x8/aux/card_k1_preview.md と 4 項目の要約を提示後）: 「3 点まとめて承認」'
+- id: evaluation.k1_zero_shot_4x8_estimands
+  category: evaluation
+  question: K1 で何を・どの閾値で判定し、原稿にどの推定量を載せるか
+  value: '判定の順序: 計器較正（G-K1-E）→ 有効性（G-K1-0）→ γ の健全性（G-K1-1）→ 取り出し L3（G-K1-2、主）→ L4（G-K1-3、副）。較正が FAIL なら以降は判定不能。有効性が KILL なら以降を判定しない。健全性が KILL なら取り出しを判定しない。
+
+    G-K1-0: 腕ごとの緩和前の崩れ率（分母 64）。PASS ≤ 0.15、FLAG 0.15 超〜0.25、KILL 0.25 超。腕の集約は全腕で見る（1 腕でも KILL なら KILL）。
+
+    G-K1-1: 無条件の腕の緩和後 γ の中央値（崩れを除く）が 2.140 から ±0.15 以内で PASS、±0.25 以内で FLAG、それを超えると KILL。bootstrap 95% 信頼区間（2000 回、seed 0）を併記（判定は点推定）。
+
+    G-K1-2/3: 目標 L3/L4 の hit 率から無条件の hit 率を引いた差。2 つの割合の差の Newcombe 95% 区間の下限が 0 より大きければ PASS、点推定が正で下限が 0 以下なら FLAG（128/128 に拡張して 1 回だけ再判定。拡張後の FLAG は KILL）、点推定が 0 以下なら KILL（ちょうど 0 も KILL）。L4 は完璧なモデルでも FLAG が既定なので、主張は L3 に限る。
+
+    主張の条件: 較正 PASS かつ有効性 PASS かつ健全性 PASS または FLAG かつ L3 の取り出し PASS。有効性が FLAG で L3 が PASS のときは主張しない。
+
+    原稿の推定量（事前登録）: 判定はパイロット 64/64。原稿の点推定と区間は seed 42 の拡張 128/128 を主、パイロット 64/64 を併記、複製 seed 44 は別掲（合算しない）。結果を見てから選ばない。
+
+    報告のみ（ゲートにしない）: 緩和後 γ の中央値の順序（無条件 < L3 < L4）、鎖長 5 以上の割合（Wilson 区間、混合タイルと比較。記述統計）、n-mult 1 と c 不変の腕との差。
+
+    開示する限定: seed 1 本（seed 42）での判定、複製の結果、ガイダンス強度 2.0 固定、hit 窓の意味が 4x8 では変わる（面積平均で分散が約半分）こと、較正 PASS は評価定数の検査であること。'
+  source: user_confirmed
+  evidence: 'D111 §9-1・§9-5、r1-2（推定量の規則）・r1-3（点ちょうど 0 は KILL）・r1-4（較正の二値化）・r1-5・r1-6・r1-8・r1-10（ユーザー裁定「それで登録」）・r1-11。閾値の実装と合成入力での全 verdict の実演: runs/20261102_k1-zero-shot-4x8/scripts/g111_gate.py、results/witness_k1.json。推測の理由: 閾値の一部（0.15・0.25・2.140）は設計図の事前登録であり、ユーザーが数値まで明示した記録は未確認 ユーザー承認の逐語（2026-11-02、fcc-surface/recovery-ideas セッション local_32270539、追記案 runs/20261102_k1-zero-shot-4x8/aux/card_k1_preview.md と 4 項目の要約を提示後）: 「3 点まとめて承認」'
+- id: evaluation.k5_roughness_front
+  category: evaluation
+  question: K5（γ×粗さの列挙前線への到達効率）で、粗さ・前線・到達・対照をどう定義するか
+  value: '粗さ c: 可動原子（z の小さい順に 32 原子＝固定層を除く全原子）のうち、配位数 CN ≤ 6 のものの数。CN は距離 3.4 Å 未満の原子の数（固定原子も数える。xy 周期、z 非周期）。清浄 Pt(110) の最上段（CN 7）より配位の少ない原子を数える。2x4 のセル面積は共通なので面積で割らない。
+
+    列挙母集団: 空孔≤3 × 吸着≤3 の列挙 3,857 件と、max(空孔, 吸着)=4 の 9 組 11,771 件の和（15,628 件、MACE-MH-1・omat_pbe の緩和後 γ）。主前線 γ*(c) = 列挙のうち粗さが c 以上の構造の γ の最小値。副前線は ≤3 の 3,857 件だけで同じ式で作る（記述）。
+
+    到達（hit）: γ ≤ γ*(c) + 0.10 J/m^2。分母は要求数に固定し、崩れ・未収束は外れとして数える。
+
+    測定対象: 無条件の腕（U）の 5 ソース（s42・s43・s44 は ckpt 共通で生成 seed 違い、m43・m44 は学習 seed 違い）各 64 件、計 320 件。既存の緩和済み構造だけを使い、生成・学習・MACE の再計算はしない。
+
+    対照: (1) 学習 810 件の一様な到達率 r_train（学習データを再現する完璧なモデル）。(2) 学習 810 件を生成物の γ 分布（0.05 J/m^2 ビン）で重み付けした到達率 r_γ（低 γ への偏りという自明な説明が予測する値）。記述として、≤3 列挙 3,857 件の一様な到達率、欠陥数の分布で重み付けした学習の到達率、全列挙の一様な到達率。
+
+    副統計 Δc̄: γ ビンごとの粗さの平均の差（生成 − 学習）を、生成物の γ 分布で平均したもの。
+
+    【既存の項目との差】evaluation.broken・evaluation.tracking・label.definition は変えない。粗さ・前線は本項目で新しく足す評価の定義で、学習・生成の設定は変えない。活性サイト・GCN の語は使わない（ユーザー裁定 2026-11-04）。'
+  source: user_confirmed
+  evidence: '設計図118 r1 §3-1〜§3-4（${PROJECT_ROOT}/fcc-surface/docs/design/118_k5_roughness_front_efficiency.md）、C29 審査 ${PROJECT_ROOT}/fcc-surface/docs/reviews/2026-11-04_c29_review_design118.md。ユーザー裁定の逐語（2026-11-04、fcc-surface/recovery-ideas セッション local_d42ab3a5）: 「K5 で設計図へ」「(ii) 幾何の粗さで」。推測の理由: 3.4 Å・CN ≤ 6・0.10 J/m^2・ビン幅 0.05 は親が設計図で置いた値で、ユーザーが数値まで明示していない ユーザー承認の逐語（2026-11-04、同セッション、render 版 docs/model-specs/bulkfix-v3-pt110.md:19-20 を提示後）: 「2 項目を承認」'
+- id: evaluation.k5_front_estimands
+  category: evaluation
+  question: K5 で何を・どの閾値で判定し、どう読むか
+  value: '段 A（列挙と学習データのみ）の後で必ず止め、r_train・検出力 E_min・粗さと欠陥数の順位相関を報告する。主統計（E_γ か Δc̄）はユーザーが段 A の後、生成物を読む前に決める。
+
+    G-118-0（前段）: 入力の結合・行数・γ の照合がすべて成立し、期待 hit 数 320·r_train と 320·(1−r_train) がともに 10 以上。成立しなければ以降を判定しない。
+
+    G-118-1: E_train = r_gen / r_train。PASS は Wilson 95% 下限 / r_train > 1 かつ 5 ソースすべてで点推定 > 1。FAIL は点推定 ≤ 1。それ以外は FLAG。
+
+    G-118-2: E_γ = r_gen / r_γ。区間は生成物 320 行の bootstrap（10,000 回、seed 20261104）。PASS は下限 > 1 かつ学習の無いビンの質量 ≤ 0.10 かつ r_γ=0 の反復 ≤ 1%。FAIL は点推定 ≤ 1。それ以外は FLAG。
+
+    G-118-3: Δc̄。PASS は下限 > 0 かつ学習の無いビンの質量 ≤ 0.10。FAIL は点推定 ≤ 0。それ以外は FLAG。
+
+    読み: G-118-1 と G-118-2（主統計が Δc̄ なら G-118-3）の 9 組を設計図118 §9-0 の表で読む。「前線に寄る」（H_front）と「学習範囲外へ出る」（H_ext）は、≤3 の構造の hit だけで数えた E_γ^{le3} で分ける。粗さと欠陥数の順位相関が 0.95 以上なら、原稿では「粗い」と書かず「同じ γ で欠陥 1 つあたりの γ のコストが低い配置」と書く。
+
+    開示する限定: MACE-MH-1 の γ に限る（DFT なし）、2x4 セルに限る、U 腕のみ、前線は列挙の範囲での厳密値。原稿の語は claims.yaml の NC1 に従う（逆設計・制御の語を使わない）。'
+  source: user_confirmed
+  evidence: '設計図118 r1 §9-0〜§9-3（${PROJECT_ROOT}/fcc-surface/docs/design/118_k5_roughness_front_efficiency.md）。C29 審査（GO-with-fixes、BLOCKER B1・B2 と MAJOR M1〜M4 を r1 で反映）。推測の理由: 閾値・合成規則は設計図の事前登録で、ユーザーが数値まで明示していない ユーザー承認の逐語（2026-11-04、fcc-surface/recovery-ideas セッション local_d42ab3a5、render 版 docs/model-specs/bulkfix-v3-pt110.md:19-20 を提示後）: 「2 項目を承認」'
+- id: comparison.gs3_all_levels
+  category: comparison
+  question: 全 4 水準でガイダンス強度 3.0 の腕を作り、本番の 2.0 と比べる実験で、どの腕をどう作るか（記述のみ）
+  value: '新しく作る腕は L1〜L4 × ガイダンス強度 3.0 の 4 腕。各 128 件、生成 seed 42、ckpt は epoch 664、バッチ 64。原子数の並びは評価 run の n_seq.csv と一致させる（seed 42 で同じ抽選）。 対照: 評価 run の L1〜L4（2.0）と U（0）の緩和前 CIF（576 件）を、新しい腕と同じ設定で再緩和したもの。評価 run の元の緩和後 γ との差は記述にだけ使う。 記述する量（水準ごと）: 緩和前と緩和後の γ の平均・中央値（腕内ブートストラップ 10000 回、seed 1 の 95%）、hit 率（|γ−目標|≤0.10、分母は 128 で崩れは miss、Wilson 95%）、2.0 との差（Newcombe 95%）、崩れ率（Wilson 95%）、L4−L1 の中央値差と目標差の比。 二値のゲートは置かない。本番の条件付き腕のガイダンス強度（conditioning.cfg の 2.0）は変えない。'
+  source: user_confirmed
+  evidence: '設計図135（${PROJECT_ROOT}/fcc-surface/docs/design/135_bulkfix_v3_gs3_l1l4.md）。ユーザー承認の逐語（2026-11-17、fcc-surface/cfg-w3 セッション local_bd86615d-3b7f-42e6-989a-52c49a63ae67、設計図135 の本文とカード追記案 §2-1 を提示した後の返答）: 「承認して実行」'
+approval:
+  approved_at: '2026-11-17T11:51:20+09:00'
+  user_quote: 承認して実行
+  where: fcc-surface/cfg-w3 セッション local_bd86615d 2026-11-17
+  content_sha256: 2e47219642a1dfe039005c4dea9185d906df78162d7c450a7e50227bd3f9a672

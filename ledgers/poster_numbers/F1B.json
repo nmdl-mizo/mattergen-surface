@@ -1,0 +1,132 @@
+{
+ "F1B": {
+  "denominator": 128,
+  "uncond_requested_rows": 1024,
+  "counts_by_target": {
+   "-5.7": {
+    "requested": 128,
+    "n_post": 127,
+    "111": 127,
+    "100": 0,
+    "110": 0,
+    "excluded": 1
+   },
+   "-5.6": {
+    "requested": 128,
+    "n_post": 128,
+    "111": 128,
+    "100": 0,
+    "110": 0,
+    "excluded": 0
+   },
+   "-5.5": {
+    "requested": 128,
+    "n_post": 127,
+    "111": 127,
+    "100": 0,
+    "110": 0,
+    "excluded": 1
+   },
+   "-5.4": {
+    "requested": 128,
+    "n_post": 128,
+    "111": 128,
+    "100": 0,
+    "110": 0,
+    "excluded": 0
+   },
+   "-5.3": {
+    "requested": 128,
+    "n_post": 128,
+    "111": 128,
+    "100": 0,
+    "110": 0,
+    "excluded": 0
+   },
+   "-5.2": {
+    "requested": 128,
+    "n_post": 128,
+    "111": 111,
+    "100": 17,
+    "110": 0,
+    "excluded": 0
+   },
+   "-5.1": {
+    "requested": 128,
+    "n_post": 128,
+    "111": 0,
+    "100": 128,
+    "110": 0,
+    "excluded": 0
+   },
+   "-5.0": {
+    "requested": 128,
+    "n_post": 127,
+    "111": 0,
+    "100": 121,
+    "110": 6,
+    "excluded": 1
+   },
+   "-4.9": {
+    "requested": 128,
+    "n_post": 126,
+    "111": 0,
+    "100": 14,
+    "110": 112,
+    "excluded": 2
+   },
+   "-4.8": {
+    "requested": 128,
+    "n_post": 128,
+    "111": 0,
+    "100": 0,
+    "110": 128,
+    "excluded": 0
+   },
+   "-4.7": {
+    "requested": 128,
+    "n_post": 126,
+    "111": 0,
+    "100": 0,
+    "110": 126,
+    "excluded": 2
+   },
+   "-4.6": {
+    "requested": 128,
+    "n_post": 123,
+    "111": 0,
+    "100": 0,
+    "110": 123,
+    "excluded": 5
+   },
+   "-4.5": {
+    "requested": 128,
+    "n_post": 126,
+    "111": 0,
+    "100": 0,
+    "110": 126,
+    "excluded": 2
+   },
+   "-4.4": {
+    "requested": 128,
+    "n_post": 128,
+    "111": 0,
+    "100": 0,
+    "110": 128,
+    "excluded": 0
+   },
+   "-4.3": {
+    "requested": 128,
+    "n_post": 125,
+    "111": 0,
+    "100": 0,
+    "110": 125,
+    "excluded": 3
+   }
+  }
+ },
+ "inputs": [
+  "${PROJECT_ROOT}/pt-surface-model-for-paper/09_reconstruct/output/gen-epasurf-s42-20260808/recon_summary.csv",
+  "${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/output/gen-epasurf-s42-20260808/post_relax_epa.csv"
+ ]
+}

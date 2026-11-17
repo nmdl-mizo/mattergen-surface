@@ -1,0 +1,96 @@
+level,arm,split,metric,value,num,den,ci_lo,ci_hi,note
+sample,L1,,n_arm,128.0,,,,,
+sample,L1,,n_broken_post,0.0,,,,,
+sample,L1,,n_unassignable,2.0,,,,,
+sample,L1,,n_resolved(denominator),126.0,,,,,
+sample,L1,train,count_share,0.8650793650793651,109.0,126.0,,,
+sample,L1,val,count_share,0.007936507936507936,1.0,126.0,,,
+sample,L1,test,count_share,0.09523809523809523,12.0,126.0,,,
+sample,L1,multi_split,count_share,0.0,0.0,126.0,,,
+sample,L1,enum_other,count_share,0.0,0.0,126.0,,,
+sample,L1,novel,count_share,0.031746031746031744,4.0,126.0,,,
+sample,L2,,n_arm,128.0,,,,,
+sample,L2,,n_broken_post,0.0,,,,,
+sample,L2,,n_unassignable,16.0,,,,,
+sample,L2,,n_resolved(denominator),112.0,,,,,
+sample,L2,train,count_share,0.7053571428571429,79.0,112.0,,,
+sample,L2,val,count_share,0.09821428571428571,11.0,112.0,,,
+sample,L2,test,count_share,0.07142857142857142,8.0,112.0,,,
+sample,L2,multi_split,count_share,0.0,0.0,112.0,,,
+sample,L2,enum_other,count_share,0.0,0.0,112.0,,,
+sample,L2,novel,count_share,0.125,14.0,112.0,,,
+sample,L3,,n_arm,128.0,,,,,
+sample,L3,,n_broken_post,0.0,,,,,
+sample,L3,,n_unassignable,11.0,,,,,
+sample,L3,,n_resolved(denominator),117.0,,,,,
+sample,L3,train,count_share,0.7264957264957265,85.0,117.0,,,
+sample,L3,val,count_share,0.06837606837606838,8.0,117.0,,,
+sample,L3,test,count_share,0.08547008547008547,10.0,117.0,,,
+sample,L3,multi_split,count_share,0.008547008547008548,1.0,117.0,,,
+sample,L3,enum_other,count_share,0.0,0.0,117.0,,,
+sample,L3,novel,count_share,0.1111111111111111,13.0,117.0,,,
+sample,L4,,n_arm,128.0,,,,,
+sample,L4,,n_broken_post,0.0,,,,,
+sample,L4,,n_unassignable,5.0,,,,,
+sample,L4,,n_resolved(denominator),123.0,,,,,
+sample,L4,train,count_share,0.7154471544715447,88.0,123.0,,,
+sample,L4,val,count_share,0.13008130081300814,16.0,123.0,,,
+sample,L4,test,count_share,0.056910569105691054,7.0,123.0,,,
+sample,L4,multi_split,count_share,0.0,0.0,123.0,,,
+sample,L4,enum_other,count_share,0.008130081300813009,1.0,123.0,,,
+sample,L4,novel,count_share,0.08943089430894309,11.0,123.0,,,
+sample,U,,n_arm,64.0,,,,,
+sample,U,,n_broken_post,0.0,,,,,
+sample,U,,n_unassignable,6.0,,,,,
+sample,U,,n_resolved(denominator),58.0,,,,,
+sample,U,train,count_share,0.7241379310344828,42.0,58.0,,,
+sample,U,val,count_share,0.06896551724137931,4.0,58.0,,,
+sample,U,test,count_share,0.1206896551724138,7.0,58.0,,,
+sample,U,multi_split,count_share,0.0,0.0,58.0,,,
+sample,U,enum_other,count_share,0.0,0.0,58.0,,,
+sample,U,novel,count_share,0.08620689655172414,5.0,58.0,,,
+sample,all,,n_arm,576.0,,,,,
+sample,all,,n_broken_post,0.0,,,,,
+sample,all,,n_unassignable,40.0,,,,,
+sample,all,,n_resolved(denominator),536.0,,,,,
+sample,all,train,count_share,0.7518656716417911,403.0,536.0,,,
+sample,all,val,count_share,0.07462686567164178,40.0,536.0,,,
+sample,all,test,count_share,0.08208955223880597,44.0,536.0,,,
+sample,all,multi_split,count_share,0.0018656716417910447,1.0,536.0,,,
+sample,all,enum_other,count_share,0.0018656716417910447,1.0,536.0,,,
+sample,all,novel,count_share,0.08768656716417911,47.0,536.0,,,
+config,L1,train,c_split,0.08610271903323263,57.0,662.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L1,val,c_split,0.011764705882352941,1.0,85.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L1,test,c_split,0.07954545454545454,7.0,88.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L1,test/train,R,0.9238437001594896,,,0.5373376623376623,1.3167538435828836,R = c_test / c_train。標本の復元抽出ブートストラップ 95% CI
+config,L2,train,c_split,0.09063444108761329,60.0,662.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L2,val,c_split,0.07058823529411765,6.0,85.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L2,test,c_split,0.06818181818181818,6.0,88.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L2,test/train,R,0.7522727272727273,,,0.3498942917547569,1.1573426573426573,R = c_test / c_train。標本の復元抽出ブートストラップ 95% CI
+config,L3,train,c_split,0.1042296072507553,69.0,662.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L3,val,c_split,0.08235294117647059,7.0,85.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L3,test,c_split,0.11363636363636363,10.0,88.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L3,test/train,R,1.0902503293807642,,,0.590017825311943,1.5672348484848482,R = c_test / c_train。標本の復元抽出ブートストラップ 95% CI
+config,L4,train,c_split,0.09516616314199396,63.0,662.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L4,val,c_split,0.12941176470588237,11.0,85.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L4,test,c_split,0.056818181818181816,5.0,88.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,L4,test/train,R,0.597041847041847,,,0.3070500927643785,0.9403409090909091,R = c_test / c_train。標本の復元抽出ブートストラップ 95% CI
+config,U,train,c_split,0.055891238670694864,37.0,662.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,U,val,c_split,0.03529411764705882,3.0,85.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,U,test,c_split,0.07954545454545454,7.0,88.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,all,train,c_split,0.297583081570997,197.0,662.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,all,val,c_split,0.25882352941176473,22.0,85.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,all,test,c_split,0.2727272727272727,24.0,88.0,,,distinct key_post（再発見）÷ split の key 解決可能な distinct key_post
+config,all,test/train,R,0.9164743885556067,,,0.7213574097135741,1.1365271419228253,R = c_test / c_train。標本の復元抽出ブートストラップ 95% CI
+chance,all,train,sample_share_in_split,0.7518656716417911,403.0,536.0,,,
+chance,all,train,key_count_share,0.792814371257485,662.0,835.0,,,
+chance,all,val,sample_share_in_split,0.07462686567164178,40.0,536.0,,,
+chance,all,val,key_count_share,0.10179640718562874,85.0,835.0,,,
+chance,all,test,sample_share_in_split,0.08208955223880597,44.0,536.0,,,
+chance,all,test,key_count_share,0.10538922155688622,88.0,835.0,,,
+pre_unseen,L1,test,n(key_pre∉train かつ key_post∈test),12.0,12.0,126.0,,,
+pre_unseen,L2,test,n(key_pre∉train かつ key_post∈test),8.0,8.0,108.0,,,
+pre_unseen,L3,test,n(key_pre∉train かつ key_post∈test),9.0,9.0,105.0,,,
+pre_unseen,L4,test,n(key_pre∉train かつ key_post∈test),7.0,7.0,123.0,,,
+pre_unseen,U,test,n(key_pre∉train かつ key_post∈test),6.0,6.0,56.0,,,
+pre_unseen,all,test,n(key_pre∉train かつ key_post∈test),42.0,42.0,518.0,,,

@@ -1,0 +1,377 @@
+original_path	repo_path_or_manifest_id	note
+${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/dataset.csv	data/model1/training/dataset.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/postrelax_groups.csv	data/model1/training/postrelax_groups.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/cut/Pt_111_3x3x1_v0-01_a0-01_Pt_cut.cif	data/model1/training/cut/Pt_111_3x3x1_v0-01_a0-01_Pt_cut.cif	
+${PROJECT_ROOT}/pt-surface-model-for-paper/03_relax/output/converged/Pt_111_3x3x1_v0-01_a0-01_Pt_relaxed.cif	data/model1/training/relaxed_examples/Pt_111_3x3x1_v0-01_a0-01_Pt_relaxed.cif	
+${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/cut/Pt_100_3x3x1_v0-01_a1-01_Pt_cut.cif	data/model1/training/cut/Pt_100_3x3x1_v0-01_a1-01_Pt_cut.cif	
+${PROJECT_ROOT}/pt-surface-model-for-paper/03_relax/output/converged/Pt_100_3x3x1_v0-01_a1-01_Pt_relaxed.cif	data/model1/training/relaxed_examples/Pt_100_3x3x1_v0-01_a1-01_Pt_relaxed.cif	
+${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/cut/Pt_110_3x3x1_v0-01_a0-01_Pt_cut.cif	data/model1/training/cut/Pt_110_3x3x1_v0-01_a0-01_Pt_cut.cif	
+${PROJECT_ROOT}/pt-surface-model-for-paper/03_relax/output/converged/Pt_110_3x3x1_v0-01_a0-01_Pt_relaxed.cif	data/model1/training/relaxed_examples/Pt_110_3x3x1_v0-01_a0-01_Pt_relaxed.cif	
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/config.yaml	data/model1/finetune/config.yaml	
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/finetune_params.json	data/model1/finetune/finetune_params.json	
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/metrics.csv	data/model1/finetune/metrics.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/model_state.json	data/model1/finetune/model_state.json	
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/mattergen_state.json	data/model1/finetune/mattergen_state.json	
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/mattergen_state.patch	data/model1/finetune/mattergen_state.patch	
+${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/output/gen-epasurf-s42-20260808/generated_index.csv	data/model1/generation/generated_index.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/output/gen-epasurf-s42-20260808/generation_params.json	data/model1/generation/generation_params.json	
+${PROJECT_ROOT}/pt-surface-model-for-paper/09_reconstruct/output/gen-epasurf-s42-20260808/recon_summary.csv	data/model1/reconstruction/recon_summary.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/output/gen-epasurf-s42-20260808/post_relax_epa.csv	data/model1/evaluation/post_relax_epa.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/output/gen-epasurf-s42-20260808/relax_generated_summary.csv	data/model1/evaluation/relax_generated_summary.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/stats/novelty_unique_postrelax_gen-epasurf-s42-20260808.csv	data/model1/evaluation/novelty_unique_postrelax_gen-epasurf-s42-20260808.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_mace_gen-epasurf-s42-20260808.json	data/model1/summary/delta_gamma_mace_gen-epasurf-s42-20260808.json	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_dft_gen-epasurf-s42-20260808.json	data/model1/summary/delta_gamma_dft_gen-epasurf-s42-20260808.json	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/manuscript_metrics_gen-epasurf-s42-20260808.json	data/model1/summary/manuscript_metrics_gen-epasurf-s42-20260808.json	
+${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/clean_110/CONTCAR	data/model1/dft/relax_trackg/clean_110/CONTCAR	
+${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/cand_epa_-4.8_gen_23/CONTCAR	data/model1/dft/relax_trackg/cand_epa_-4.8_gen_23/CONTCAR	
+${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/results/dgamma_1x3.json	data/model1/dft/dgamma_1x3.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/results/dgamma_dipole.json	data/model1/dft/dgamma_dipole.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1001-20261111_r1.json	data/model1/seed_replicates/gate127_gen-epasurf-ts1001-20261111_r1.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/results/gate127_gen-epasurf-ts1002-20261111_r1.json	data/model1/seed_replicates/gate127_gen-epasurf-ts1002-20261111_r1.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/dft/summary_seedrep_dft.md	data/model1/seed_replicates/summary_seedrep_dft.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/data/csv/train.csv	data/model2/training/train.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/data/csv/val.csv	data/model2/training/val.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/data/csv/test.csv	data/model2/training/test.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/constants.json	data/model2/training/constants.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/split_summary_top.csv	data/model2/training/split_summary_top.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/s0/sym_relaxed.cif	data/model2/training/sym_relaxed.cif	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/s0/sym_unrelaxed.cif	data/model2/training/sym_unrelaxed.cif	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/enum_keys_post.csv	data/model2/training/enum_keys_post.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/split_keys.csv	data/model2/training/split_keys.csv	
+${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml	data/model2/finetune/config.yaml	
+${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/config.yaml	data/model2/finetune/.hydra/config.yaml	
+${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/hydra.yaml	data/model2/finetune/.hydra/hydra.yaml	
+${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/overrides.yaml	data/model2/finetune/.hydra/overrides.yaml	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/attractors_v3.csv	data/model2/eval_seed42/results/attractors_v3.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/calibration.json	data/model2/eval_seed42/results/calibration.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/ckpt_meta.json	data/model2/eval_seed42/results/ckpt_meta.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/e4_witness.json	data/model2/eval_seed42/results/e4_witness.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/e4_witness_r3.json	data/model2/eval_seed42/results/e4_witness_r3.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/e749_samples.csv	data/model2/eval_seed42/results/e749_samples.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/enum_keys_post.csv	data/model2/eval_seed42/results/enum_keys_post.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/estimates.json	data/model2/eval_seed42/results/estimates.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/eval_extra.csv	data/model2/eval_seed42/results/eval_extra.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/eval_samples.csv	data/model2/eval_seed42/results/eval_samples.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/judge.json	data/model2/eval_seed42/results/judge.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/n_seq.csv	data/model2/eval_seed42/results/n_seq.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/pairing.json	data/model2/eval_seed42/results/pairing.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/rediscovery.csv	data/model2/eval_seed42/results/rediscovery.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/split_keys.csv	data/model2/eval_seed42/results/split_keys.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/split_loss.csv	data/model2/eval_seed42/results/split_loss.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/targets.json	data/model2/eval_seed42/results/targets.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/val_curve.csv	data/model2/eval_seed42/results/val_curve.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/novel_only/group_labels.csv	data/model2/eval_seed42/results/novel_only/group_labels.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/novel_only/summary.json	data/model2/eval_seed42/results/novel_only/summary.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/relax/L1/shard_2/L1__gen_10_relaxed.cif	data/model2/eval_seed42/relax/L1/shard_2/L1__gen_10_relaxed.cif	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/relax/L2/shard_3/L2__gen_43_relaxed.cif	data/model2/eval_seed42/relax/L2/shard_3/L2__gen_43_relaxed.cif	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/relax/L3/shard_0/L3__gen_4_relaxed.cif	data/model2/eval_seed42/relax/L3/shard_0/L3__gen_4_relaxed.cif	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/relax/L4/shard_0/L4__gen_4_relaxed.cif	data/model2/eval_seed42/relax/L4/shard_0/L4__gen_4_relaxed.cif	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/eval_samples.csv	data/model2/confirmation/eval_samples.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.json	data/model2/confirmation/v105_gate.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md	data/model2/confirmation/v105_gate.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.json	data/model2/robustness/g99_gate.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.md	data/model2/robustness/g99_gate.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/results/dft_table.csv	data/model2/dft/robustness50/dft_table.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/results/selection_list.json	data/model2/dft/robustness50/selection_list.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/dft/results/dft_table.csv	data/model2/dft/confirm15/dft_table.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/dft/results/dft_summary.md	data/model2/dft/confirm15/dft_summary.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/dft/results/selection.json	data/model2/dft/confirm15/selection.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261102_outlier-mlip-rerelax/results/outlier_rerelax.json	data/model2/dft/outlier_rerelax.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261006_pt110-n52-mr-dft/results/dft_summary.md	data/model2/dft/n52_missing_row/dft_summary.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.csv	data/model2/dft/per_structure_table/r4_dft50_si_table.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r4_dft50_si_table.md	data/model2/dft/per_structure_table/r4_dft50_si_table.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_seed_paired.csv	data/model2/reanalysis/r1_seed_paired.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.json	data/model2/reanalysis/r1_summary.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.md	data/model2/reanalysis/r1_summary.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r2_window_sensitivity.csv	data/model2/reanalysis/r2_window_sensitivity.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r2_window_sensitivity.md	data/model2/reanalysis/r2_window_sensitivity.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r3_epa_vs_dgamma.csv	data/model2/reanalysis/r3_epa_vs_dgamma.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r3_epa_vs_dgamma.md	data/model2/reanalysis/r3_epa_vs_dgamma.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r5_facet_failure_sensitivity.csv	data/model2/reanalysis/r5_facet_failure_sensitivity.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r5_facet_failure_sensitivity.md	data/model2/reanalysis/r5_facet_failure_sensitivity.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r6_checks.md	data/model2/reanalysis/r6_checks.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r6_novelty_tiers.csv	data/model2/reanalysis/r6_novelty_tiers.csv	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/witness_A.txt	data/model2/reanalysis/witness_A.txt	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/README.md	data/model2/reanalysis/README_audit_reanalysis.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/scripts/common.py	scripts/reanalysis/audit/common.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/scripts/r1_seed_paired.py	scripts/reanalysis/audit/r1_seed_paired.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/scripts/r2_window_sensitivity.py	scripts/reanalysis/audit/r2_window_sensitivity.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/scripts/r3_epa_vs_dgamma.py	scripts/reanalysis/audit/r3_epa_vs_dgamma.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/scripts/r4_dft50_si_table.py	scripts/reanalysis/audit/r4_dft50_si_table.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/scripts/r5_facet_failure_sensitivity.py	scripts/reanalysis/audit/r5_facet_failure_sensitivity.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/scripts/r6_novelty_tiers.py	scripts/reanalysis/audit/r6_novelty_tiers.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/scripts/r7_witness.py	scripts/reanalysis/audit/r7_witness.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n01_n04_facet.py	scripts/reanalysis/numbers/n01_n04_facet.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n09_fisher_recompute.py	scripts/reanalysis/numbers/n09_fisher_recompute.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n10_n11_calib.py	scripts/reanalysis/numbers/n10_n11_calib.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n12_n13_train.py	scripts/reanalysis/numbers/n12_n13_train.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n14_n21_hit_recompute.py	scripts/reanalysis/numbers/n14_n21_hit_recompute.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n22_n27_v105_recompute.py	scripts/reanalysis/numbers/n22_n27_v105_recompute.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n28_n29_dft_rank.py	scripts/reanalysis/numbers/n28_n29_dft_rank.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n31_n33_fisher.py	scripts/reanalysis/numbers/n31_n33_fisher.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n35_n36_checks.py	scripts/reanalysis/numbers/n35_n36_checks.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n35_n39_dilution.py	scripts/reanalysis/numbers/n35_n39_dilution.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n37_umedian.py	scripts/reanalysis/numbers/n37_umedian.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n38_match_split.py	scripts/reanalysis/numbers/n38_match_split.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n53_dft_window_retention.py	scripts/reanalysis/numbers/n53_dft_window_retention.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n54_facet_15targets.py	scripts/reanalysis/numbers/n54_facet_15targets.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n57_lowgamma_by_target.py	scripts/reanalysis/numbers/n57_lowgamma_by_target.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n72_dft15_window.py	scripts/reanalysis/numbers/n72_dft15_window.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n77_audit_numbers.py	scripts/reanalysis/numbers/n77_audit_numbers.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.py	scripts/reanalysis/numbers/n179_pre_post_stats.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n53_dft_window_retention.json	scripts/reanalysis/numbers/n53_dft_window_retention.json	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n54_facet_15targets.json	scripts/reanalysis/numbers/n54_facet_15targets.json	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n57_lowgamma_by_target.json	scripts/reanalysis/numbers/n57_lowgamma_by_target.json	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n72_dft15_window.json	scripts/reanalysis/numbers/n72_dft15_window.json	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n179_pre_post_stats.json	scripts/reanalysis/numbers/n179_pre_post_stats.json	
+${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml	scripts/pipeline_model1/config/pipeline.yaml	
+${PROJECT_ROOT}/pt-surface-model-for-paper/runner.py	scripts/pipeline_model1/runner.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/gates.py	scripts/pipeline_model1/gates.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/00_raw/scripts/run.py	scripts/pipeline_model1/00_raw/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/01_enumerate/scripts/enumerate_defects.py	scripts/pipeline_model1/01_enumerate/scripts/enumerate_defects.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/01_enumerate/scripts/run.py	scripts/pipeline_model1/01_enumerate/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/02_dedup/scripts/bench_sm_peratom.py	scripts/pipeline_model1/02_dedup/scripts/bench_sm_peratom.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/02_dedup/scripts/dedup.py	scripts/pipeline_model1/02_dedup/scripts/dedup.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/02_dedup/scripts/probe_peratom_fingerprint.py	scripts/pipeline_model1/02_dedup/scripts/probe_peratom_fingerprint.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/02_dedup/scripts/run.py	scripts/pipeline_model1/02_dedup/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/02_dedup/scripts/site_type_recovery.py	scripts/pipeline_model1/02_dedup/scripts/site_type_recovery.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/03_relax/scripts/relax_slabs.py	scripts/pipeline_model1/03_relax/scripts/relax_slabs.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/03_relax/scripts/run.py	scripts/pipeline_model1/03_relax/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/scripts/bench_step1_sm.py	scripts/pipeline_model1/04_dataset/scripts/bench_step1_sm.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/scripts/build_dataset.py	scripts/pipeline_model1/04_dataset/scripts/build_dataset.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/scripts/run.py	scripts/pipeline_model1/04_dataset/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/scripts/verify_surface_label.py	scripts/pipeline_model1/04_dataset/scripts/verify_surface_label.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/05_cache/scripts/run.py	scripts/pipeline_model1/05_cache/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/scripts/register_model.py	scripts/pipeline_model1/06_finetune/scripts/register_model.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/scripts/run.py	scripts/pipeline_model1/06_finetune/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/scripts/collect.py	scripts/pipeline_model1/07_generate/scripts/collect.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/scripts/run.py	scripts/pipeline_model1/07_generate/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/08_epa_raw/scripts/run.py	scripts/pipeline_model1/08_epa_raw/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/09_reconstruct/scripts/run.py	scripts/pipeline_model1/09_reconstruct/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/condfollow.py	scripts/pipeline_model1/10_evaluate/scripts/condfollow.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/cut_topn.py	scripts/pipeline_model1/10_evaluate/scripts/cut_topn.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/delta_gamma_mace.py	scripts/pipeline_model1/10_evaluate/scripts/delta_gamma_mace.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/novelty_unique.py	scripts/pipeline_model1/10_evaluate/scripts/novelty_unique.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/relax_generated.py	scripts/pipeline_model1/10_evaluate/scripts/relax_generated.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/relax_reference.py	scripts/pipeline_model1/10_evaluate/scripts/relax_reference.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/run.py	scripts/pipeline_model1/10_evaluate/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/runner_guards_local.py	scripts/pipeline_model1/10_evaluate/scripts/runner_guards_local.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/sp_epa.py	scripts/pipeline_model1/10_evaluate/scripts/sp_epa.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/stats_rmsd.py	scripts/pipeline_model1/10_evaluate/scripts/stats_rmsd.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/struct_utils.py	scripts/pipeline_model1/10_evaluate/scripts/struct_utils.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/scripts/sweep_select.py	scripts/pipeline_model1/10_evaluate/scripts/sweep_select.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/scripts/collect.py	scripts/pipeline_model1/11_dft/scripts/collect.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/scripts/dft_utils.py	scripts/pipeline_model1/11_dft/scripts/dft_utils.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/scripts/make_inputs.py	scripts/pipeline_model1/11_dft/scripts/make_inputs.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/scripts/post_dft_novelty.py	scripts/pipeline_model1/11_dft/scripts/post_dft_novelty.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/scripts/run.py	scripts/pipeline_model1/11_dft/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/run.py	scripts/pipeline_model1/12_paper/scripts/run.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/s1_manuscript_metrics.py	scripts/pipeline_model1/12_paper/scripts/s1_manuscript_metrics.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/s2_guidance_ablation.py	scripts/pipeline_model1/12_paper/scripts/s2_guidance_ablation.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/s3_manuscript_metrics_batch2.py	scripts/pipeline_model1/12_paper/scripts/s3_manuscript_metrics_batch2.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/s4_dft_validation_stats.py	scripts/pipeline_model1/12_paper/scripts/s4_dft_validation_stats.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/s5_figures.py	scripts/pipeline_model1/12_paper/scripts/s5_figures.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/s6_fig4b_and_breakdowns.py	scripts/pipeline_model1/12_paper/scripts/s6_fig4b_and_breakdowns.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/s7_delta_gamma.py	scripts/pipeline_model1/12_paper/scripts/s7_delta_gamma.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/figs/common.py	scripts/pipeline_model1/12_paper/scripts/figs/common.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/figs/fig_dft_novel_validation.py	scripts/pipeline_model1/12_paper/scripts/figs/fig_dft_novel_validation.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/figs/fig_dft_parity.py	scripts/pipeline_model1/12_paper/scripts/figs/fig_dft_parity.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/figs/fig_epa_dist_train_vs_uncond.py	scripts/pipeline_model1/12_paper/scripts/figs/fig_epa_dist_train_vs_uncond.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/figs/fig_facet_composition_by_target.py	scripts/pipeline_model1/12_paper/scripts/figs/fig_facet_composition_by_target.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/figs/fig_novelty_rates.py	scripts/pipeline_model1/12_paper/scripts/figs/fig_novelty_rates.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/figs/fig_ridgeline_alltgt.py	scripts/pipeline_model1/12_paper/scripts/figs/fig_ridgeline_alltgt.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/figs/fig_ridgeline_transition.py	scripts/pipeline_model1/12_paper/scripts/figs/fig_ridgeline_transition.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/figs/fig_rmsd_dist.py	scripts/pipeline_model1/12_paper/scripts/figs/fig_rmsd_dist.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/scripts/figs/paperfig.py	scripts/pipeline_model1/12_paper/scripts/figs/paperfig.py	
+${PROJECT_ROOT}/pt-surface-model-for-paper/docs/model-specs/pt3facet-epasurf.yaml	scripts/pipeline_model1/docs/model-specs/pt3facet-epasurf.yaml	
+${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md	scripts/pipeline_model1/docs/model-specs/pt3facet-epasurf-trainseed.md	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/a6_csv2ds.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/a6_csv2ds.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/a6_csv2ds_top.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/a6_csv2ds_top.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/b_ft_v3.sh	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/b_ft_v3.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/dryrun_gpu.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/dryrun_gpu.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/dryrun_gpu_r3.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/dryrun_gpu_r3.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/gen_v3.py	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/gen_v3.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/gen_v3_run.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/gen_v3_run.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/run_mace_cpu.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/run_mace_cpu.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s0_sym.py	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s0_sym.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s0_sym.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s0_sym.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s1_build.py	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s1_build.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s1_build.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s1_build.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s1_build_top.py	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s1_build_top.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s1_build_top.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s1_build_top.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s2_tests.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s2_tests.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s5_summary.py	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s5_summary.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s6_aggregate.py	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s6_aggregate.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s6_relax_launch.sh	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s6_relax_launch.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s6_relax_run.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s6_relax_run.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/s6_rowvac_control.py	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s6_rowvac_control.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/scripts/wiring_test_gen.sbatch	scripts/pipeline_model2/20261001_bulkfix-v3-reflect/wiring_test_gen.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/ckpt_probe.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/ckpt_probe.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/cmp_wiring.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/cmp_wiring.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e1_gen_5arms.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e1_gen_5arms.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e1_priorsha_wiring.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e1_priorsha_wiring.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e1b_collect.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e1b_collect.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e1b_sp.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e1b_sp.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e2_relax_launch.sh	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e2_relax_launch.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e2_relax_run.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e2_relax_run.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e2_sp.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e2_sp.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e3_aggregate.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e3_aggregate.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e3_refs.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e3_refs.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e4_calib.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e4_calib.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e4_judge.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e4_judge.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e4_lib.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e4_lib.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e5_e1_wiring.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e5_e1_wiring.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e5_split_loss.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e5_split_loss.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e5_split_loss.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e5_split_loss.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e5_val_curve.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e5_val_curve.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e6_rediscovery.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e6_rediscovery.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e7_figures.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e7_figures.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/e_common.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/e_common.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/novel_only_tracking.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/novel_only_tracking.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/paperfig.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/paperfig.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/run_cpu.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/run_cpu.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/run_wtpy.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/run_wtpy.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/sbc.sh	scripts/pipeline_model2/20261002_bulkfix-v3-eval/sbc.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/sp_check.sh	scripts/pipeline_model2/20261002_bulkfix-v3-eval/sp_check.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/sp_count.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/sp_count.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/sp_formula_check.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/sp_formula_check.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/specgate_cause.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/specgate_cause.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/specgate_witness.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/specgate_witness.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/synth_e5_files.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/synth_e5_files.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/synth_e749.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/synth_e749.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/synth_inputs.py	scripts/pipeline_model2/20261002_bulkfix-v3-eval/synth_inputs.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/witness_errcheck.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/witness_errcheck.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/scripts/witness_errcheck_cause.sbatch	scripts/pipeline_model2/20261002_bulkfix-v3-eval/witness_errcheck_cause.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/a_judge.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/a_judge.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/a_nseq.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/a_nseq.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/ac3_witness.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/ac3_witness.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/ac5_witness.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/ac5_witness.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/b_ft_v3.sh	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/b_ft_v3.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/b_ft_v3_gpuix.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/b_ft_v3_gpuix.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/b_sel.sh	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/b_sel.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/b_sel_ckpt.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/b_sel_ckpt.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/ckpt_probe.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/ckpt_probe.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/cmp_wiring.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/cmp_wiring.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/d101_vram_witness.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/d101_vram_witness.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/d101_witness_ii.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/d101_witness_ii.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e1_gen_5arms.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e1_gen_5arms.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e1_priorsha_wiring.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e1_priorsha_wiring.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e1b_collect.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e1b_collect.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e1b_sp.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e1b_sp.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e2_relax_launch.sh	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e2_relax_launch.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e2_relax_run.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e2_relax_run.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e2_sp.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e2_sp.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e3_aggregate.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e3_aggregate.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e3_refs.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e3_refs.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e4_calib.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e4_calib.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e4_judge.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e4_judge.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e4_lib.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e4_lib.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e5_e1_wiring.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e5_e1_wiring.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e5_split_loss.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e5_split_loss.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e5_split_loss.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e5_split_loss.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e5_val_curve.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e5_val_curve.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e6_rediscovery.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e6_rediscovery.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e7_figures.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e7_figures.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/e_common.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e_common.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/g99_gate.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/g99_gate.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/g_gen.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/g_gen.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/g_sp.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/g_sp.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/novel_only_tracking.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/novel_only_tracking.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/paperfig.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/paperfig.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/presel_e3.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/presel_e3.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/r_relax_run.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/r_relax_run.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/run_cpu.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/run_cpu.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/run_wtpy.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/run_wtpy.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/sbc.sh	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/sbc.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/sp_check.sh	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/sp_check.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/sp_count.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/sp_count.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/sp_formula_check.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/sp_formula_check.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/spec_seed_match.sh	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/spec_seed_match.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/specgate_cause.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/specgate_cause.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/specgate_witness.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/specgate_witness.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/submit_chain.sh	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/submit_chain.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/synth_e5_files.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/synth_e5_files.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/synth_e749.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/synth_e749.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/synth_inputs.py	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/synth_inputs.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/w_wait_gen.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/w_wait_gen.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/witness_errcheck.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/witness_errcheck.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/scripts/witness_errcheck_cause.sbatch	scripts/pipeline_model2/20261026_bulkfix-v3-robustness/witness_errcheck_cause.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/a_nseq.sbatch	scripts/pipeline_model2/20261031_v3-nontrain-confirm/a_nseq.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_accept.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_accept.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_aggregate.sbatch	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_aggregate.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_gate.sbatch	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_gate.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_merge.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_merge.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_nseq.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_nseq.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_nseq.sbatch	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_nseq.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_power.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_power.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_seed_check.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_seed_check.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_smoke.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_smoke.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_smoke.sbatch	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_smoke.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/d105_witness.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_witness.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/e3_aggregate.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/e3_aggregate.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/e4_lib.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/e4_lib.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/e_common.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/e_common.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/g_gen.sbatch	scripts/pipeline_model2/20261031_v3-nontrain-confirm/g_gen.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/g_sp.sbatch	scripts/pipeline_model2/20261031_v3-nontrain-confirm/g_sp.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/r_relax_run.sbatch	scripts/pipeline_model2/20261031_v3-nontrain-confirm/r_relax_run.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/sp_check.sh	scripts/pipeline_model2/20261031_v3-nontrain-confirm/sp_check.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/sp_count.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/sp_count.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/spec_seed_match.sh	scripts/pipeline_model2/20261031_v3-nontrain-confirm/spec_seed_match.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/submit_d105.sh	scripts/pipeline_model2/20261031_v3-nontrain-confirm/submit_d105.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/v105_gate.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/v105_gate.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/w_wait_gen.sbatch	scripts/pipeline_model2/20261031_v3-nontrain-confirm/w_wait_gen.sbatch	
+${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md	scripts/pipeline_model2/model-spec/bulkfix-v3-pt110.md	
+${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.yaml	scripts/pipeline_model2/model-spec/bulkfix-v3-pt110.yaml	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F0_model_overview.py	scripts/figures/fig_F0_model_overview.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F0_structs.py	scripts/figures/fig_F0_structs.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F1_facet_selection.py	scripts/figures/fig_F1_facet_selection.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F2_pt110_stable_candidates.py	scripts/figures/fig_F2_pt110_stable_candidates.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F3_gamma_pre_post.py	scripts/figures/fig_F3_gamma_pre_post.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F4_nontrain_extraction.py	scripts/figures/fig_F4_nontrain_extraction.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F5_mlip_vs_dft.py	scripts/figures/fig_F5_mlip_vs_dft.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/paperfig.py	scripts/figures/paperfig.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/numbers.yaml	ledgers/numbers.yaml	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/claims.yaml	ledgers/claims.yaml	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures.yaml	ledgers/figures.yaml	
+${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F1AB_r2.json	ledgers/poster_numbers/F1AB_r2.json	
+${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json	ledgers/poster_numbers/F2B_r4.json	
+${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/figs_v3/numbers/F1B.json	ledgers/poster_numbers/F1B.json	
+${PROJECT_ROOT}/MatterGen_Pt_v3/08_dft_validation/stats/dft_validation.csv	ledgers/dft_validation.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/04_dataset/output/cut	MANIFEST:M1-2	directory/file not in this repository
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/mattergen-surface/4zvw5bl6/checkpoints/epoch=699-loss_val=0.25.ckpt	MANIFEST:M1-5	directory/file not in this repository
+${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/output/gen-epasurf-s42-20260808	MANIFEST:M1-8	directory/file not in this repository
+${PROJECT_ROOT}/pt-surface-model-for-paper/09_reconstruct/output/gen-epasurf-s42-20260808	MANIFEST:M1-9	directory/file not in this repository
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/output/gen-epasurf-s42-20260808	MANIFEST:M1-10	directory/file not in this repository
+${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg	MANIFEST:M1-13	directory/file not in this repository
+${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax/epa_-4.9/gen_115	MANIFEST:M1-14	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/inputs	MANIFEST:M1-15	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/inputs	MANIFEST:M1-16	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/dft	MANIFEST:M1-17	directory/file not in this repository
+${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/mattergen-surface/ergfngvn/checkpoints/epoch=664-loss_val=1.92.ckpt	MANIFEST:M2-5	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/gen	MANIFEST:M2-8	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/relax	MANIFEST:M2-8	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/sp	MANIFEST:M2-8	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s45	MANIFEST:M2-10	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s46	MANIFEST:M2-10	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s47	MANIFEST:M2-10	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s48	MANIFEST:M2-10	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s49	MANIFEST:M2-10	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s50	MANIFEST:M2-10	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s51	MANIFEST:M2-10	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s52	MANIFEST:M2-10	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s53	MANIFEST:M2-10	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s54	MANIFEST:M2-10	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_s43	MANIFEST:M2-12	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_s44	MANIFEST:M2-12	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_m43	MANIFEST:M2-12	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_m44	MANIFEST:M2-12	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_gs	MANIFEST:M2-12	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/calc	MANIFEST:M2-13	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/dft/calc	MANIFEST:M2-15	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261006_pt110-n52-mr-dft/calc	MANIFEST:M2-16	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261102_outlier-mlip-rerelax/inputs	MANIFEST:M2-17	directory/file not in this repository
+${PROJECT_ROOT}/fcc-surface/runs/20261102_outlier-mlip-rerelax/relax	MANIFEST:M2-17	directory/file not in this repository
+${PROJECT_ROOT}/MatterGen_Pt_v2/02_relax/models/mace-mh-1.model	MANIFEST:TP-1	directory/file not in this repository
+${PROJECT_ROOT}/mattergen/outputs/mattergen_base/checkpoints/last.ckpt	MANIFEST:MG-3	directory/file not in this repository
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/mattergen-surface/4zvw5bl6/checkpoints/last.ckpt	(not published)	last.ckpt and periodic checkpoints are not published
+${PROJECT_ROOT}/fcc-surface/runs/20260929_bulkfix-p2-cell24	(not published)	enumeration keys are in data/model2/training/enum_keys_post.csv

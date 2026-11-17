@@ -1,0 +1,521 @@
+{
+  "meta": {
+    "gen_id": "gen-epasurf-s42-20260808",
+    "design_ref": "docs/design/38_delta_gamma_and_110_dft_check.md"
+  },
+  "checks": {
+    "I3": {
+      "ok": true,
+      "n_candidates": 5,
+      "missing_E0": []
+    },
+    "I4": {
+      "ok": true,
+      "a0_DFT_A": 3.967806141204048,
+      "range_A": [
+        3.95,
+        4.0
+      ]
+    },
+    "I5": {
+      "ok": true,
+      "dgamma_clean_110": 0.0
+    },
+    "I6": {
+      "ok": true,
+      "eps_DFT_Jm2": 0.002391166025210332,
+      "b_DFT_Jm2": 0.01
+    }
+  },
+  "mu_DFT": {
+    "E_min_cell_eV": -24.388043481269968,
+    "n_atoms_cell": 4,
+    "mu_eV": -6.097010870317492,
+    "a0_DFT_A": 3.967806141204048,
+    "V0_A3": 62.467098745175086,
+    "mu_strained_eV": -6.096394845,
+    "strained_a_A": 3.9774,
+    "fit_points": [
+      {
+        "a": 3.93,
+        "E0_cell_eV": -24.34739879
+      },
+      {
+        "a": 3.95,
+        "E0_cell_eV": -24.37903094
+      },
+      {
+        "a": 3.97,
+        "E0_cell_eV": -24.38777447
+      },
+      {
+        "a": 3.99,
+        "E0_cell_eV": -24.37522384
+      },
+      {
+        "a": 4.01,
+        "E0_cell_eV": -24.3411849
+      },
+      {
+        "a": 4.03,
+        "E0_cell_eV": -24.2880716
+      },
+      {
+        "a": 4.05,
+        "E0_cell_eV": -24.21738373
+      }
+    ]
+  },
+  "eps_DFT": {
+    "eps_Jm2": 0.002391166025210332,
+    "band_Jm2": 0.01,
+    "E0_clean_k57_eV": -359.64368494,
+    "E0_clean_k79_eV": -359.62884703,
+    "mu_16_eV": -6.0969436175,
+    "mu_20_eV": -6.0970373625,
+    "area_A2": 100.67617448039752,
+    "sig_cap": 2,
+    "term1_Jm2": 0.002361328568765535,
+    "term2_Jm2": 2.9837456444797427e-05
+  },
+  "G38-4": {
+    "band_Jm2": 0.01,
+    "candidates": [
+      {
+        "rank": 1,
+        "id": "gen_23",
+        "cond": "epa_-4.8",
+        "topo_label": "L7-row-vacant",
+        "novel": "True",
+        "dgamma_mace_Jm2": -0.1168505233363308,
+        "dgamma_dft_Jm2": -0.059249562434418125,
+        "dgamma_dft_strained_Jm2": -0.059249562434418125,
+        "verdict_G38_4": "STABLE",
+        "verdict_G38_4_strained": "STABLE",
+        "dft_source": "G_cand"
+      },
+      {
+        "rank": 2,
+        "id": "gen_106",
+        "cond": "epa_-4.3",
+        "topo_label": "other",
+        "novel": "True",
+        "dgamma_mace_Jm2": -0.0717285892369562,
+        "dgamma_dft_Jm2": -0.03648961617414454,
+        "dgamma_dft_strained_Jm2": -0.036587651421782046,
+        "verdict_G38_4": "STABLE",
+        "verdict_G38_4_strained": "STABLE",
+        "dft_source": "G_cand"
+      },
+      {
+        "rank": 3,
+        "id": "gen_115",
+        "cond": "epa_-4.9",
+        "topo_label": "other",
+        "novel": "True",
+        "dgamma_mace_Jm2": -0.0692883790806533,
+        "dgamma_dft_Jm2": -0.0354194000802603,
+        "dgamma_dft_strained_Jm2": -0.0356154705755353,
+        "verdict_G38_4": "STABLE",
+        "verdict_G38_4_strained": "STABLE",
+        "dft_source": "existing_D"
+      },
+      {
+        "rank": 4,
+        "id": "gen_126",
+        "cond": "uncond",
+        "topo_label": "other",
+        "novel": "False",
+        "dgamma_mace_Jm2": -0.0177852902498473,
+        "dgamma_dft_Jm2": -0.012918829399362258,
+        "dgamma_dft_strained_Jm2": -0.012722758904087257,
+        "verdict_G38_4": "STABLE",
+        "verdict_G38_4_strained": "STABLE",
+        "dft_source": "G_cand"
+      },
+      {
+        "rank": 5,
+        "id": "gen_42",
+        "cond": "epa_-4.6",
+        "topo_label": "L7-row-vacant",
+        "novel": "True",
+        "dgamma_mace_Jm2": -0.0164423966688841,
+        "dgamma_dft_Jm2": 0.047133666056656726,
+        "dgamma_dft_strained_Jm2": 0.04723170130429423,
+        "verdict_G38_4": "UNSTABLE",
+        "verdict_G38_4_strained": "UNSTABLE",
+        "dft_source": "G_cand"
+      }
+    ]
+  },
+  "G38-5": "CLAIM_OK",
+  "calibration": {
+    "n": 24,
+    "b_sys_Jm2": 0.029097753540748575,
+    "mad_Jm2": 0.008292312786520142,
+    "note": "既存 (110) DFT は Δγ と無関係な基準で選ばれている。ゲートには使わない"
+  },
+  "dgamma_dft_table": [
+    {
+      "name": "clean_110",
+      "kind": "clean_110",
+      "id": "",
+      "cond": "",
+      "n_atoms": 63,
+      "E0_eV": -359.64368494,
+      "dgamma_dft_Jm2": 0.0,
+      "dgamma_dft_strained_Jm2": 0.0,
+      "dgamma_mace_Jm2": null
+    },
+    {
+      "name": "cand_epa_-4.8_gen_23",
+      "kind": "G_cand",
+      "id": "gen_23",
+      "cond": "epa_-4.8",
+      "n_atoms": 63,
+      "E0_eV": -360.01599216,
+      "dgamma_dft_Jm2": -0.059249562434418125,
+      "dgamma_dft_strained_Jm2": -0.059249562434418125,
+      "dgamma_mace_Jm2": -0.1168505233363308
+    },
+    {
+      "name": "cand_epa_-4.3_gen_106",
+      "kind": "G_cand",
+      "id": "gen_106",
+      "cond": "epa_-4.3",
+      "n_atoms": 64,
+      "E0_eV": -365.96998607,
+      "dgamma_dft_Jm2": -0.03648961617414454,
+      "dgamma_dft_strained_Jm2": -0.036587651421782046,
+      "dgamma_mace_Jm2": -0.0717285892369562
+    },
+    {
+      "name": "cand_uncond_gen_126",
+      "kind": "G_cand",
+      "id": "gen_126",
+      "cond": "uncond",
+      "n_atoms": 61,
+      "E0_eV": -347.53084141,
+      "dgamma_dft_Jm2": -0.012918829399362258,
+      "dgamma_dft_strained_Jm2": -0.012722758904087257,
+      "dgamma_mace_Jm2": -0.0177852902498473
+    },
+    {
+      "name": "cand_epa_-4.6_gen_42",
+      "kind": "G_cand",
+      "id": "gen_42",
+      "cond": "epa_-4.6",
+      "n_atoms": 62,
+      "E0_eV": -353.25049966,
+      "dgamma_dft_Jm2": 0.047133666056656726,
+      "dgamma_dft_strained_Jm2": 0.04723170130429423,
+      "dgamma_mace_Jm2": -0.0164423966688841
+    },
+    {
+      "name": "existing_epa_-4.5_gen_65",
+      "kind": "existing_D",
+      "id": "gen_65",
+      "cond": "epa_-4.5",
+      "n_atoms": 62,
+      "E0_eV": -351.89935844,
+      "dgamma_dft_Jm2": 0.262156426217228,
+      "dgamma_dft_strained_Jm2": 0.2622544614648655,
+      "dgamma_mace_Jm2": 0.2412655194782217
+    },
+    {
+      "name": "existing_epa_-4.6_gen_25",
+      "kind": "existing_D",
+      "id": "gen_25",
+      "cond": "epa_-4.6",
+      "n_atoms": 62,
+      "E0_eV": -351.34230262,
+      "dgamma_dft_Jm2": 0.3508071743454769,
+      "dgamma_dft_strained_Jm2": 0.35090520959311444,
+      "dgamma_mace_Jm2": 0.3063219989417129
+    },
+    {
+      "name": "existing_epa_-4.6_gen_28",
+      "kind": "existing_D",
+      "id": "gen_28",
+      "cond": "epa_-4.6",
+      "n_atoms": 62,
+      "E0_eV": -351.56312404,
+      "dgamma_dft_Jm2": 0.31566530277192245,
+      "dgamma_dft_strained_Jm2": 0.31576333801955997,
+      "dgamma_mace_Jm2": 0.2328531188029567
+    },
+    {
+      "name": "existing_epa_-4.6_gen_30",
+      "kind": "existing_D",
+      "id": "gen_30",
+      "cond": "epa_-4.6",
+      "n_atoms": 64,
+      "E0_eV": -363.22002673,
+      "dgamma_dft_Jm2": 0.4011432817520656,
+      "dgamma_dft_strained_Jm2": 0.4010452465044281,
+      "dgamma_mace_Jm2": 0.3656657237518108
+    },
+    {
+      "name": "existing_epa_-4.6_gen_41",
+      "kind": "existing_D",
+      "id": "gen_41",
+      "cond": "epa_-4.6",
+      "n_atoms": 62,
+      "E0_eV": -352.07159717,
+      "dgamma_dft_Jm2": 0.23474608110825967,
+      "dgamma_dft_strained_Jm2": 0.2348441163558972,
+      "dgamma_mace_Jm2": 0.197185727398351
+    },
+    {
+      "name": "existing_epa_-4.6_gen_50",
+      "kind": "existing_D",
+      "id": "gen_50",
+      "cond": "epa_-4.6",
+      "n_atoms": 61,
+      "E0_eV": -346.37426743,
+      "dgamma_dft_Jm2": 0.1711401910999928,
+      "dgamma_dft_strained_Jm2": 0.1713362615952678,
+      "dgamma_mace_Jm2": 0.1464254407458621
+    },
+    {
+      "name": "existing_epa_-4.7_gen_100",
+      "kind": "existing_D",
+      "id": "gen_100",
+      "cond": "epa_-4.7",
+      "n_atoms": 63,
+      "E0_eV": -360.01598923,
+      "dgamma_dft_Jm2": -0.05924909614956455,
+      "dgamma_dft_strained_Jm2": -0.05924909614956455,
+      "dgamma_mace_Jm2": -0.1168502835352803
+    },
+    {
+      "name": "existing_epa_-4.7_gen_116",
+      "kind": "existing_healed",
+      "id": "gen_116",
+      "cond": "epa_-4.7",
+      "n_atoms": 62,
+      "E0_eV": -352.66471571,
+      "dgamma_dft_Jm2": 0.14035625443033142,
+      "dgamma_dft_strained_Jm2": 0.14045428967796894,
+      "dgamma_mace_Jm2": 0.122338140685154
+    },
+    {
+      "name": "existing_epa_-4.7_gen_126",
+      "kind": "existing_healed",
+      "id": "gen_126",
+      "cond": "epa_-4.7",
+      "n_atoms": 64,
+      "E0_eV": -365.03370978,
+      "dgamma_dft_Jm2": 0.11251087997584805,
+      "dgamma_dft_strained_Jm2": 0.11241284472821055,
+      "dgamma_mace_Jm2": 0.0785769078767791
+    },
+    {
+      "name": "existing_epa_-4.7_gen_19",
+      "kind": "existing_healed",
+      "id": "gen_19",
+      "cond": "epa_-4.7",
+      "n_atoms": 63,
+      "E0_eV": -359.22840683,
+      "dgamma_dft_Jm2": 0.06608801813216297,
+      "dgamma_dft_strained_Jm2": 0.06608801813216297,
+      "dgamma_mace_Jm2": 0.0278844643863612
+    },
+    {
+      "name": "existing_epa_-4.7_gen_38",
+      "kind": "existing_D",
+      "id": "gen_38",
+      "cond": "epa_-4.7",
+      "n_atoms": 63,
+      "E0_eV": -358.23119496,
+      "dgamma_dft_Jm2": 0.2247858992850205,
+      "dgamma_dft_strained_Jm2": 0.2247858992850205,
+      "dgamma_mace_Jm2": 0.2024395359145176
+    },
+    {
+      "name": "existing_epa_-4.7_gen_82",
+      "kind": "existing_D",
+      "id": "gen_82",
+      "cond": "epa_-4.7",
+      "n_atoms": 64,
+      "E0_eV": -364.78623509,
+      "dgamma_dft_Jm2": 0.15189439527832696,
+      "dgamma_dft_strained_Jm2": 0.1517963600306895,
+      "dgamma_mace_Jm2": 0.116309169795886
+    },
+    {
+      "name": "existing_epa_-4.7_gen_84",
+      "kind": "existing_healed",
+      "id": "gen_84",
+      "cond": "epa_-4.7",
+      "n_atoms": 63,
+      "E0_eV": -358.10163031,
+      "dgamma_dft_Jm2": 0.24540502351115484,
+      "dgamma_dft_strained_Jm2": 0.24540502351115484,
+      "dgamma_mace_Jm2": 0.222089223958616
+    },
+    {
+      "name": "existing_epa_-4.7_gen_90",
+      "kind": "existing_D",
+      "id": "gen_90",
+      "cond": "epa_-4.7",
+      "n_atoms": 63,
+      "E0_eV": -357.35855589,
+      "dgamma_dft_Jm2": 0.3636590671507405,
+      "dgamma_dft_strained_Jm2": 0.3636590671507405,
+      "dgamma_mace_Jm2": 0.3320680172523334
+    },
+    {
+      "name": "existing_epa_-4.7_gen_98",
+      "kind": "existing_healed",
+      "id": "gen_98",
+      "cond": "epa_-4.7",
+      "n_atoms": 63,
+      "E0_eV": -358.47715875,
+      "dgamma_dft_Jm2": 0.18564283100873796,
+      "dgamma_dft_strained_Jm2": 0.18564283100873796,
+      "dgamma_mace_Jm2": 0.1706243740573826
+    },
+    {
+      "name": "existing_epa_-4.8_gen_11",
+      "kind": "existing_D",
+      "id": "gen_11",
+      "cond": "epa_-4.8",
+      "n_atoms": 64,
+      "E0_eV": -364.1548547,
+      "dgamma_dft_Jm2": 0.25237327354766137,
+      "dgamma_dft_strained_Jm2": 0.2522752383000239,
+      "dgamma_mace_Jm2": 0.2397519131352191
+    },
+    {
+      "name": "existing_epa_-4.8_gen_125",
+      "kind": "existing_healed",
+      "id": "gen_125",
+      "cond": "epa_-4.8",
+      "n_atoms": 63,
+      "E0_eV": -359.3515185,
+      "dgamma_dft_Jm2": 0.04649583139436165,
+      "dgamma_dft_strained_Jm2": 0.04649583139436165,
+      "dgamma_mace_Jm2": 0.0257758566249111
+    },
+    {
+      "name": "existing_epa_-4.8_gen_37",
+      "kind": "existing_healed",
+      "id": "gen_37",
+      "cond": "epa_-4.8",
+      "n_atoms": 63,
+      "E0_eV": -359.22992146,
+      "dgamma_dft_Jm2": 0.0658469775078316,
+      "dgamma_dft_strained_Jm2": 0.0658469775078316,
+      "dgamma_mace_Jm2": 0.0485611998630914
+    },
+    {
+      "name": "existing_epa_-4.8_gen_4",
+      "kind": "existing_D",
+      "id": "gen_4",
+      "cond": "epa_-4.8",
+      "n_atoms": 65,
+      "E0_eV": -369.73598681,
+      "dgamma_dft_Jm2": 0.33447103898455793,
+      "dgamma_dft_strained_Jm2": 0.3342749684892829,
+      "dgamma_mace_Jm2": 0.3192475767720502
+    },
+    {
+      "name": "existing_epa_-4.8_gen_57",
+      "kind": "existing_healed",
+      "id": "gen_57",
+      "cond": "epa_-4.8",
+      "n_atoms": 65,
+      "E0_eV": -371.31727553,
+      "dgamma_dft_Jm2": 0.08282224006390428,
+      "dgamma_dft_strained_Jm2": 0.08262616956862928,
+      "dgamma_mace_Jm2": 0.0577602646742017
+    },
+    {
+      "name": "existing_epa_-4.8_gen_79",
+      "kind": "existing_healed",
+      "id": "gen_79",
+      "cond": "epa_-4.8",
+      "n_atoms": 63,
+      "E0_eV": -358.67082503,
+      "dgamma_dft_Jm2": 0.1548224715531728,
+      "dgamma_dft_strained_Jm2": 0.1548224715531728,
+      "dgamma_mace_Jm2": 0.1223794101055193
+    },
+    {
+      "name": "existing_epa_-4.8_gen_82",
+      "kind": "existing_healed",
+      "id": "gen_82",
+      "cond": "epa_-4.8",
+      "n_atoms": 63,
+      "E0_eV": -358.59648752,
+      "dgamma_dft_Jm2": 0.16665266098641995,
+      "dgamma_dft_strained_Jm2": 0.16665266098641995,
+      "dgamma_mace_Jm2": 0.1239342544373502
+    },
+    {
+      "name": "existing_epa_-4.9_gen_115",
+      "kind": "existing_D",
+      "id": "gen_115",
+      "cond": "epa_-4.9",
+      "n_atoms": 65,
+      "E0_eV": -372.06027201,
+      "dgamma_dft_Jm2": -0.0354194000802603,
+      "dgamma_dft_strained_Jm2": -0.0356154705755353,
+      "dgamma_mace_Jm2": -0.0692883790806533
+    },
+    {
+      "name": "existing_epa_-4.9_gen_3",
+      "kind": "existing_D",
+      "id": "gen_3",
+      "cond": "epa_-4.9",
+      "n_atoms": 65,
+      "E0_eV": -370.54128712,
+      "dgamma_dft_Jm2": 0.20631426835893318,
+      "dgamma_dft_strained_Jm2": 0.2061181978636582,
+      "dgamma_mace_Jm2": 0.1797098111758431
+    }
+  ],
+  "g38_3_from_s7a": {
+    "arms": {
+      "cond": {
+        "k": 26,
+        "n_requested": 1920,
+        "rate_per_request": 0.013541666666666667,
+        "wilson95": [
+          0.00925783402778335,
+          0.019768185015867305
+        ],
+        "n_generated_in_facet": 874,
+        "n_excluded": 4,
+        "aux_rate_per_generated": 0.029748283752860413,
+        "aux_wilson95": [
+          0.020380647097230822,
+          0.04323158978175232
+        ],
+        "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+      },
+      "uncond": {
+        "k": 26,
+        "n_requested": 1024,
+        "rate_per_request": 0.025390625,
+        "wilson95": [
+          0.017385271922686633,
+          0.0369435920684239
+        ],
+        "n_generated_in_facet": 585,
+        "n_excluded": 2,
+        "aux_rate_per_generated": 0.044444444444444446,
+        "aux_wilson95": [
+          0.030508074788561847,
+          0.06432468194791346
+        ],
+        "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+      }
+    },
+    "fisher_one_sided_p": 0.9922581348234951,
+    "verdict": "NO_DIFF_DETECTED",
+    "alpha": 0.05,
+    "primary": true
+  }
+}

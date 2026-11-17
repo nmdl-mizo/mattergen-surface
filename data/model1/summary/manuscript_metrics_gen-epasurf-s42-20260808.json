@@ -1,0 +1,688 @@
+{
+  "meta": {
+    "gen_id": "gen-epasurf-s42-20260808",
+    "registry_gen_id_at_run_time": "gen-epasurf-s42-g40-20260810",
+    "dataset_id": "ds-20260808-N349",
+    "design_ref": "docs/design/15_stage12_paper_metrics.md, docs/design/17_stage12_paper_metrics_batch2.md §10/§11"
+  },
+  "acceptance_checks": {
+    "A1_input_realized": {
+      "post_relax_epa_csv": {
+        "path": "10_evaluate/output/gen-epasurf-s42-20260808/post_relax_epa.csv",
+        "n_rows": 2916,
+        "columns": [
+          "id",
+          "cond",
+          "facet",
+          "N_top",
+          "E_SP",
+          "EPA_post"
+        ]
+      },
+      "recon_summary_csv": {
+        "path": "09_reconstruct/output/gen-epasurf-s42-20260808/recon_summary.csv",
+        "n_rows": 2944,
+        "columns": [
+          "id",
+          "cond",
+          "facet",
+          "status",
+          "skip_reason",
+          "oversized_layer",
+          "need_flip_geom",
+          "need_flip_used",
+          "flip_rule"
+        ]
+      },
+      "dataset_csv": {
+        "path": "04_dataset/output/dataset.csv",
+        "n_rows": 349,
+        "columns": [
+          "material_id",
+          "facet",
+          "source",
+          "n_vac",
+          "n_ad",
+          "n_atoms",
+          "epa_eV",
+          "surface",
+          "split",
+          "cut_cif"
+        ]
+      },
+      "epa_raw_csv": {
+        "path": "08_epa_raw/output/gen-epasurf-s42-20260808/epa_raw.csv",
+        "n_rows": 2944,
+        "columns": [
+          "id",
+          "cond",
+          "N_gen",
+          "E_SP",
+          "EPA",
+          "n_nonPt"
+        ]
+      },
+      "novelty_unique_prerelax_csv": {
+        "path": "10_evaluate/stats/novelty_unique_prerelax_gen-epasurf-s42-20260808.csv",
+        "n_rows": 2944,
+        "columns": [
+          "id",
+          "cond",
+          "facet",
+          "n_atoms",
+          "n_nonPt",
+          "novel",
+          "unique",
+          "matched_ref_material_id",
+          "matched_dup_id"
+        ]
+      },
+      "novelty_unique_postrelax_csv": {
+        "path": "10_evaluate/stats/novelty_unique_postrelax_gen-epasurf-s42-20260808.csv",
+        "n_rows": 2916,
+        "columns": [
+          "id",
+          "cond",
+          "facet",
+          "n_atoms",
+          "n_nonPt",
+          "novel",
+          "unique",
+          "matched_ref_material_id",
+          "matched_dup_id"
+        ]
+      },
+      "gate_json": {
+        "path": "gates/10_evaluate/gate_20260809-171305.json"
+      }
+    },
+    "A2_m1_confusion_class_nonzero": "PASS (see m1.class_n)",
+    "A3_m4_total_match_gate": "PASS (see m4.*.a3_check)",
+    "A4_n_consistency": {
+      "status": "PASS",
+      "checks": {
+        "m3a_primary_le_secondary": true,
+        "m3b_primary_le_1013": true,
+        "m3b_secondary_eq_m3a_primary": true
+      },
+      "values": {
+        "m3a_primary_n": 77,
+        "m3a_secondary_n": 1013,
+        "m3b_primary_n": 1013,
+        "m3b_secondary_n": 77
+      }
+    },
+    "A5_population_definitions": "各指標配下の definition/population_definition フィールドに埋め込み済み"
+  },
+  "m1_facet_balanced_accuracy": {
+    "population_definition": "条件付き生成(cond!='uncond') かつ 緩和後(post_relax_epa.csv) かつ 純Pt(n_nonPt==0, novelty_unique_postrelax.csv由来) かつ facetラベル付与済み",
+    "population_n": 1883,
+    "facet_band_medians_eV": {
+      "100": -5.138961919222303,
+      "110": -4.867124008355362,
+      "111": -5.398078375369546
+    },
+    "thresholds_eV": {
+      "th1_111_100": -5.268520147295924,
+      "th2_100_110": -5.0030429637888325
+    },
+    "balanced_accuracy": 0.9764236577418436,
+    "per_facet_recall": {
+      "111": 0.9386084583901774,
+      "100": 0.9963898916967509,
+      "110": 0.9942726231386025
+    },
+    "class_n": {
+      "111": 733,
+      "100": 277,
+      "110": 873
+    },
+    "confusion_matrix_true_rows_pred_cols": {
+      "111": {
+        "111": 688,
+        "100": 45,
+        "110": 0
+      },
+      "100": {
+        "111": 0,
+        "100": 276,
+        "110": 1
+      },
+      "110": {
+        "111": 0,
+        "100": 5,
+        "110": 868
+      }
+    },
+    "ci_95_bootstrap": {
+      "lo": 0.9696011125826898,
+      "hi": 0.9824261227389175,
+      "n_boot_requested": 1000,
+      "n_boot_used": 1000,
+      "n_boot_degenerate_skipped": 0,
+      "seed": 42
+    },
+    "threshold_sensitivity": {
+      "shift_range_eV": 0.03,
+      "step_eV": 0.005,
+      "shift_mode": "同一シフト量を両閾値へ同時適用(1次元格子)。実装者判断、最終報告参照",
+      "min": 0.9578196850225652,
+      "max": 0.987976862963211,
+      "n_shift_points_used": 13,
+      "n_shift_points_total": 13,
+      "detail": [
+        {
+          "shift_eV": -0.03,
+          "ba": 0.9578196850225652
+        },
+        {
+          "shift_eV": -0.025,
+          "ba": 0.9654946537891362
+        },
+        {
+          "shift_eV": -0.02,
+          "ba": 0.9683561448180417
+        },
+        {
+          "shift_eV": -0.015,
+          "ba": 0.96972040129826
+        },
+        {
+          "shift_eV": -0.01,
+          "ba": 0.9706299056184055
+        },
+        {
+          "shift_eV": -0.005,
+          "ba": 0.9744009009674565
+        },
+        {
+          "shift_eV": 0.0,
+          "ba": 0.9764236577418436
+        },
+        {
+          "shift_eV": 0.005,
+          "ba": 0.9764064677976484
+        },
+        {
+          "shift_eV": 0.01,
+          "ba": 0.9777707242778666
+        },
+        {
+          "shift_eV": 0.015,
+          "ba": 0.9868657674793219
+        },
+        {
+          "shift_eV": 0.02,
+          "ba": 0.987976862963211
+        },
+        {
+          "shift_eV": 0.025,
+          "ba": 0.9709794420058362
+        },
+        {
+          "shift_eV": 0.03,
+          "ba": 0.9695979955814228
+        }
+      ]
+    }
+  },
+  "m2_density_mae_spearman": {
+    "n_targets": 15,
+    "targets_eV": {
+      "epa_-4.3": -4.3,
+      "epa_-4.4": -4.4,
+      "epa_-4.5": -4.5,
+      "epa_-4.6": -4.6,
+      "epa_-4.7": -4.7,
+      "epa_-4.8": -4.8,
+      "epa_-4.9": -4.9,
+      "epa_-5.0": -5.0,
+      "epa_-5.1": -5.1,
+      "epa_-5.2": -5.2,
+      "epa_-5.3": -5.3,
+      "epa_-5.4": -5.4,
+      "epa_-5.5": -5.5,
+      "epa_-5.6": -5.6,
+      "epa_-5.7": -5.7
+    },
+    "mae_postrelax_pure_pt_eV": {
+      "epa_-4.3": 0.521370454333527,
+      "epa_-4.4": 0.4282308237903296,
+      "epa_-4.5": 0.33355443538568047,
+      "epa_-4.6": 0.2280086816185206,
+      "epa_-4.7": 0.145936570574848,
+      "epa_-4.8": 0.08656666402523933,
+      "epa_-4.9": 0.08473480890606026,
+      "epa_-5.0": 0.12844706001516137,
+      "epa_-5.1": 0.05449487769546727,
+      "epa_-5.2": 0.13803003575091377,
+      "epa_-5.3": 0.07860968306320634,
+      "epa_-5.4": 0.05349992524133737,
+      "epa_-5.5": 0.1200228406306704,
+      "epa_-5.6": 0.22720819701718048,
+      "epa_-5.7": 0.328043070766947
+    },
+    "mae_postrelax_pure_pt_n": {
+      "epa_-4.3": 125,
+      "epa_-4.4": 128,
+      "epa_-4.5": 126,
+      "epa_-4.6": 122,
+      "epa_-4.7": 126,
+      "epa_-4.8": 128,
+      "epa_-4.9": 126,
+      "epa_-5.0": 127,
+      "epa_-5.1": 125,
+      "epa_-5.2": 128,
+      "epa_-5.3": 126,
+      "epa_-5.4": 125,
+      "epa_-5.5": 121,
+      "epa_-5.6": 124,
+      "epa_-5.7": 126
+    },
+    "mae_prerelax_pure_pt_diagnostic_eV": {
+      "epa_-4.3": 0.4675120390625002,
+      "epa_-4.4": 0.37878944531249964,
+      "epa_-4.5": 0.2901514921875,
+      "epa_-4.6": 0.18930095275590583,
+      "epa_-4.7": 0.11876042968749985,
+      "epa_-4.8": 0.08177418750000004,
+      "epa_-4.9": 0.09073550000000016,
+      "epa_-5.0": 0.11245731249999996,
+      "epa_-5.1": 0.048964968000000185,
+      "epa_-5.2": 0.12786394531249984,
+      "epa_-5.3": 0.07309173809523824,
+      "epa_-5.4": 0.05181927200000009,
+      "epa_-5.5": 0.12276985123966942,
+      "epa_-5.6": 0.22654333870967702,
+      "epa_-5.7": 0.33223785039370096
+    },
+    "mae_prerelax_pure_pt_diagnostic_n": {
+      "epa_-4.3": 128,
+      "epa_-4.4": 128,
+      "epa_-4.5": 128,
+      "epa_-4.6": 127,
+      "epa_-4.7": 128,
+      "epa_-4.8": 128,
+      "epa_-4.9": 128,
+      "epa_-5.0": 128,
+      "epa_-5.1": 125,
+      "epa_-5.2": 128,
+      "epa_-5.3": 126,
+      "epa_-5.4": 125,
+      "epa_-5.5": 121,
+      "epa_-5.6": 124,
+      "epa_-5.7": 127
+    },
+    "density_window_results": {
+      "0.05": {
+        "window_halfwidth_eV": 0.05,
+        "density_per_target": {
+          "epa_-4.3": 0,
+          "epa_-4.4": 0,
+          "epa_-4.5": 0,
+          "epa_-4.6": 10,
+          "epa_-4.7": 55,
+          "epa_-4.8": 64,
+          "epa_-4.9": 49,
+          "epa_-5.0": 33,
+          "epa_-5.1": 46,
+          "epa_-5.2": 35,
+          "epa_-5.3": 46,
+          "epa_-5.4": 11,
+          "epa_-5.5": 0,
+          "epa_-5.6": 0,
+          "epa_-5.7": 0
+        },
+        "spearman_postrelax": {
+          "rho": -0.6516509735095156,
+          "p": 0.008486468926119626
+        },
+        "spearman_prerelax_diagnostic": {
+          "rho": -0.7587211051343087,
+          "p": 0.0010405644837134214
+        }
+      },
+      "0.1": {
+        "window_halfwidth_eV": 0.1,
+        "density_per_target": {
+          "epa_-4.3": 0,
+          "epa_-4.4": 0,
+          "epa_-4.5": 1,
+          "epa_-4.6": 26,
+          "epa_-4.7": 119,
+          "epa_-4.8": 132,
+          "epa_-4.9": 71,
+          "epa_-5.0": 78,
+          "epa_-5.1": 76,
+          "epa_-5.2": 79,
+          "epa_-5.3": 79,
+          "epa_-5.4": 34,
+          "epa_-5.5": 3,
+          "epa_-5.6": 0,
+          "epa_-5.7": 0
+        },
+        "spearman_postrelax": {
+          "rho": -0.6312303307184656,
+          "p": 0.011614041207288789
+        },
+        "spearman_prerelax_diagnostic": {
+          "rho": -0.7376377293252926,
+          "p": 0.0016964487160660042
+        }
+      },
+      "0.2": {
+        "window_halfwidth_eV": 0.2,
+        "density_per_target": {
+          "epa_-4.3": 0,
+          "epa_-4.4": 1,
+          "epa_-4.5": 26,
+          "epa_-4.6": 120,
+          "epa_-4.7": 158,
+          "epa_-4.8": 190,
+          "epa_-4.9": 210,
+          "epa_-5.0": 147,
+          "epa_-5.1": 157,
+          "epa_-5.2": 155,
+          "epa_-5.3": 113,
+          "epa_-5.4": 82,
+          "epa_-5.5": 34,
+          "epa_-5.6": 3,
+          "epa_-5.7": 0
+        },
+        "spearman_postrelax": {
+          "rho": -0.6344953382574064,
+          "p": 0.011061646723750766
+        },
+        "spearman_prerelax_diagnostic": {
+          "rho": -0.7256481896690339,
+          "p": 0.0021969318160720416
+        }
+      }
+    },
+    "density_definition_note_r1": "設計図17 §10（原稿表現是正）: 上記density_window_resultsは dataset.csv 349構造全件（train/val/test区別なし）の窓内カウント。原稿の「学習データ密度」という表現は厳密には不正確（正しくは「データセット全体のEPAラベル密度」）。ρの値自体は不変。train split限定版はdensity_window_results_train_split_n277を参照。",
+    "density_window_results_train_split_n277": {
+      "population_definition": "dataset.csv の split=='train' (277構造) 限定のepa_eVラベル密度",
+      "n_train": 277,
+      "windows": {
+        "0.05": {
+          "window_halfwidth_eV": 0.05,
+          "density_per_target": {
+            "epa_-4.3": 0,
+            "epa_-4.4": 0,
+            "epa_-4.5": 0,
+            "epa_-4.6": 8,
+            "epa_-4.7": 43,
+            "epa_-4.8": 49,
+            "epa_-4.9": 40,
+            "epa_-5.0": 28,
+            "epa_-5.1": 37,
+            "epa_-5.2": 27,
+            "epa_-5.3": 36,
+            "epa_-5.4": 9,
+            "epa_-5.5": 0,
+            "epa_-5.6": 0,
+            "epa_-5.7": 0
+          },
+          "spearman_postrelax": {
+            "rho": -0.6565628910713525,
+            "p": 0.007843563361703382
+          },
+          "spearman_prerelax_diagnostic": {
+            "rho": -0.772752391457575,
+            "p": 0.0007313613971874867
+          }
+        },
+        "0.1": {
+          "window_halfwidth_eV": 0.1,
+          "density_per_target": {
+            "epa_-4.3": 0,
+            "epa_-4.4": 0,
+            "epa_-4.5": 1,
+            "epa_-4.6": 23,
+            "epa_-4.7": 93,
+            "epa_-4.8": 100,
+            "epa_-4.9": 58,
+            "epa_-5.0": 65,
+            "epa_-5.1": 63,
+            "epa_-5.2": 62,
+            "epa_-5.3": 60,
+            "epa_-5.4": 27,
+            "epa_-5.5": 2,
+            "epa_-5.6": 0,
+            "epa_-5.7": 0
+          },
+          "spearman_postrelax": {
+            "rho": -0.6360618486630646,
+            "p": 0.01080398667545091
+          },
+          "spearman_prerelax_diagnostic": {
+            "rho": -0.7621930934404428,
+            "p": 0.0009556935437253667
+          }
+        },
+        "0.2": {
+          "window_halfwidth_eV": 0.2,
+          "density_per_target": {
+            "epa_-4.3": 0,
+            "epa_-4.4": 1,
+            "epa_-4.5": 23,
+            "epa_-4.6": 94,
+            "epa_-4.7": 123,
+            "epa_-4.8": 151,
+            "epa_-4.9": 165,
+            "epa_-5.0": 121,
+            "epa_-5.1": 127,
+            "epa_-5.2": 123,
+            "epa_-5.3": 89,
+            "epa_-5.4": 62,
+            "epa_-5.5": 27,
+            "epa_-5.6": 2,
+            "epa_-5.7": 0
+          },
+          "spearman_postrelax": {
+            "rho": -0.6618973023925165,
+            "p": 0.00718932344524505
+          },
+          "spearman_prerelax_diagnostic": {
+            "rho": -0.7441872372845592,
+            "p": 0.0014646057039323223
+          }
+        }
+      }
+    }
+  },
+  "m3a_facet_epa_mean": {
+    "primary_unique_uncond_postrelax": {
+      "definition": "無条件生成・緩和後・unique集合(Stage10b post-relax unique判定)。n_nonPtフィルタなし(設計図15§3 M3aに明記なし・原稿掲載値)",
+      "n": 77,
+      "by_facet": {
+        "111": {
+          "mean_eV": -5.265797449379869,
+          "sd_eV": 0.06915384007035666,
+          "n": 24
+        },
+        "100": {
+          "mean_eV": -5.071015764776638,
+          "sd_eV": 0.08751529268906083,
+          "n": 20
+        },
+        "110": {
+          "mean_eV": -4.824718427015355,
+          "sd_eV": 0.12675321813537482,
+          "n": 33
+        }
+      }
+    },
+    "secondary_all_relaxed_uncond": {
+      "definition": "無条件生成・緩和完了全集合(dedupなし)。n_nonPtフィルタなし(診断)",
+      "n": 1013,
+      "by_facet": {
+        "111": {
+          "mean_eV": -5.318035627072977,
+          "sd_eV": 0.058918355327831635,
+          "n": 188
+        },
+        "100": {
+          "mean_eV": -5.123323764089887,
+          "sd_eV": 0.05577839063713939,
+          "n": 240
+        },
+        "110": {
+          "mean_eV": -4.87671140724073,
+          "sd_eV": 0.0793005748544548,
+          "n": 585
+        }
+      }
+    }
+  },
+  "m3b_facet_composition": {
+    "train_dataset": {
+      "definition": "学習データセット(ds-20260808-N349)349構造のfacet構成比",
+      "n": 349,
+      "by_facet": {
+        "111": {
+          "n": 81,
+          "pct": 23.20916905444126
+        },
+        "100": {
+          "n": 90,
+          "pct": 25.787965616045845
+        },
+        "110": {
+          "n": 178,
+          "pct": 51.00286532951289
+        }
+      }
+    },
+    "primary_gen_uncond_recon_ok_prededup": {
+      "definition": "無条件生成のうちStage9 recon成功(status==ok)でfacet付与された全構造の構成比(dedup前、原稿掲載値)",
+      "n": 1013,
+      "by_facet": {
+        "111": {
+          "n": 188,
+          "pct": 18.558736426456072
+        },
+        "100": {
+          "n": 240,
+          "pct": 23.692003948667324
+        },
+        "110": {
+          "n": 585,
+          "pct": 57.74925962487661
+        }
+      }
+    },
+    "secondary_gen_uncond_unique_postrelax": {
+      "definition": "無条件生成・緩和後unique集合版の構成比(M3a主集計と同一母集団、診断)",
+      "n": 77,
+      "by_facet": {
+        "111": {
+          "n": 24,
+          "pct": 31.16883116883117
+        },
+        "100": {
+          "n": 20,
+          "pct": 25.974025974025974
+        },
+        "110": {
+          "n": 33,
+          "pct": 42.857142857142854
+        }
+      }
+    }
+  },
+  "m3c": {
+    "train_facet_epa_stats": {
+      "definition": "学習データセット(ds-20260808-N349)349構造のfacet別EPAラベル(epa_eV)統計",
+      "by_facet": {
+        "111": {
+          "mean_eV": -5.285489975308641,
+          "sd_eV": 0.05850800322134898,
+          "n": 81
+        },
+        "100": {
+          "mean_eV": -5.072852088888889,
+          "sd_eV": 0.07379152387648927,
+          "n": 90
+        },
+        "110": {
+          "mean_eV": -4.785513629213483,
+          "sd_eV": 0.08777478027777053,
+          "n": 178
+        }
+      }
+    },
+    "gen_facet_epa_stats_ref": {
+      "definition": "M3a主集計(無条件生成・緩和後・unique集合)のfacet別統計を参照(既存m3a値の流用、再計算なし)",
+      "by_facet": {
+        "111": {
+          "mean_eV": -5.265797449379869,
+          "sd_eV": 0.06915384007035666,
+          "n": 24
+        },
+        "100": {
+          "mean_eV": -5.071015764776638,
+          "sd_eV": 0.08751529268906083,
+          "n": 20
+        },
+        "110": {
+          "mean_eV": -4.824718427015355,
+          "sd_eV": 0.12675321813537482,
+          "n": 33
+        }
+      }
+    },
+    "derived_facet_diff_vs_train_sd": {
+      "definition": "facet別 |生成mean - 学習mean| と、その学習側SDに対する比(設計図15§3 M3c-3)",
+      "by_facet": {
+        "111": {
+          "gen_mean_eV": -5.265797449379869,
+          "train_mean_eV": -5.285489975308641,
+          "abs_diff_mean_eV": 0.019692525928771687,
+          "train_sd_eV": 0.05850800322134898,
+          "diff_over_train_sd_ratio": 0.33657832851123665
+        },
+        "100": {
+          "gen_mean_eV": -5.071015764776638,
+          "train_mean_eV": -5.072852088888889,
+          "abs_diff_mean_eV": 0.0018363241122516527,
+          "train_sd_eV": 0.07379152387648927,
+          "diff_over_train_sd_ratio": 0.024885298687221235
+        },
+        "110": {
+          "gen_mean_eV": -4.824718427015355,
+          "train_mean_eV": -4.785513629213483,
+          "abs_diff_mean_eV": 0.03920479780187236,
+          "train_sd_eV": 0.08777478027777053,
+          "diff_over_train_sd_ratio": 0.4466521895902849
+        }
+      },
+      "abs_diff_mean_eV_range": [
+        0.0018363241122516527,
+        0.03920479780187236
+      ],
+      "diff_over_train_sd_ratio_range": [
+        0.024885298687221235,
+        0.4466521895902849
+      ]
+    }
+  },
+  "m4_nonpt_breakdown": {
+    "prerelax": {
+      "definition": "08_epa_raw/epa_raw.csv の n_nonPt>0 構造(全2944構造中)",
+      "conditional": 21,
+      "unconditional": 2,
+      "total": 23,
+      "gate_expected_total": 23,
+      "a3_check": "PASS"
+    },
+    "postrelax": {
+      "definition": "10_evaluate/stats/novelty_unique_postrelax_<gen_id>.csv の n_nonPt>0 構造",
+      "conditional": 20,
+      "unconditional": 2,
+      "total": 22,
+      "gate_expected_total": 22,
+      "a3_check": "PASS"
+    }
+  }
+}

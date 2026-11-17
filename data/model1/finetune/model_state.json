@@ -1,0 +1,21 @@
+{
+  "model_id": "mdl-epasurf-s42-20260808",
+  "checkpoint_sha256": "36173db08d1246bf302548f7e575ddcd45f19a0e1ce8c82a52e09ff8f7572e05",
+  "checkpoint_path": "06_finetune/output/mdl-epasurf-s42-20260808/mattergen-surface/4zvw5bl6/checkpoints/epoch=699-loss_val=0.25.ckpt",
+  "last_ckpt_sha256": "0763032ab1b77cd18a7b0f5a0934691279d75cc23b25569b577f58c117fe2169",
+  "last_ckpt_path": "06_finetune/output/mdl-epasurf-s42-20260808/mattergen-surface/4zvw5bl6/checkpoints/last.ckpt",
+  "wandb": {
+    "entity": "",
+    "project": "mattergen-surface",
+    "run_id": "4zvw5bl6",
+    "run_url": ""
+  },
+  "metrics_csv": "metrics.csv",
+  "metrics_source": "wandb_cloud_api",
+  "epoch_column_source": "epoch",
+  "n_metrics_rows": 150,
+  "val_loss_min": 0.25480929017066956,
+  "val_loss_min_epoch": 699,
+  "val_loss_final": 0.3281620442867279,
+  "registered_at_utc": "2026-08-08T13:04:59.926292+00:00"
+}

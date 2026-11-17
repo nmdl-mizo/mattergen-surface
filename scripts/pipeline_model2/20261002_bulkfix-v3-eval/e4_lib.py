@@ -1,0 +1,263 @@
+"""e4_lib.py — 設計図72 §3-4・§9-1 の統計量と判定（単一の正本）。e4_calib.py（較正・witness）と e4_judge.py（本番）が import する（C22）。
+
+統計の考え方:
+  対 i（同じ seed・同じ N の L1〜L4 の 4 標本）の中で、γ の平均順位 ÷ 残存数 = u。T = Spearman(k, u)。残存 ＝ 非 broken かつ範囲内（in_range）の L 標本。
+  残存が 2 件未満の対は T に入れない（u が順序の情報を持たない）。tied（残存標本の構造が座標で互いに同一）の対も T から除く。
+  T_12・T_23・T_34・T_nonattr・T_worst・T_best は、それぞれの標本集合から u を取り直して計算する（P1G の _T_dir・T_nonattr・T_worst と同じ流儀）。
+  置換ヌル nq は、対ごとに残存標本の水準ラベルを並べ替えた T の q97.5（u は不変なので順位の内積で計算。a5_calib の perm_null_q975_fast と同じ考え方）。
+  N 層別解析（対が成立しない場合の事前登録の代替）は gid を N にするだけで同じ関数を使う（P1G.T_in・permutation_null_q975 と同じ量。tied は無い）。
+統計の正本 R1/scripts/p1_s0b_calib.compute_T/compute_u と一致することは e4_calib.py の自己検査で実測する。
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import numpy as np  # noqa: E402
+import pandas as pd  # noqa: E402
+from scipy.stats import rankdata  # noqa: E402
+
+BIG = 1.0e6
+LEVELS = (1, 2, 3, 4)
+HEALTH_ABS = 0.20   # G-72-0: 全 5 腕の broken 率の上限
+HEALTH_SPREAD = 0.10  # G-72-0: L1〜L4 の broken 率の max − min の上限
+TIED_RATE_MAX = 0.5   # G-72-1 (1): tied_rate > 0.5 → FAIL（条件無視）
+
+
+# ----------------------------------------------------------------------------------------------
+# 基本部品
+# ----------------------------------------------------------------------------------------------
+def _drop_small(gid, *arrs, min_size: int = 2):
+    gid = np.asarray(gid)
+    _, inv, cnt = np.unique(gid, return_inverse=True, return_counts=True)
+    m = cnt[inv] >= min_size
+    return (gid[m],) + tuple(np.asarray(a)[m] for a in arrs)
+
+
+def u_within(gid, g) -> np.ndarray:
+    """群（gid）の中での γ の平均順位 ÷ 群の標本数（p1_s0b_calib.compute_u の群を gid にしたもの。ベクトル化）。"""
+    s = pd.Series(np.asarray(g, dtype=float))
+    gid = np.asarray(gid)
+    r = s.groupby(gid).rank(method="average").to_numpy()
+    n = s.groupby(gid).transform("size").to_numpy()
+    return r / n
+
+
+def spearman_fast(x, y) -> float:
+    rx, ry = rankdata(x), rankdata(y)
+    rxc, ryc = rx - rx.mean(), ry - ry.mean()
+    den = float(np.sqrt((rxc ** 2).sum() * (ryc ** 2).sum()))
+    if den == 0.0:
+        return float("nan")
+    return float((rxc * ryc).sum() / den)
+
+
+def T_of(k, gid, g) -> float:
+    """T = Spearman(k, u)。残存 2 件未満の群は落とす。退化（定数）は NaN（0 に丸めない）。"""
+    gid2, k2, g2 = _drop_small(gid, k, g)
+    if len(k2) < 3:
+        return float("nan")
+    return spearman_fast(k2, u_within(gid2, g2))
+
+
+def perm_null(k, gid, g, rng, n_perm: int = 10000, q: float = 0.975, return_all: bool = False):
+    """群ごとに k ラベルを並べ替えた T の分位点（NaN は除く）。"""
+    gid2, k2, g2 = _drop_small(gid, k, g)
+    if len(k2) < 3:
+        return (float("nan"), None) if return_all else float("nan")
+    u = u_within(gid2, g2)
+    rk = rankdata(k2)
+    ru = rankdata(u)
+    ruc = ru - ru.mean()
+    nu = float(np.sqrt((ruc ** 2).sum()))
+    if nu == 0.0 or np.all(rk == rk[0]):
+        return (float("nan"), None) if return_all else float("nan")
+    order = np.argsort(gid2, kind="stable")
+    sg = gid2[order]
+    bounds = np.flatnonzero(np.r_[True, sg[1:] != sg[:-1], True])
+    sizes = np.diff(bounds)
+    M = np.empty((n_perm, len(k2)), dtype=float)
+    for s in np.unique(sizes):
+        starts = bounds[:-1][sizes == s]
+        idx = order[starts[:, None] + np.arange(s)[None, :]]
+        sub = np.broadcast_to(rk[idx], (n_perm,) + idx.shape).copy()
+        M[:, idx] = rng.permuted(sub, axis=2)
+    Mc = M - rk.mean()
+    nk = np.sqrt((Mc ** 2).sum(axis=1))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        Ts = (Mc @ ruc) / (nk * nu)
+    Ts = Ts[np.isfinite(Ts)]
+    v = float(np.quantile(Ts, q)) if len(Ts) else float("nan")
+    return (v, Ts) if return_all else v
+
+
+def extreme_g(k, g, broken, direction: str) -> np.ndarray:
+    """broken の γ を極値に置換（worst: L1・L2 は最上位 +BIG、L3・L4 は最下位 −BIG。best はその逆）。"""
+    k = np.asarray(k)
+    gx = np.asarray(g, dtype=float).copy()
+    broken = np.asarray(broken, bool)
+    lo = k <= 2
+    if direction == "worst":
+        gx[broken & lo] = BIG
+        gx[broken & ~lo] = -BIG
+    elif direction == "best":
+        gx[broken & lo] = -BIG
+        gx[broken & ~lo] = BIG
+    else:
+        raise ValueError(direction)
+    return gx
+
+
+# ----------------------------------------------------------------------------------------------
+# tied（§3-4）・健全性（G-72-0）
+# ----------------------------------------------------------------------------------------------
+def tied_info(pair, rem, tg):
+    """対ごとの tied 判定。rem: 残存（非 broken ∧ 範囲内）の L 標本の bool、tg: 構造群 id（対の中で同じ値＝座標で同一）。
+    戻り値: (tied_pair_ids:set, n_eligible_pairs:int)。eligible ＝ 残存が 2 件以上の対。tied ＝ eligible で残存標本の tg が 1 種類だけ。"""
+    df = pd.DataFrame(dict(pair=np.asarray(pair)[rem], tg=np.asarray(tg)[rem]))
+    if df.empty:
+        return set(), 0
+    a = df.groupby("pair")["tg"].agg(n="size", nu="nunique")
+    elig = a[a["n"] >= 2]
+    tied = set(elig.index[elig["nu"] == 1].tolist())
+    return tied, int(len(elig))
+
+
+def health(broken_by_arm: dict) -> dict:
+    """G-72-0 / G-72-2 の健全性。broken_by_arm: arm -> (n_broken, n)（L1..L4 と U の 5 腕）。
+    OK: 全 5 腕で率 ≤ 0.20 かつ L1〜L4 の率の max−min ≤ 0.10。それ以外 FLAG。"""
+    rates = {a: (nb / n if n else float("nan")) for a, (nb, n) in broken_by_arm.items()}
+    lr = [rates[a] for a in ("L1", "L2", "L3", "L4") if a in rates]
+    flag_abs = any(r > HEALTH_ABS for r in rates.values())
+    spread = (max(lr) - min(lr)) if lr else float("nan")
+    flag_spread = bool(spread > HEALTH_SPREAD)
+    return dict(rates=rates, spread_L=spread, flag_abs=bool(flag_abs), flag_spread=flag_spread, flag=bool(flag_abs or flag_spread))
+
+
+# ----------------------------------------------------------------------------------------------
+# 統計量一式と判定
+# ----------------------------------------------------------------------------------------------
+def core_stats(k, gid, g, broken, attr, rng, n_perm: int) -> dict:
+    """範囲内で tied でない L 標本（k, gid, g, broken, attr）から、§3-4 の統計量・置換ヌルを一式で返す。"""
+    k, gid, g = np.asarray(k), np.asarray(gid), np.asarray(g, dtype=float)
+    broken, attr = np.asarray(broken, bool), np.asarray(attr, bool)
+    keep = ~broken
+    st = {}
+    st["n_samples"] = int(keep.sum())
+    st["T"] = T_of(k[keep], gid[keep], g[keep])
+    st["nq"] = perm_null(k[keep], gid[keep], g[keep], rng, n_perm)
+    gw = extreme_g(k, g, broken, "worst")
+    gb = extreme_g(k, g, broken, "best")
+    st["T_worst"] = T_of(k, gid, gw)
+    st["T_best"] = T_of(k, gid, gb)
+    for lv, name in (((1, 2), "12"), ((2, 3), "23"), ((3, 4), "34")):
+        m = keep & np.isin(k, lv)
+        st[f"T_{name}"] = T_of(k[m], gid[m], g[m])
+        st[f"nq_{name}"] = perm_null(k[m], gid[m], g[m], rng, n_perm)
+    m = keep & ~attr
+    st["T_nonattr"] = T_of(k[m], gid[m], g[m])
+    st["nq_nonattr"] = perm_null(k[m], gid[m], g[m], rng, n_perm)
+    st["n_nonattr"] = int(m.sum())
+    return st
+
+
+def decide(st: dict, thr_in: float, tied_rate: float | None, health_flag: bool, mode: str = "paired") -> tuple[str, list[str]]:
+    """§9-1 G-72-1/2 の判定順序（正本はこの 1 箇所）。戻り値: (verdict, 理由のリスト)。"""
+    if mode == "paired":
+        if tied_rate is None or np.isnan(tied_rate):
+            return "FLAG", ["対なし(残存2件以上の対が0)"]
+        if tied_rate > TIED_RATE_MAX:
+            return "FAIL", ["条件無視(tied_rate>0.5)"]
+    T, nq, Tw, Tb = st["T"], st["nq"], st["T_worst"], st["T_best"]
+    if np.isnan(T) or np.isnan(nq):
+        return "FLAG", ["T未定義"]
+    cand = bool(T >= thr_in and Tw >= nq)
+    if cand:
+        reasons = []
+        if health_flag:
+            reasons.append("健全性")
+        for name in ("12", "23", "34"):
+            a, b = st[f"T_{name}"], st[f"nq_{name}"]
+            if np.isnan(a) or np.isnan(b):
+                reasons.append(f"未評価(T_{name})")
+            elif a < b:
+                reasons.append(f"片側(T_{name})")
+        a, b = st["T_nonattr"], st["nq_nonattr"]
+        if np.isnan(a) or np.isnan(b):
+            reasons.append("未評価(T_nonattr)")
+        elif a < b:
+            reasons.append("アトラクタ")
+        return ("FLAG" if reasons else "PASS"), reasons
+    if T < nq and Tb < thr_in:
+        return "FAIL", []
+    return "FLAG", ["弱い追従"]
+
+
+def judge_table(tab: dict, thr_in: float, rng, n_perm: int, mode: str = "paired", health_info: dict | None = None) -> dict:
+    """合成・本番共通の入口。tab: 配列の dict（arm: 0=U・1..4=L、i、N、g、broken、inr、attr、tg）。
+    mode='paired': 対 i を群にし、tied の対を除く。mode='strat': 群を N にし、tied は扱わない（事前登録の代替・§3-4）。
+    health_info: health() の戻り値（G-72-0 または G-72-2 の健全性）。None なら 健全 として扱う（witness の一部で使う）。"""
+    arm = np.asarray(tab["arm"])
+    L = arm >= 1
+    k = arm[L]
+    i, N = np.asarray(tab["i"])[L], np.asarray(tab["N"])[L]
+    g, broken = np.asarray(tab["g"], float)[L], np.asarray(tab["broken"], bool)[L]
+    inr, attr, tg = np.asarray(tab["inr"], bool)[L], np.asarray(tab["attr"], bool)[L], np.asarray(tab["tg"])[L]
+    out = dict(mode=mode)
+    if mode == "paired":
+        rem = inr & ~broken
+        tied, n_elig = tied_info(i, rem, tg)
+        n_tied = len(tied)
+        out.update(n_pairs_eligible=n_elig, n_pairs_tied=n_tied, tied_rate=(n_tied / n_elig if n_elig else float("nan")))
+        in_tied = np.isin(i, list(tied)) if tied else np.zeros(len(i), bool)
+        uni = inr & ~in_tied
+        gid = i
+        tr = out["tied_rate"]
+    elif mode == "strat":
+        uni = inr
+        gid = N
+        tr = None
+    else:
+        raise ValueError(mode)
+    st = core_stats(k[uni], gid[uni], g[uni], broken[uni], attr[uni], rng, n_perm)
+    flag_h = bool(health_info["flag"]) if health_info else False
+    v, reasons = decide(st, thr_in, tr, flag_h, mode)
+    out.update(st)
+    out.update(verdict=v, reasons=reasons, health_flag=flag_h)
+    return out
+
+
+# ----------------------------------------------------------------------------------------------
+# 推定の補助（Wilson・Newcombe・ブートストラップ）
+# ----------------------------------------------------------------------------------------------
+def wilson(x: int, n: int, z: float = 1.959963984540054):
+    if n == 0:
+        return (float("nan"), float("nan"), float("nan"))
+    p = x / n
+    den = 1 + z * z / n
+    c = (p + z * z / (2 * n)) / den
+    h = z * np.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return (float(p), float(c - h), float(c + h))
+
+
+def newcombe_diff(x1: int, n1: int, x2: int, n2: int):
+    """2 つの割合の差 p1−p2 の Newcombe（Wilson 区間を組み合わせた）95% 区間。"""
+    p1, l1, u1 = wilson(x1, n1)
+    p2, l2, u2 = wilson(x2, n2)
+    d = p1 - p2
+    lo = d - np.sqrt((p1 - l1) ** 2 + (u2 - p2) ** 2)
+    hi = d + np.sqrt((u1 - p1) ** 2 + (p2 - l2) ** 2)
+    return float(d), float(lo), float(hi)
+
+
+def boot_median_ci(v, rng, n_boot: int = 10000):
+    v = np.asarray(v, float)
+    v = v[np.isfinite(v)]
+    if len(v) == 0:
+        return (float("nan"), float("nan"), float("nan"))
+    idx = rng.integers(0, len(v), size=(n_boot, len(v)))
+    meds = np.median(v[idx], axis=1)
+    return float(np.median(v)), float(np.quantile(meds, 0.025)), float(np.quantile(meds, 0.975))

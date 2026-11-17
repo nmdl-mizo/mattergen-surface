@@ -1,0 +1,206 @@
+{
+ "rule": "design105 §3-5",
+ "n": 15,
+ "pool_counts": {
+  "L3": {
+   "novel": 21,
+   "val": 27,
+   "test": 34,
+   "enum_other_not_selectable": 0
+  },
+  "L4": {
+   "novel": 12,
+   "val": 21,
+   "test": 37,
+   "enum_other_not_selectable": 0
+  },
+  "U": {
+   "novel": 14,
+   "val": 9,
+   "test": 12,
+   "enum_other_not_selectable": 0
+  }
+ },
+ "items": [
+  {
+   "struct_id": "s45_L3_31",
+   "seed": 45,
+   "arm": "L3",
+   "i": 31,
+   "N": 55,
+   "k_hit": "3",
+   "match_split": "novel",
+   "in_range": "True",
+   "gamma_post": "2.5794941524807085",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s45/relax/L3/shard_3/L3__gen_31_relaxed.cif"
+  },
+  {
+   "struct_id": "s45_L3_89",
+   "seed": 45,
+   "arm": "L3",
+   "i": 89,
+   "N": 58,
+   "k_hit": "3",
+   "match_split": "novel",
+   "in_range": "True",
+   "gamma_post": "2.4939593858389486",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s45/relax/L3/shard_1/L3__gen_89_relaxed.cif"
+  },
+  {
+   "struct_id": "s46_L3_93",
+   "seed": 46,
+   "arm": "L3",
+   "i": 93,
+   "N": 55,
+   "k_hit": "3",
+   "match_split": "novel",
+   "in_range": "True",
+   "gamma_post": "2.649299243650807",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s46/relax/L3/shard_1/L3__gen_93_relaxed.cif"
+  },
+  {
+   "struct_id": "s45_L3_8",
+   "seed": 45,
+   "arm": "L3",
+   "i": 8,
+   "N": 55,
+   "k_hit": "3",
+   "match_split": "test",
+   "in_range": "True",
+   "gamma_post": "2.545809920783678",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s45/relax/L3/shard_0/L3__gen_8_relaxed.cif"
+  },
+  {
+   "struct_id": "s45_L3_14",
+   "seed": 45,
+   "arm": "L3",
+   "i": 14,
+   "N": 57,
+   "k_hit": "3",
+   "match_split": "test",
+   "in_range": "True",
+   "gamma_post": "2.493032472742107",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s45/relax/L3/shard_2/L3__gen_14_relaxed.cif"
+  },
+  {
+   "struct_id": "s45_L4_48",
+   "seed": 45,
+   "arm": "L4",
+   "i": 48,
+   "N": 58,
+   "k_hit": "4",
+   "match_split": "novel",
+   "in_range": "True",
+   "gamma_post": "2.8405941436689073",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s45/relax/L4/shard_0/L4__gen_48_relaxed.cif"
+  },
+  {
+   "struct_id": "s46_L4_50",
+   "seed": 46,
+   "arm": "L4",
+   "i": 50,
+   "N": 54,
+   "k_hit": "4",
+   "match_split": "novel",
+   "in_range": "False",
+   "gamma_post": "2.895126687012449",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s46/relax/L4/shard_2/L4__gen_50_relaxed.cif"
+  },
+  {
+   "struct_id": "s46_L4_57",
+   "seed": 46,
+   "arm": "L4",
+   "i": 57,
+   "N": 54,
+   "k_hit": "4",
+   "match_split": "novel",
+   "in_range": "False",
+   "gamma_post": "2.736723278344823",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s46/relax/L4/shard_1/L4__gen_57_relaxed.cif"
+  },
+  {
+   "struct_id": "s45_L4_10",
+   "seed": 45,
+   "arm": "L4",
+   "i": 10,
+   "N": 58,
+   "k_hit": "4",
+   "match_split": "test",
+   "in_range": "True",
+   "gamma_post": "2.847468417623146",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s45/relax/L4/shard_2/L4__gen_10_relaxed.cif"
+  },
+  {
+   "struct_id": "s45_L4_18",
+   "seed": 45,
+   "arm": "L4",
+   "i": 18,
+   "N": 56,
+   "k_hit": "4",
+   "match_split": "test",
+   "in_range": "True",
+   "gamma_post": "2.8973320385787886",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s45/relax/L4/shard_2/L4__gen_18_relaxed.cif"
+  },
+  {
+   "struct_id": "s46_U_41",
+   "seed": 46,
+   "arm": "U",
+   "i": 41,
+   "N": 58,
+   "k_hit": "4",
+   "match_split": "novel",
+   "in_range": "",
+   "gamma_post": "2.840608790559439",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s46/relax/U/shard_1/U__gen_41_relaxed.cif"
+  },
+  {
+   "struct_id": "s47_U_1",
+   "seed": 47,
+   "arm": "U",
+   "i": 1,
+   "N": 59,
+   "k_hit": "3",
+   "match_split": "novel",
+   "in_range": "",
+   "gamma_post": "2.535626534525079",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s47/relax/U/shard_1/U__gen_1_relaxed.cif"
+  },
+  {
+   "struct_id": "s47_U_86",
+   "seed": 47,
+   "arm": "U",
+   "i": 86,
+   "N": 58,
+   "k_hit": "3",
+   "match_split": "novel",
+   "in_range": "",
+   "gamma_post": "2.5151302907286706",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s47/relax/U/shard_2/U__gen_86_relaxed.cif"
+  },
+  {
+   "struct_id": "s45_U_57",
+   "seed": 45,
+   "arm": "U",
+   "i": 57,
+   "N": 57,
+   "k_hit": "3",
+   "match_split": "val",
+   "in_range": "",
+   "gamma_post": "2.5648865011537714",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s45/relax/U/shard_1/U__gen_57_relaxed.cif"
+  },
+  {
+   "struct_id": "s45_U_93",
+   "seed": 45,
+   "arm": "U",
+   "i": 93,
+   "N": 57,
+   "k_hit": "3",
+   "match_split": "test",
+   "in_range": "",
+   "gamma_post": "2.5899945263824415",
+   "cif_post": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/gen_s45/relax/U/shard_1/U__gen_93_relaxed.cif"
+  }
+ ]
+}

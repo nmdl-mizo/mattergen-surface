@@ -1,0 +1,6 @@
+{
+  "average_density": 0.006853,
+  "method": "mean(n_atoms/cell_volume) over train split, full cell incl. vacuum",
+  "n_train": 277,
+  "computed_at_utc": "2026-08-08T11:32:52.724036+00:00"
+}
