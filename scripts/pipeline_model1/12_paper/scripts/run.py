@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Stage 12 (12_paper): run.py — runner.py が呼ぶ唯一のエントリポイント。
+"""Stage 12 (12_paper): run.py - the only entry point called by runner.py.
 
-`--substage` で s1（既定・原稿数値算出M1-M4）/ s2（guidance 2.0 vs 4.0
-アブレーション比較）/ s3（原稿数値算出M5-M17・第2バッチ）/ s4（DFT検証統計の収載）/
-s5（論文グラフ系図版6内容の生成）/ s6（Fig.4(b)代表構造指標とトラック別内訳の正本化）
-に分岐する（10_evaluate/scripts/run.py の既存パターンに倣う）。
-`python runner.py --stage 12_paper` から呼び出す（直接実行は
-禁止・プロジェクトCLAUDE.md 実行規律）。既定(--substage省略時)は s1 のみを実行
-する従来挙動を維持する。
+`--substage` branches into s1 (default; computation of manuscript numbers M1-M4) / s2 (guidance 2.0 vs 4.0
+ablation comparison) / s3 (computation of manuscript numbers M5-M17, second batch) / s4 (recording of the DFT validation statistics) /
+s5 (generation of the 6 contents of the paper graph figures) / s6 (canonicalization of the representative-structure indicators of Fig. 4(b) and the per-track breakdowns)
+(following the existing pattern of 10_evaluate/scripts/run.py).
+It is called from `python runner.py --stage 12_paper` (direct execution is
+prohibited by the project execution rules). The default (when --substage is omitted) keeps the
+conventional behaviour of running only s1.
 
-Design reference: docs/design/15_stage12_paper_metrics.md（s1）,
-docs/design/16_guidance40_ablation_rerun.md §6（s2）,
-docs/design/17_stage12_paper_metrics_batch2.md §3, §9（s3）,
-docs/design/27_paper_dft_validation_stats.md §3（s4）,
-docs/design/29_paper_figures_graphs.md §3（s5）,
-docs/design/32_paper_s6_fig4b_and_breakdowns.md §3（s6）
+Design reference: docs/design/15_stage12_paper_metrics.md (s1),
+docs/design/16_guidance40_ablation_rerun.md §6 (s2),
+docs/design/17_stage12_paper_metrics_batch2.md §3, §9 (s3),
+docs/design/27_paper_dft_validation_stats.md §3 (s4),
+docs/design/29_paper_figures_graphs.md §3 (s5),
+docs/design/32_paper_s6_fig4b_and_breakdowns.md §3 (s6)
 """
 from __future__ import annotations
 
@@ -49,12 +49,12 @@ def main() -> None:
         default="s1",
         choices=["s1", "s2", "s3", "s4", "s5", "s6", "s7a", "s7b"],
         help=(
-            "s1=原稿数値算出M1-M4(既定) / s2=guidance 2.0 vs 4.0 アブレーション比較 / "
-            "s3=原稿数値算出M5-M17(第2バッチ) / s4=DFT検証統計の収載 / "
-            "s5=論文グラフ系図版6内容の生成 / "
-            "s6=Fig.4(b)代表構造指標とトラック別内訳の正本化 / "
-            "s7a=Δγ の MACE 側集計（設計図38。G38-1〜G38-3・図） / "
-            "s7b=Δγ の DFT 側判定（G38-4・G38-5・図・要約 md）"
+            "s1=computation of manuscript numbers M1-M4 (default) / s2=guidance 2.0 vs 4.0 ablation comparison / "
+            "s3=computation of manuscript numbers M5-M17 (second batch) / s4=recording of DFT validation statistics / "
+            "s5=generation of the 6 contents of the paper graph figures / "
+            "s6=canonicalization of the representative-structure indicators of Fig.4(b) and the per-track breakdowns / "
+            "s7a=MACE-side aggregation of Delta-gamma (G38-1 to G38-3, figures) / "
+            "s7b=DFT-side decision of Delta-gamma (G38-4, G38-5, figures, summary md)"
         ),
     )
     args = ap.parse_args()

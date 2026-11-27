@@ -201,7 +201,7 @@ def gate_01_enumerate(config: dict[str, Any], result: GateResult) -> None:
     dedup / min pairwise distance > 1.5A (50-file sample).
 
     Design reference: docs/design/13_stage1_enumerate_stage2_dedup.md
-    (Stage 1, ゲートG1実装).
+    (Stage 1, implementation of gate G1).
     """
     import csv
     import random
@@ -290,22 +290,22 @@ def gate_01_enumerate(config: dict[str, Any], result: GateResult) -> None:
 
 
 def gate_02_dedup(config: dict[str, Any], result: GateResult) -> None:
-    """G2 (三層構成): 層1 回帰ガード(現行11 checks) + 層2 校正ペア +
-    層3.1 敵対的200ペア + 層3.2 同クラス内ランダム100ペア。
+    """G2 (three-layer structure): layer 1 regression guard (current 11 checks) + layer 2 calibration pairs +
+    layer 3.1 adversarial 200 pairs + layer 3.2 random 100 pairs within the same class.
 
-    G2 FAIL (Job 1691238, 50サンプル中13件false merge) を受けて、rough
-    distハッシュ単独では検知できなかったホモメトリック衝突を、校正ペア・
-    敵対的サンプル・同クラスサンプルの3層で追加検証する。
+    In response to a failure of the earlier gate (13 false merges out of 50 samples), homometric collisions that the rough
+    distance hash alone could not detect are additionally verified in three layers:
+    calibration pairs, adversarial samples and same-class samples.
 
     overall = PASS if all([
-        層1 (回帰ガード全PASS),
-        層2 (校正ペアPASS),
-        層3.1 (敵対的 false split <= 2, FLAGはPASS扱い),
-        層3.2 (同クラスランダム 0 false split),
+        layer 1 (all regression guards PASS),
+        layer 2 (calibration pairs PASS),
+        layer 3.1 (adversarial false split <= 2, FLAG counts as PASS),
+        layer 3.2 (random same-class 0 false split),
     ]) else FAIL
 
     Design reference: docs/design/04_stage2_dedup_multikey_v2.md §2
-    (旧: docs/design/13_stage1_enumerate_stage2_dedup.md のG2実装を三層化).
+    (previously: the G2 implementation of the stage-1 design, made three-layered).
     """
     import csv
     import random
@@ -315,7 +315,7 @@ def gate_02_dedup(config: dict[str, Any], result: GateResult) -> None:
     facets = [str(f) for f in config["enumerate"]["facets"]]
     all_rows: list[dict[str, Any]] = []
 
-    # --- 層1: 回帰ガード(現行11 checks、変更なし) -------------------------
+    # --- layer 1: regression guard (current 11 checks, unchanged) -------------------------
     for facet in facets:
         csv_path = output_dir / f"{facet}_groups.csv"
         if not csv_path.exists():
@@ -364,7 +364,7 @@ def gate_02_dedup(config: dict[str, Any], result: GateResult) -> None:
         primitive_cell=False, scale=sm_cfg["scale"], attempt_supercell=False,
     )
 
-    # Check 3 (層1の一部): random 50-pair SM spot check for false merges.
+    # Check 3 (part of layer 1): random 50-pair SM spot check for false merges.
     # Sample pairs of members that were merged into the *same* group and
     # verify with a strict StructureMatcher (sm_presets.dedup_prerelax) that
     # they really are equivalent (a false merge means SM.fit() would return
@@ -399,17 +399,17 @@ def gate_02_dedup(config: dict[str, Any], result: GateResult) -> None:
         note=None if not false_merges else f"e.g. {false_merges[:5]}",
     )
 
-    # --- 層2: 校正ペア(既知等価/非等価、yaml sm_presets.calibration_pairs) --
+    # --- layer 2: calibration pairs (known equivalent/non-equivalent, yaml sm_presets.calibration_pairs) --
     _gate_02_calibration_pairs(config, result, SM, AseAtomsAdaptor, ase_read)
 
-    # --- 層3.1 / 層3.2: 敵対的200ペア・同クラス内ランダム100ペア -----------
+    # --- layer 3.1 / layer 3.2: adversarial 200 pairs, random 100 pairs within the same class -----------
     _gate_02_adversarial_and_same_class(
         config, result, all_rows, SM, AseAtomsAdaptor, ase_read, base_seed
     )
 
 
 def _gate_02_calibration_pairs(config, result, SM, AseAtomsAdaptor, ase_read) -> None:
-    """層2: yaml sm_presets.calibration_pairs の既知等価/非等価ペアをSM検算する。"""
+    """Layer 2: check the known equivalent/non-equivalent pairs of yaml sm_presets.calibration_pairs with SM."""
     pairs_cfg = (config.get("sm_presets", {}) or {}).get("calibration_pairs")
     if not pairs_cfg:
         result.add("calibration_pairs_configured", "FAIL", note="sm_presets.calibration_pairs missing")
@@ -464,15 +464,15 @@ def _gate_02_calibration_pairs(config, result, SM, AseAtomsAdaptor, ase_read) ->
 def _gate_02_adversarial_and_same_class(
     config, result, all_rows, SM, AseAtomsAdaptor, ase_read, base_seed
 ) -> None:
-    """層3.1 (敵対的200ペア) と 層3.2 (同クラス内ランダム100ペア)。
+    """Layer 3.1 (adversarial 200 pairs) and layer 3.2 (random 100 pairs within the same class).
 
-    代表構造の multi-key fingerprint (dedup.py の fp_one 相当) を再計算し、
-    (facet, n_vac, n_ad) ラベルと sorted_rounded_dist ベクトルを得る。
+    Recompute the multi-key fingerprint of the representative structures (equivalent to fp_one of dedup.py)
+    to obtain the (facet, n_vac, n_ad) labels and the sorted_rounded_dist vector.
 
-    実装上の判断(設計図§2.2は固定長ベクトル前提の記述だが、facet内でも
-    n_vac/n_ad違いでn_atomsが異なりL∞距離が定義できないペアがあるため、
-    n_atomsが一致する代表同士でのみpairwise L∞距離を計算する。n_atoms不一致は
-    そもそも構造として別物であり、false split検出の対象外として扱って良い)。
+    Implementation decision (the design assumes a fixed-length vector, but even within a facet
+    there are pairs whose n_atoms differ because of different n_vac/n_ad, for which the L-infinity distance is undefined,
+    so the pairwise L-infinity distance is computed only between representatives with equal n_atoms. A pair with unequal n_atoms
+    is a different structure to begin with and may be treated as outside the false-split detection).
     """
     import sys as _sys
     import random as _random
@@ -524,7 +524,7 @@ def _gate_02_adversarial_and_same_class(
             "dist_vec": v,
         }
 
-    # --- 層3.1: 敵対的 false split (異グループ間、L∞ノルム最近傍上位200) ---
+    # --- layer 3.1: adversarial false split (between different groups, top 200 by L-infinity nearest neighbour) ---
     by_natoms: dict[int, list[str]] = defaultdict(list)
     for p, info in rep_info.items():
         by_natoms[info["n_atoms"]].append(p)
@@ -572,7 +572,7 @@ def _gate_02_adversarial_and_same_class(
         note=note,
     )
 
-    # --- 層3.2: 同クラス内ランダムサンプル -----------------------------------
+    # --- layer 3.2: random samples within the same class -----------------------------------
     by_class: dict[tuple, list[str]] = defaultdict(list)
     for p, info in rep_info.items():
         by_class[info["class_key"]].append(p)
@@ -745,7 +745,7 @@ def gate_04_dataset(config: dict[str, Any], result: GateResult) -> None:
 
     # Check: split cross-duplication == 0. Full pairwise SM across splits is
     # expensive; sample up to 50 cross-split pairs and StructureMatcher-check
-    # them with sm_presets.novelty (design §9 "サンプル検査でも可").
+    # them with sm_presets.novelty (design §9 "a sample check is also acceptable").
     by_split: dict[str, list[dict[str, str]]] = {"train": [], "val": [], "test": []}
     for r in rows:
         by_split.setdefault(r["split"], []).append(r)
@@ -894,8 +894,8 @@ def gate_04_dataset(config: dict[str, Any], result: GateResult) -> None:
     )
 
     # Check: surface-label diff against the legacy fixed z-rank9 rule
-    # (旧: z昇順で下9=False/上9=True, N=18固定前提). Recorded, not gated
-    # (design §9: 目視確認), but for N != 18 the legacy rule doesn't
+    # (previously: bottom 9 = False / top 9 = True in ascending z, assuming N=18 fixed). Recorded, not gated
+    # (design §9: visual check), but for N != 18 the legacy rule doesn't
     # literally apply, so we approximate it as "top half by z-rank = True"
     # for the diff count (documented below); exact legacy-rule comparison
     # is restricted to rows with n_atoms == 18.
@@ -936,7 +936,7 @@ def gate_04_dataset(config: dict[str, Any], result: GateResult) -> None:
                 "diff_atoms_total_n18_exact": diff_count_exact18,
                 "n_rows_n18_exact": n_exact18,
             },
-            note="recorded for visual QC (design §9 G4 目視承認), not gated. "
+            note="recorded for visual QC (design §9 G4 visual approval), not gated. "
             "Exact legacy-rule comparison restricted to n_atoms==18 rows; "
             "other N approximate legacy as top-half-by-zrank=True.",
         )
@@ -945,7 +945,7 @@ def gate_04_dataset(config: dict[str, Any], result: GateResult) -> None:
 
 
 def gate_05_cache(config: dict[str, Any], result: GateResult) -> None:
-    """G5: cache<->CSV round trip全件一致 / flip==0 / split件数一致（CSV split列集計との比較）.
+    """G5: cache<->CSV round trip all rows agree / flip==0 / split counts agree (comparison with the CSV split-column tally).
 
     Design reference: docs/design/03_stage5_8_9_transplant.md §2.
     """
@@ -1022,9 +1022,9 @@ def gate_06_finetune(config: dict[str, Any], result: GateResult) -> None:
     §3-3, §9-1 (G6-1..G6-5). Supersedes docs/design/08_stage6_finetune.md
     §3-5 (see that file's §3-6 addendum).
 
-    2026-08-08 revision (design 09 §3-3, H1-H4): the "取得不能 -> PASS"
-    silent fallback previously documented here has been removed per
-    LESSONS C1. When an artifact required for a check cannot be uniquely
+    2026-08-08 revision: the "unobtainable -> PASS"
+    silent fallback previously documented here has been removed.
+    When an artifact required for a check cannot be uniquely
     identified / located / parsed -- an ambiguous (!=1) checkpoint count,
     an unreadable max_epochs or non-unique best-checkpoint candidate, a
     missing or duplicate metrics.csv, or a missing/unparsable val-loss
@@ -1093,7 +1093,7 @@ def gate_06_finetune(config: dict[str, Any], result: GateResult) -> None:
         # non-last.ckpt file in the same checkpoints/ directory (ModelCheckpoint
         # with save_top_k=1); if that assumption doesn't hold, or max_epochs
         # can't be read back from the checkpoint's own config, record
-        # "取得不能" (see docstring).
+        # "unobtainable" (see docstring).
         max_epochs = ckpt.get("config", {}).get("trainer", {}).get("max_epochs")
         candidates = [p for p in ckpt_path.parent.glob("*.ckpt") if p.name != "last.ckpt"]
         epoch_match = None
@@ -1104,7 +1104,7 @@ def gate_06_finetune(config: dict[str, Any], result: GateResult) -> None:
                 "best_epoch_not_terminal",
                 "FAIL",
                 note=(
-                    "取得不能: "
+                    "unobtainable: "
                     + (
                         "trainer.max_epochs not found in checkpoint config; "
                         if max_epochs is None
@@ -1129,7 +1129,7 @@ def gate_06_finetune(config: dict[str, Any], result: GateResult) -> None:
 
     # G6-4: val loss series, final value <= min value * 1.5, generation must
     # use the raw (unsmoothed) series. Source: a lightning CSVLogger
-    # metrics.csv under out_dir, if present (design §3-5 実装者判断可).
+    # metrics.csv under out_dir, if present (design §3-5, implementer's decision allowed).
     metrics_csvs = sorted(out_dir.glob("**/metrics.csv"))
     if len(metrics_csvs) != 1:
         result.add(
@@ -1205,7 +1205,7 @@ def gate_06_finetune(config: dict[str, Any], result: GateResult) -> None:
 
 def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
     """G7-1..G7-5r + D7-A/D7-B: condition coverage / structure counts /
-    parse failures / N-atom distribution vs MIYAMOTO_SF_MERGED356 /
+    parse failures / N-atom distribution vs SURF_MERGED356 /
     orientation-independent surface-label geometric separation (sep_either)
     vs the legacy-model anchor, plus two report-only diagnostics.
 
@@ -1222,11 +1222,11 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
     reimplemented a third time here).
 
     Note: G7-0 (smoke acceptance: 64 structures, no AssertionError) is a
-    separate, pre-sweep check per design §3-5 ("stub を G7-1〜G7-5 に置き換
-    える") and is not part of this function.
+    separate, pre-sweep check per design §3-5 ("replace the stub with G7-1 to G7-5"
+    ) and is not part of this function.
 
-    2026-08-08: "取得不能 -> PASS" silent fallback is not used anywhere
-    below (LESSONS C1); every early-return path records at least one FAIL
+    2026-08-08: "unobtainable -> PASS" silent fallback is not used anywhere
+    below; every early-return path records at least one FAIL
     check first, so GateResult.passed can never be vacuously True from an
     empty checks dict.
     """
@@ -1323,7 +1323,7 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
         threshold=0,
     )
 
-    # --- G7-4: N-atom distribution (range + proportions vs MIYAMOTO_SF_MERGED356) ---
+    # --- G7-4: N-atom distribution (range + proportions vs SURF_MERGED356) ---
     # Source: mattergen/mattergen/common/data/num_atoms_distribution.py:61-67
     # (exact values, not the 4-decimal display in design §9-1's table).
     MERGED356_P = {
@@ -1353,7 +1353,7 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
         "g7_4_natom_distribution",
         "PASS" if not out_of_range and not proportion_fail else "FAIL",
         value={"n_out_of_range": len(out_of_range), "proportions": proportions, "by_condition_n_atoms_hist": by_cond_n_hist},
-        threshold="n in {16..20}; |actual_p - MIYAMOTO_SF_MERGED356 p| <= 0.05 for each n (pooled)",
+        threshold="n in {16..20}; |actual_p - SURF_MERGED356 p| <= 0.05 for each n (pooled)",
         note=None if (not out_of_range and not proportion_fail)
         else f"out_of_range_sample={out_of_range[:5]}, proportion_fail={proportion_fail}",
     )
@@ -1421,7 +1421,7 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
     p_new_excl = (k_excl / n_excl) if n_excl else None
     ci_excl = _wilson_ci(k_excl, n_excl) if n_excl else None
 
-    # 条件別（16区分）: sep_up / sep_down / sep_either / n
+    # per condition (16 groups): sep_up / sep_down / sep_either / n
     by_cond: dict[str, dict[str, Any]] = {}
     for cname in sorted({m["condition"] for m in per_struct}):
         sub = [m for m in per_struct if m["condition"] == cname]
@@ -1432,14 +1432,14 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
             "sep_either": round(sum(m["sep_either"] for m in sub) / len(sub), 4),
         }
 
-    # ユーザー承認条件: 4値の併記 + 最小誤割当分布
+    # user-approved condition: report the 4 values together + the distribution of the minimum number of misassigned atoms
     misassign_hist = {"0": 0, "1": 0, "2": 0, "3": 0, ">=4": 0}
     for m in per_struct:
         k = m["min_misassign"]
         misassign_hist[str(k) if k <= 3 else ">=4"] += 1
 
     value = {
-        "p_new_all": round(p_new_all, 4),                       # sep_either（判定量）
+        "p_new_all": round(p_new_all, 4),                       # sep_either (the decision quantity)
         "ci_all_wilson95": [round(c, 4) for c in ci_all],
         "p_new_excl_uncond": round(p_new_excl, 4) if p_new_excl is not None else None,
         "ci_excl_uncond_wilson95": [round(c, 4) for c in ci_excl] if ci_excl else None,
@@ -1457,13 +1457,13 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
     margin = g.get("g7_5_margin")
     floor = g.get("g7_5_absolute_floor")
     flag_p = g.get("g7_5_flag_p_threshold")
-    # LESSONS C1: 取得不能を PASS に読み替えない。1つでも null なら FAIL（既存動作を維持）
+    # Do not read an unobtainable value as PASS. If even one is null, FAIL (existing behaviour kept)
     if any(v is None for v in (p_old, margin, floor, flag_p)):
         result.add(
             "g7_5r_surface_separation",
             "FAIL",
             value=value,
-            note="generate.g7_5_* が未設定（null アンカー => FAIL、設計図11 §3-2）",
+            note="generate.g7_5_* is unset (null anchor => FAIL)",
         )
         return
 
@@ -1472,9 +1472,9 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
 
     notes = [f"p_old={p_old}, effective_threshold={effective_threshold:.4f}, absolute_floor={floor}"]
     if status == "PASS" and ci_all[0] < effective_threshold:
-        notes.append(f"FLAG: CI下限 {ci_all[0]:.4f} < p_old-margin {effective_threshold:.4f}")
+        notes.append(f"FLAG: CI lower bound {ci_all[0]:.4f} < p_old-margin {effective_threshold:.4f}")
     if p_new_all < flag_p:
-        notes.append(f"FLAG: p_new {p_new_all:.4f} < {flag_p}（非分離率が旧の2倍超）")
+        notes.append(f"FLAG: p_new {p_new_all:.4f} < {flag_p} (non-separation rate more than twice the old one)")
 
     result.add(
         "g7_5r_surface_separation",
@@ -1497,13 +1497,13 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
     contains_half = (lo <= 0.5 <= hi)
     contains_old = (lo <= r_old <= hi)
 
-    # 3分岐の優先順位（設計図11 §3-3で確定）: contains_old -> (c), contains_half -> (b), 他 -> (a)
+    # priority of the 3 branches: contains_old -> (c), contains_half -> (b), otherwise -> (a)
     if contains_old:
-        branch = "(c) 旧と整合。スモークの 0.547 は小標本ノイズ"
+        branch = "(c) consistent with the old one. The 0.547 of the smoke test is small-sample noise"
     elif contains_half:
-        branch = "(b) 向きの好みが旧より弱い。データセット差に帰しうる分布差（劣化とは解釈しない）"
+        branch = "(b) the orientation preference is weaker than the old one. A difference in distribution attributable to a dataset difference (not interpreted as degradation)"
     else:
-        branch = "(a) 旧とも対称とも異なる。機構未同定の限界として記録"
+        branch = "(a) different from both the old one and symmetric. Recorded as the limit of an unidentified mechanism"
 
     def _parse_epa(cond_name: str) -> float:
         return float(cond_name[len("epa_"):])
@@ -1526,7 +1526,7 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
     ]
 
     def _spearman_manual(pairs_: list[tuple[float, float]]) -> float | None:
-        # 順位相関の自前実装（同順位は平均順位）。design 11 §8: scipy が無い場合の代替。
+        # Rank correlation implemented by hand (ties get the mean rank). If scipy is absent, this is the substitute.
         if len(pairs_) < 2:
             return None
 
@@ -1567,15 +1567,15 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
     rho_threshold = g["d7a_rho_threshold"]
     rho_old = g["d7a_rho_old"]
 
-    d7a_notes = ["D7-A は診断であり G7-5r の PASS/FAIL に一切影響しない", branch]
+    d7a_notes = ["D7-A is a diagnostic and does not affect PASS/FAIL of G7-5r at all", branch]
     if contains_old:
-        d7a_notes.append(f"補助: (c) 成立時に 0.5 も含むか = {contains_half}")
+        d7a_notes.append(f"auxiliary: whether 0.5 is also contained when (c) holds = {contains_half}")
     if rho_new is None:
-        d7a_notes.append("rho_new: 算出不能（有効ペア不足）")
+        d7a_notes.append("rho_new: cannot be computed (not enough valid pairs)")
     elif rho_new >= rho_threshold:
-        d7a_notes.append(f"条件連動の対称性破れが再現 (rho_new={rho_new:.4f} >= {rho_threshold})")
+        d7a_notes.append(f"the condition-linked symmetry breaking is reproduced (rho_new={rho_new:.4f} >= {rho_threshold})")
     else:
-        d7a_notes.append(f"勾配は再現せず (rho_new={rho_new:.4f} < {rho_threshold})")
+        d7a_notes.append(f"the gradient is not reproduced (rho_new={rho_new:.4f} < {rho_threshold})")
 
     result.add(
         "d7a_orientation_ratio",
@@ -1641,9 +1641,9 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
 
     flags = []
     if frac_small_gap is not None and frac_small_gap >= frac_flag:
-        flags.append(f"FLAG: Δz<{dz_min}Å が {frac_small_gap:.3f}（FM-1 スケール退化の疑い）")
+        flags.append(f"FLAG: dz<{dz_min} A: {frac_small_gap:.3f} (suspected scale degeneracy of FM-1)")
     if frac_wide_bulk is not None and frac_wide_bulk >= frac_flag:
-        flags.append(f"FLAG: bulk広がり>{span_max}Å が {frac_wide_bulk:.3f}（FM-2 意味論取り違えの疑い）")
+        flags.append(f"FLAG: bulk spread>{span_max} A: {frac_wide_bulk:.3f} (suspected misreading of the semantics of FM-2)")
 
     result.add(
         "d7b_degeneracy_semantics",
@@ -1668,10 +1668,10 @@ def gate_07_generate(config: dict[str, Any], result: GateResult) -> None:
 
 
 def gate_08_epa_raw(config: dict[str, Any], result: GateResult) -> None:
-    """G8: 件数=生成件数(SP失敗0件) / N_gen全数が想定レンジ内 / n_nonPt件数を記録.
+    """G8: count = number of generated structures (0 SP failures) / all N_gen within the expected range / record the n_nonPt count.
 
     Design reference: docs/design/03_stage5_8_9_transplant.md §3;
-    docs/design/12_stage7_to_89_bridge_and_flip_check.md §3-6 (gen_id 化).
+    docs/design/12_stage7_to_89_bridge_and_flip_check.md §3-6 (gen_id basis).
     """
     import csv
 
@@ -1735,12 +1735,12 @@ def gate_08_epa_raw(config: dict[str, Any], result: GateResult) -> None:
 
 
 def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
-    """G9: facet判定成功率記録(skip件数と理由分布) / oversized_layer件数を全数集計し
-    0でなければFAIL / 入力件数と出力件数(ok+skipped)の一致 / D9-A(上下判定
-    ヒューリスティックの一致率、報告のみ・ゲート力なし).
+    """G9: record the facet decision success rate (skip counts and reason distribution) / tally the oversized_layer count over all structures and FAIL
+    if not 0 / agreement of input count and output count (ok+skipped) / D9-A (agreement rate of the
+    up/down decision heuristic; report only, no gate power).
 
     Design reference: docs/design/03_stage5_8_9_transplant.md §4;
-    docs/design/12_stage7_to_89_bridge_and_flip_check.md §3-6/§3-7 (gen_id 化・D9-A追加).
+    docs/design/12_stage7_to_89_bridge_and_flip_check.md §3-6/§3-7 (gen_id basis, D9-A added).
     """
     import csv
 
@@ -1779,7 +1779,7 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
     )
 
     # --- Wilson 95% CI helper (shared by G9-B checks below and by G9-A further
-    # down in this function; do not create a second implementation -- LESSONS C4). ---
+    # down in this function; do not create a second implementation). ---
     def _wilson_ci(k: int, n: int, z: float = 1.959963984540054) -> tuple[float, float]:
         if n == 0:
             return (0.0, 0.0)
@@ -1796,12 +1796,12 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
     index_csv = generated_root / "generated_index.csv"
 
     # Check 2 (G9-B, 2026-08-09 r1): oversized_layer count, full tally.
-    # ユーザー裁定によりFLAG化（FAIL力なし）。旧パイプラインに oversized_layer 相当の
-    # 概念が存在せず較正アンカーが無いまま絶対閾値0にFAIL力を与えていたことが判明した
-    # ため（決定記録参照）。W11「分類ロジックへの反映を強制」は、下の
-    # oversized_not_leaked（FAIL力あり）が守るべき性質（oversized構造を下流へ
-    # 漏らさない）を直接検査することで担保する。ここでは全数集計と
-    # facet別/cond別/n_atoms別の内訳を note に必ず記録する。
+    # Made a FLAG (no FAIL power) by a user decision. It turned out that the old pipeline had no concept equivalent to oversized_layer,
+    # so there was no calibration anchor and FAIL power had been given to an absolute threshold of 0
+    # (see the decision record). The requirement "force reflection into the classification logic" is secured by directly checking
+    # the property that oversized_not_leaked (with FAIL power) must guard (oversized
+    # structures must not leak downstream). Here the tally over all structures and the
+    # breakdown by facet/cond/n_atoms are always recorded in the note.
     def _is_true(v: str) -> bool:
         return str(v).strip().lower() in ("true", "1")
 
@@ -1839,19 +1839,19 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
                     n_atoms_dist[n_atoms] = n_atoms_dist.get(n_atoms, 0) + 1
                 if n_missing:
                     n_atoms_match_note = (
-                        f"{n_missing}/{n_oversized} 件が generated_index.csv と突合できず"
+                        f"{n_missing}/{n_oversized} could not be matched with generated_index.csv"
                     )
             else:
-                n_atoms_match_note = f"{index_csv} not found -- n_atoms 内訳を算出不能"
-        except Exception as exc:  # noqa: BLE001 -- 突合失敗で全体を落とさない（設計指示）
-            n_atoms_match_note = f"n_atoms 突合中に例外: {exc!r} -- 内訳は出せる範囲のみ記録"
+                n_atoms_match_note = f"{index_csv} not found -- n_atoms breakdown cannot be computed"
+        except Exception as exc:  # noqa: BLE001 -- a matching failure must not bring down the whole (by design)
+            n_atoms_match_note = f"exception while matching n_atoms: {exc!r} -- only the breakdown that can be given is recorded"
 
     ov_note = None
     if n_oversized > 0:
         ov_note = (
-            f"FLAG: oversized_layer=True が{n_oversized}件（旧パイプラインに該当概念なし、"
-            "較正アンカーなし・FAIL力なし。下流への漏洩は oversized_not_leaked で検査）; "
-            f"facet別={facet_dist}; cond別={cond_dist}; n_atoms別={n_atoms_dist}"
+            f"FLAG: oversized_layer=True in {n_oversized} structures (no corresponding concept in the old pipeline, "
+            "no calibration anchor and no FAIL power. Downstream leakage is checked by oversized_not_leaked); "
+            f"by facet={facet_dist}; by cond={cond_dist}; by n_atoms={n_atoms_dist}"
             + (f"; {n_atoms_match_note}" if n_atoms_match_note else "")
         )
 
@@ -1865,13 +1865,13 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
             "by_n_atoms": n_atoms_dist,
             "n_atoms_match_note": n_atoms_match_note,
         },
-        threshold="FAIL力なし（診断のみ）。下流漏洩の検査は oversized_not_leaked を参照",
+        threshold="No FAIL power (diagnostic only). For the check of downstream leakage see oversized_not_leaked",
         note=ov_note,
     )
 
-    # Check 2b (G9-B): oversized_not_leaked -- oversized_layer_zero が失った FAIL 力
-    # の受け皿。oversized構造が下流(status=ok)へ漏れていないことを直接検査する
-    # （守るべき性質の本体）。
+    # Check 2b (G9-B): oversized_not_leaked -- the receiver of the FAIL power that oversized_layer_zero lost.
+    # Directly check that oversized structures do not leak downstream (status=ok)
+    # (the substance of the property to be guarded).
     n_leaked = sum(1 for r in ov_rows if r.get("status") == "ok")
     result.add(
         "oversized_not_leaked",
@@ -1879,12 +1879,12 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
         value=n_leaked,
         threshold=0,
         note=None if n_leaked == 0
-        else f"oversized_layer=True かつ status=ok が{n_leaked}件 -- 下流へ漏洩",
+        else f"oversized_layer=True and status=ok in {n_leaked} structures -- leaked downstream",
     )
 
-    # Check 2c (G9-B): skip_rate -- oversized_layer_zero がFLAG化された代わりに、
-    # 旧パイプライン実測(epa356surf, 30/2944=0.01019)をアンカーとする相対条件+
-    # 支配条項でFAIL判定する（2026-08-09ユーザー裁定）。
+    # Check 2c (G9-B): skip_rate -- in place of oversized_layer_zero being made a FLAG,
+    # a relative condition anchored on the measurement of the old pipeline (30/2944=0.01019) +
+    # a dominance clause decide FAIL (user decision).
     g9b_anchor = config.get("reconstruct", {}).get("g9b_skip_rate_anchor_old")
     g9b_ratio_max = config.get("reconstruct", {}).get("g9b_skip_rate_ratio_max")
     g9b_abs_max = config.get("reconstruct", {}).get("g9b_skip_rate_absolute_max")
@@ -1893,7 +1893,7 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
             "skip_rate",
             "FAIL",
             note="reconstruct.g9b_skip_rate_anchor_old / g9b_skip_rate_ratio_max / "
-            "g9b_skip_rate_absolute_max のいずれかが未設定（LESSONS C1: PASSへフォールバックしない）",
+            "either of g9b_skip_rate_absolute_max is unset (LESSONS C1: do not fall back to PASS)",
         )
     else:
         n_total_sr = len(rows)
@@ -1915,14 +1915,14 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
         threshold_text_sr = (
             f"skip_rate <= {effective_threshold:.5f}"
             f"(= anchor_old {g9b_anchor} x ratio_max {g9b_ratio_max}) "
-            f"AND skip_rate <= absolute_max {g9b_abs_max}（支配条項）"
+            f"AND skip_rate <= absolute_max {g9b_abs_max} (dominance clause)"
         )
 
         fail_reasons = []
         if skip_rate > effective_threshold:
-            fail_reasons.append(f"skip_rate={skip_rate:.5f} > 実効閾値={effective_threshold:.5f}")
+            fail_reasons.append(f"skip_rate={skip_rate:.5f} > effective threshold={effective_threshold:.5f}")
         if skip_rate > g9b_abs_max:
-            fail_reasons.append(f"skip_rate={skip_rate:.5f} > 絶対上限(支配条項)={g9b_abs_max}")
+            fail_reasons.append(f"skip_rate={skip_rate:.5f} > absolute upper limit (dominance clause)={g9b_abs_max}")
 
         if fail_reasons:
             result.add(
@@ -1933,19 +1933,19 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
             flags = []
             if ci_sr[1] > effective_threshold:
                 flags.append(
-                    f"CI上限={ci_sr[1]:.5f} が実効閾値={effective_threshold:.5f}を超える"
+                    f"CI upper bound={ci_sr[1]:.5f} exceeds the effective threshold={effective_threshold:.5f} (exceeded)"
                 )
             if skip_rate > g9b_anchor:
                 flags.append(
-                    f"skip_rate={skip_rate:.5f} > 旧アンカー={g9b_anchor}（点推定で旧より悪化）"
+                    f"skip_rate={skip_rate:.5f} > old anchor={g9b_anchor} (the point estimate is worse than the old one)"
                 )
             note_sr = ("FLAG: " + "; ".join(flags)) if flags else None
             result.add(
                 "skip_rate", "PASS", value=value_sr, threshold=threshold_text_sr, note=note_sr
             )
 
-    # Check 2d (G9-B): skip_rate_by_facet -- facet別の診断内訳。FAIL力なし（常にPASS）。
-    # facet_unclassified（facet空欄）行は分母から除外する（旧analyst算出手順に合わせる）。
+    # Check 2d (G9-B): skip_rate_by_facet -- breakdown diagnostics per facet. No FAIL power (always PASS).
+    # Rows with facet_unclassified (empty facet) are excluded from the denominator (to match the procedure of the old analysis).
     g9b_facet_anchor = config.get("reconstruct", {}).get("g9b_skip_rate_facet_anchor_old")
     g9b_facet_ratio_max = config.get("reconstruct", {}).get("g9b_skip_rate_facet_ratio_max")
     if g9b_facet_anchor is None or g9b_facet_ratio_max is None:
@@ -1953,7 +1953,7 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
             "skip_rate_by_facet",
             "PASS",
             note="reconstruct.g9b_skip_rate_facet_anchor_old / g9b_skip_rate_facet_ratio_max "
-            "のいずれかが未設定のため算出不能（診断用・FAIL力なし）",
+            "is unset, so it cannot be computed (diagnostic; no FAIL power)",
         )
     else:
         n_facet_unclassified = sum(1 for r in rows if not (r.get("facet") or ""))
@@ -1992,14 +1992,14 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
             "skip_rate_by_facet",
             "PASS",
             value={"by_facet": by_facet, "n_facet_unclassified_excluded": n_facet_unclassified},
-            threshold=f"facet別 anchor_old x ratio_max({g9b_facet_ratio_max})。診断用・FAIL力なし",
+            threshold=f"per-facet anchor_old x ratio_max({g9b_facet_ratio_max}). Diagnostic; no FAIL power",
             note=note_facet,
         )
 
     # Check 3: input count == output count (ok + skipped).
-    # 「入力CIF数」は 07_generate/scripts/collect.py の zip 展開後の
-    # <gen_id>/<cond>/cif/*.cif を数えることになる（design 12 §3-6）。
-    # rglob は再帰探索なので、この事情の変化によるロジック変更は不要。
+    # the "number of input CIFs" counts the
+    # <gen_id>/<cond>/cif/*.cif after the zip extraction of 07_generate/scripts/collect.py.
+    # rglob searches recursively, so no logic change is needed because of this change of circumstances.
     if not generated_root.exists():
         result.add("input_output_count_match", "FAIL", note=f"{generated_root} not found")
         return
@@ -2012,17 +2012,17 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
         threshold="n_input == n_ok + n_skipped",
     )
 
-    # --- G9-A: ラベルを使わない規則（2layer_count/3layer）の合算一致率 ---
+    # --- G9-A: agreement rate, summed, of the rules that do not use labels (2layer_count/3layer) ---
     # Design reference: docs/design/12_stage7_to_89_bridge_and_flip_check.md
-    # §10-4（r1 改訂。r0 の D9-A を事前登録ゲートとして格上げ）。
-    # 判定は need_flip_geom（幾何の生値）でのみ行う。need_flip_used は
-    # ラベル上書き後の値なので、2layer_label の一致率は自明に100%になり
-    # 意味を失う（design 12 §10-3(c)）。status は常に PASS（FAIL 力なし）。
+    # (A diagnostic that was upgraded to a pre-registered gate in a revision.)
+    # The decision is made only with need_flip_geom (the raw geometric value). need_flip_used is
+    # the value after the label override, so the agreement rate of 2layer_label would trivially be 100%
+    # and lose its meaning. status is always PASS (no FAIL power).
     if not index_csv.exists():
         result.add(
             "g9a_flip_agreement",
             "PASS",
-            note=f"{index_csv} not found -- generated_index.csv 未生成のため算出不能（FLAGのみ・ゲート力なし）",
+            note=f"{index_csv} not found -- cannot be computed because generated_index.csv has not been produced (FLAG only; no gate power)",
         )
         return
 
@@ -2030,7 +2030,7 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
         index_rows = list(csv.DictReader(f))
 
     def _tri_bool(v: Any) -> Any:
-        """"" -> "" (判定不能/未到達), それ以外は真偽値。None を False に潰さない。"""
+        """"" -> "" (cannot be decided / not reached), otherwise a boolean. None is not collapsed into False."""
         if v is None or str(v).strip() == "":
             return ""
         return str(v).strip().lower() in ("true", "1")
@@ -2043,14 +2043,14 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
         stem = Path(cif_name).stem
         label_lookup[(r.get("condition", ""), stem)] = _tri_bool(r.get("need_flip_label"))
 
-    n_total_all = len(rows)  # G9-A FLAG2/FLAG3 の分母＝Stage 9 が処理した全構造数
+    n_total_all = len(rows)  # G9-A FLAG2/FLAG3 denominator = the number of all structures processed by Stage 9
     n_2layer_label = sum(1 for r in rows if (r.get("flip_rule") or "") == "2layer_label")
     n_2layer_width_fallback = sum(
         1 for r in rows if (r.get("flip_rule") or "") == "2layer_width_fallback"
     )
 
-    # p_agree の分子・分母＝ラベルを使わない規則(2layer_count/3layer)のみ
-    # （design 12 §10-3(c): 2layer_label は自明一致になるため除外）。
+    # numerator and denominator of p_agree = only the rules that do not use labels (2layer_count/3layer)
+    # (2layer_label is excluded because it agrees trivially).
     comparable: list[dict[str, Any]] = []
     for r in rows:
         if r["status"] != "ok":
@@ -2077,8 +2077,8 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
             "g9a_flip_agreement",
             "PASS",
             note="reconstruct.g9a_p_agree_floor / g9a_width_fallback_flag_fraction / "
-            "g9a_label_flag_fraction のいずれかが未設定のため FLAG 判定を全てスキップ"
-            "（LESSONS C1: 取得不能を PASS 相当の無条件通過に読み替えない旨の明示）",
+            "either of g9a_label_flag_fraction is unset, so all FLAG decisions are skipped"
+            " (LESSONS C1: an explicit note that an unobtainable value is not read as an unconditional pass equivalent to PASS)",
         )
         return
 
@@ -2102,28 +2102,28 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
         + (f" ({frac_fallback:.4f})" if frac_fallback is not None else ""),
     ]
 
-    # FLAG2/FLAG3 は p_agree の算出可否（n_denominator）と独立に、常に評価する
-    # （n_denominator==0 でも 2layer_label/2layer_width_fallback の比率だけは
-    # 判定できるため、ここで早期 return せず両方の分岐で共有する）。
+    # FLAG2/FLAG3 are always evaluated, independently of whether p_agree can be computed (n_denominator)
+    # (even with n_denominator==0 only the ratios of 2layer_label/2layer_width_fallback
+    # can be decided, so there is no early return here and both branches share it).
     if frac_fallback is not None and frac_fallback > fallback_flag_frac:
         notes.append(
-            f"FLAG2: 2layer_width_fallback比率={frac_fallback:.4f} > {fallback_flag_frac}"
-            "（ラベルが使えない構造が想定より多い）"
+            f"FLAG2: 2layer_width_fallback ratio={frac_fallback:.4f} > {fallback_flag_frac}"
+            " (more structures than expected cannot use the label)"
         )
     if frac_label is not None and frac_label > label_flag_frac:
         notes.append(
-            f"FLAG3: 2layer_label比率={frac_label:.4f} > {label_flag_frac}"
-            "（9:9縮退が旧モデルの構成比から大きく増えている）"
+            f"FLAG3: 2layer_label ratio={frac_label:.4f} > {label_flag_frac}"
+            " (the 9:9 degeneracy has increased greatly from the composition ratio of the old model)"
         )
 
     n_denominator = len(comparable)
     threshold_text = (
-        f"p_agree >= {p_floor} (FLAG1); fallback比率 <= {fallback_flag_frac} (FLAG2); "
-        f"label比率 <= {label_flag_frac} (FLAG3)。すべて FAIL 力なし"
+        f"p_agree >= {p_floor} (FLAG1); fallback ratio <= {fallback_flag_frac} (FLAG2); "
+        f"label ratio <= {label_flag_frac} (FLAG3). None has FAIL power"
     )
 
     if n_denominator == 0:
-        notes.insert(0, "p_agree 算出不能（2layer_count/3layer の比較可能構造が0件）")
+        notes.insert(0, "p_agree cannot be computed (no comparable structures for 2layer_count/3layer)")
         value = {
             "p_agree": None,
             "ci_wilson95": None,
@@ -2148,14 +2148,14 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
     p_agree = n_agree / n_denominator
     ci = _wilson_ci(n_agree, n_denominator)
 
-    # FLAG1: 点推定が閾値未満、または CI 意味論（LESSONS C11）: 点推定は上回るが
-    # CI 下限が下回る場合は FLAG(CI) として区別して記録する。
+    # FLAG1: the point estimate is below the threshold, or CI semantics: the point estimate is above it but
+    # the CI lower bound is below it, which is recorded separately as FLAG(CI).
     if p_agree < p_floor:
-        notes.append(f"FLAG1: p_agree={p_agree:.4f} < {p_floor}（旧アンカー Wilson CI 下限）")
+        notes.append(f"FLAG1: p_agree={p_agree:.4f} < {p_floor} (lower end of the Wilson CI of the old anchor)")
     elif ci[0] < p_floor:
         notes.append(
-            f"FLAG(CI): 点推定 p_agree={p_agree:.4f} は {p_floor} 以上だが "
-            f"CI下限={ci[0]:.4f} が下回る"
+            f"FLAG(CI): point estimate p_agree={p_agree:.4f} is at least {p_floor}, but "
+            f"CI lower bound={ci[0]:.4f} is below it"
         )
 
     result.add(
@@ -2180,11 +2180,11 @@ def gate_09_reconstruct(config: dict[str, Any], result: GateResult) -> None:
 def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
     """G10-1..G10-10 + D10-A/D10-B/D10-C: Stage 10 evaluate gates.
 
-    Design reference: docs/design/13_stage10_evaluate.md §9-1 (正本表)。
-    G10-10 は r2 追加（非Pt構造の下流整合。設計図§12 r2-5）。
-    FLAG は既存ゲートの流儀（G7-5r / D7-A / D7-B）に合わせ、
-    status="PASS" + note先頭"FLAG: "で表現する。閾値がyamlに無ければ
-    PASSへフォールバックさせずFAILにする（LESSONS C1）。
+    Design reference: docs/design/13_stage10_evaluate.md §9-1 (reference table).
+    G10-10 was added (downstream consistency of non-Pt structures).
+    FLAG follows the style of the existing gates (G7-5r / D7-A / D7-B),
+    expressed as status="PASS" + the note starting with "FLAG: ". If the threshold is not in the yaml,
+    it is not allowed to fall back to PASS and becomes FAIL.
     """
     import csv
     import subprocess
@@ -2217,7 +2217,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
         with open(path, newline="", encoding="utf-8") as f:
             return list(csv.DictReader(f))
 
-    # --- G10-1: 集合整合（両 phase）---
+    # --- G10-1: set consistency (both phases) ---
     detail: dict[str, Any] = {}
     ok = True
     for phase in ("prerelax", "postrelax"):
@@ -2239,7 +2239,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
         threshold="count(novel&unique) <= count(novel) <= count(total), both phases",
     )
 
-    # --- G10-2: unwrap_z 合成テスト ---
+    # --- G10-2: unwrap_z synthetic test ---
     novelty_cfg = eval_cfg.get("novelty", {})
     min_cases = novelty_cfg.get("synthetic_test_cases")
     synth_rows = _read_csv(stats_dir / f"unwrap_synthetic_test_{gen_id}.csv")
@@ -2259,7 +2259,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
             threshold=f"n_cases >= {min_cases}; matched_after_unwrap all True; matched_before_unwrap has >=1 False",
         )
 
-    # --- G10-3: 件数整合 (a)(b)(c) ---
+    # --- G10-3: count consistency (a)(b)(c) ---
     g10_3_detail: dict[str, Any] = {}
     g10_3_ok = True
 
@@ -2293,10 +2293,10 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
         g10_3_ok = False
         g10_3_detail["c"] = "condfollow_raw_<gen_id>.csv or epa_raw.csv not found"
     else:
-        # r2改訂: condfollow_raw に composition (pure_pt/has_nonpt/all) 列が
-        # 追加されたため、G10-3(c) の「全構造」に対応する composition="all" の
-        # 行だけを拾う（絞らないと _COMPOSITIONS の反復順で先に出る pure_pt 行を
-        # 誤って拾い、件数が一致しなくなる）。
+        # Revision: because the composition (pure_pt/has_nonpt/all) column was
+        # added to condfollow_raw, only the rows with composition="all" corresponding to "all structures" of G10-3(c)
+        # are picked up (without restricting, the pure_pt row, which comes first in the iteration order of _COMPOSITIONS, would be
+        # picked up by mistake and the counts would not match).
         overall_row = next(
             (
                 r for r in condfollow_raw_rows
@@ -2336,7 +2336,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
         "(c) condfollow_raw overall n == epa_raw rows - excluded_uncond n",
     )
 
-    # --- G10-4: 掃引アーティファクトの存在 ---
+    # --- G10-4: existence of the sweep artifacts ---
     sweep_rows = _read_csv(stats_dir / f"ontarget_sweep_{gen_id}.csv")
     if sweep_rows is None:
         result.add("g10_4_sweep_artifacts_exist", "FAIL", note="ontarget_sweep_<gen_id>.csv not found")
@@ -2352,7 +2352,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
             threshold="tol_eV unique count == 60; evalpoint unique count == 2; scope unique count == 4",
         )
 
-    # --- G10-5: セル固定の自己検証 ---
+    # --- G10-5: self-verification of the fixed cell ---
     cell_drift_max = eval_cfg.get("relax_generated", {}).get("cell_drift_max_A")
     if relax_summary_rows is None:
         result.add("g10_5_cell_fixed", "FAIL", note="relax_generated_summary.csv not found")
@@ -2369,7 +2369,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
             threshold=f"< {cell_drift_max}",
         )
 
-    # --- G10-6: 切り出し原子数 ---
+    # --- G10-6: number of atoms cut out ---
     n_top_range = eval_cfg.get("relax_generated", {}).get("n_top_range")
     topn_dir = out_dir / "topn"
     if n_top_range is None:
@@ -2390,12 +2390,12 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
             threshold=f"all in {n_top_range}",
         )
 
-    # --- G10-7: 緩和収束率（FLAG のみ。FAIL 力なし）---
+    # --- G10-7: relaxation convergence rate (FLAG only. No FAIL power) ---
     flag_floor = eval_cfg.get("gates", {}).get("g10_relax_converged_flag_floor")
     if relax_summary_rows is None:
         result.add("g10_7_relax_converged_rate", "FAIL", note="relax_generated_summary.csv not found")
     elif flag_floor is None:
-        # silent fallback 禁止（LESSONS C1）: 閾値未設定は PASS へ逃がさず FAIL。
+        # no silent fallback: an unset threshold is not let through to PASS but FAIL.
         result.add("g10_7_relax_converged_rate", "FAIL", note="evaluate.gates.g10_relax_converged_flag_floor is unset")
     else:
         conv_rows = [r for r in relax_summary_rows if r.get("converged") in ("True", "False")]
@@ -2420,9 +2420,9 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
         notes = []
         if mean_all is not None and mean_all < flag_floor:
             if ci_all[1] < flag_floor:
-                notes.append(f"FLAG: mean(converged)={mean_all:.4f} < {flag_floor}（CI上限もfloor未満、確定）")
+                notes.append(f"FLAG: mean(converged)={mean_all:.4f} < {flag_floor} (the CI upper bound is also below the floor; confirmed)")
             else:
-                notes.append(f"FLAG: mean(converged)={mean_all:.4f} < {flag_floor}（CIがfloorをまたぐ、境界）")
+                notes.append(f"FLAG: mean(converged)={mean_all:.4f} < {flag_floor} (the CI straddles the floor; borderline)")
         result.add(
             "g10_7_relax_converged_rate",
             "PASS",
@@ -2439,7 +2439,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
             note="; ".join(notes) if notes else "no flags",
         )
 
-    # --- G10-8: 閾値の出所 ---
+    # --- G10-8: origin of the thresholds ---
     sigma_train_path = PROJECT_ROOT / "04_dataset" / "output" / "sigma_train.json"
     manifest_path = stats_dir / f"dft_selection_manifest_{gen_id}.json"
     ontarget_cfg = eval_cfg.get("ontarget", {})
@@ -2490,7 +2490,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
             note=None if not hardcode_hits else f"hardcode hits: {hardcode_hits[:5]}",
         )
 
-    # --- G10-9: ロバストネス（FLAG のみ。FAIL 力なし）---
+    # --- G10-9: robustness (FLAG only. No FAIL power) ---
     rho_floor = ontarget_cfg.get("robustness_rho_floor")
     tol_report_sigma = ontarget_cfg.get("tol_report_sigma")
     robustness_factors = ontarget_cfg.get("robustness_factors")
@@ -2555,7 +2555,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
             note=note9,
         )
 
-    # --- G10-10: 非Pt構造の下流整合（r2追加。設計図13 §12 r2-5、§9-1）---
+    # --- G10-10: downstream consistency of non-Pt structures (added) ---
     epa_raw_rows_full = _read_csv(PROJECT_ROOT / "08_epa_raw" / "output" / gen_id / "epa_raw.csv")
     nonpt_lookup: dict[tuple[str, str], int] = {}
     if epa_raw_rows_full is not None:
@@ -2565,9 +2565,9 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
     g10_10_detail: dict[str, Any] = {}
     g10_10_ok = True
 
-    # (a): novelty_unique_<phase>_<gen_id>.csv の n_nonPt>0 件数が、epa_raw.csv を
-    # そのCSV自身の (id, cond) 集合に制限した n_nonPt>0 件数と一致するか。
-    # 23 という実測値はコードにハードコードせず、epa_raw.csv から都度算出する。
+    # (a): whether the number of rows with n_nonPt>0 in novelty_unique_<phase>_<gen_id>.csv equals the number of rows with n_nonPt>0 of epa_raw.csv
+    # restricted to the (id, cond) set of that CSV itself.
+    # The measured value 23 is not hard-coded in the code but computed each time from epa_raw.csv.
     if epa_raw_rows_full is None:
         g10_10_ok = False
         g10_10_detail["a"] = "epa_raw.csv not found"
@@ -2595,7 +2595,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
             }
             g10_10_ok = g10_10_ok and a_ok
 
-    # (b): dft_candidates_<gen_id>.csv の全行が n_nonPt == 0。
+    # (b): all rows of dft_candidates_<gen_id>.csv have n_nonPt == 0.
     dft_candidates_rows = _read_csv(stats_dir / f"dft_candidates_{gen_id}.csv")
     if dft_candidates_rows is None:
         g10_10_ok = False
@@ -2609,7 +2609,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
         g10_10_detail["b"] = {"n_rows": len(dft_candidates_rows), "n_nonzero_n_nonPt": n_nonzero, "ok": b_ok}
         g10_10_ok = g10_10_ok and b_ok
 
-    # (c): condfollow_{raw,postrelax}_<gen_id>.csv に composition の3値がそろう。
+    # (c): condfollow_{raw,postrelax}_<gen_id>.csv has all three values of composition.
     for evalpoint_name in ("raw", "postrelax"):
         rows = _read_csv(stats_dir / f"condfollow_{evalpoint_name}_{gen_id}.csv")
         if rows is None:
@@ -2635,7 +2635,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
         "pure_pt/has_nonpt/all",
     )
 
-    # --- D10-A: ナイフエッジ診断（判定なし。報告のみ）---
+    # --- D10-A: knife-edge diagnostic (no decision. Report only) ---
     if manifest_path.exists():
         with open(manifest_path, encoding="utf-8") as f:
             manifest_data = json.load(f)
@@ -2652,7 +2652,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
     else:
         result.add("d10a_knife_edge_diagnostic", "PASS", note="dft_selection_manifest not found; nothing to report")
 
-    # --- D10-B: novelty/unique 率の分布（判定なし。報告のみ）---
+    # --- D10-B: distribution of novelty/unique rates (no decision. Report only) ---
     d10b_detail: dict[str, Any] = {}
     for phase in ("prerelax", "postrelax"):
         rows = _read_csv(stats_dir / f"novelty_unique_{phase}_{gen_id}.csv")
@@ -2675,7 +2675,7 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
         }
     result.add("d10b_novelty_unique_distribution", "PASS", value=d10b_detail, note="diagnostic only, no PASS/FAIL power")
 
-    # --- D10-C: RMSD 2群比較（報告完全性のみ判定。統計結果自体は判定しない）---
+    # --- D10-C: RMSD two-group comparison (only the completeness of the report is decided. The statistical result itself is not decided) ---
     test_json_path = stats_dir / f"rmsd_test_{gen_id}.json"
     if not test_json_path.exists():
         result.add("d10c_rmsd_two_tests", "PASS", note="FLAG: rmsd_test_<gen_id>.json not found")
@@ -2697,15 +2697,15 @@ def gate_10_evaluate(config: dict[str, Any], result: GateResult) -> None:
         )
 
 
-# 設計図26 §3-2 J-6-1: G11-5（パイロット×本投入の突合）のパイロット台帳。
-# 本設計図に凍結する固定値であり、stage11_selection_manifest.json の
-# pilot_id/pilot_cond（prepのたびに直近trackで上書きされる可変値。J-5-1と
-# 同型の病理）は使わない。ref_tracks は参照先 dft_epa_{t}.csv の合算対象
-# （D は gen_37 の行が healed 側の帳簿にあるため D∪healed の合算参照。
-# healed は healed 単独）。V はパイロット運用なし（None＝N/A）。
-# モジュールレベル定数にしているのは、G11-5 の受け入れ条件 A-J6-2(b)
-# （台帳が存在しない id を指すケースの反証）が、実データを一切改変せず
-# この定数のみを一時的に差し替えて検証できるようにするため。
+# Pilot ledger of G11-5 (cross-check of pilot x full submission).
+# These are fixed values frozen in the design, and the variable values pilot_id/pilot_cond
+# of stage11_selection_manifest.json (overwritten by the latest track at every prep;
+# a pathology of the same type) are not used. ref_tracks are the targets of the sum of the referenced dft_epa_{t}.csv
+# (for D, the row of gen_37 is in the ledger on the healed side, so the sum D+healed is referenced.
+# healed is healed alone). V has no pilot operation (None = N/A).
+# They are made module-level constants so that the acceptance condition of G11-5
+# (refuting the case where the ledger points at an id that does not exist) can be verified by temporarily replacing
+# only this constant, without modifying any real data.
 _G11_5_PILOT_LEDGER: dict[str, dict[str, Any] | None] = {
     "D": {"id": "gen_37", "cond": "epa_-4.8", "ref_tracks": ("D", "healed")},
     "healed": {"id": "gen_125", "cond": "epa_-4.8", "ref_tracks": ("healed",)},
@@ -2716,12 +2716,12 @@ _G11_5_PILOT_LEDGER: dict[str, dict[str, Any] | None] = {
 def _gate_11_dft_track_g(
     config: dict[str, Any], result: GateResult, project_root: Path | None = None
 ) -> None:
-    """設計図38 §3-4 手順6: Track G の gate（4 検査。D/healed/V の検査とは独立）。
+    """Gate of Track G (4 checks. Independent of the checks of D/healed/V).
 
-    G11-G1 Track G の全計算が収束 / G11-G2 件数（ref 10・ksp 1・cand = dft_candidates_G.csv の
-    dft_existing=False の件数）/ G11-G3 clean_110 の固定原子 45 個が POSCAR で F F F /
-    G11-G4 入力根（relax_trackg/）の入力ディレクトリ数が dft_trackg_energies.csv の Track G 行数と一致。
-    読む正本は collect が書く `dft_trackg_energies.csv`（接尾辞なしの既存ファイルは読まない）。
+    G11-G1 all Track G calculations converged / G11-G2 counts (ref 10, ksp 1, cand = the number of rows of dft_candidates_G.csv with
+    dft_existing=False) / G11-G3 the 45 fixed atoms of clean_110 are F F F in the POSCAR /
+    G11-G4 the number of input directories of the input root (relax_trackg/) equals the number of Track G rows of dft_trackg_energies.csv.
+    The reference read is `dft_trackg_energies.csv` written by collect (the existing file without a suffix is not read).
     """
     import csv
     import re
@@ -2742,15 +2742,15 @@ def _gate_11_dft_track_g(
         rows = list(csv.DictReader(f))
     g_rows = [r for r in rows if r["kind"].startswith("G_")]
 
-    # G1: 全計算が収束
+    # G1: all calculations converged
     not_conv = [r["name"] for r in g_rows if r["converged"] != "True"]
     result.add(
         "g11_G1_all_converged_G", "PASS" if (g_rows and not not_conv) else "FAIL",
         value={"n_track_g": len(g_rows), "n_not_converged": len(not_conv), "not_converged": not_conv[:10]},
-        threshold="Track G の全行（G_ref/G_ksp/G_cand）が converged（relax: reached required accuracy、sp: 電子ループ<NELM）",
+        threshold="all rows of Track G (G_ref/G_ksp/G_cand) are converged (relax: reached required accuracy, sp: electronic loop < NELM)",
     )
 
-    # G2: 件数
+    # G2: counts
     sys.path.insert(0, str(root / "11_dft" / "scripts"))
     import make_inputs
 
@@ -2770,11 +2770,11 @@ def _gate_11_dft_track_g(
         "g11_G2_counts_G", "PASS" if ok2 else "FAIL",
         value={"n_ref": len(got["G_ref"]), "n_ref_expected": len(exp_ref), "n_ksp": len(got["G_ksp"]),
                "n_ksp_expected": len(exp_ksp), "n_cand": len(got["G_cand"]), "n_cand_expected": n_cand_expected},
-        threshold="ref 10（clean_110・バルク 16^3 の 8 点・bulk_k20）・ksp 1 の名前が揃い、cand 件数 == "
-                  "dft_candidates_G.csv の dft_existing=False の件数",
+        threshold="the names of ref 10 (clean_110, 8 points of bulk 16^3, bulk_k20) and ksp 1 are all present, and the number of cand == "
+                  "the number of rows of dft_candidates_G.csv with dft_existing=False",
     )
 
-    # G3: clean_110 の固定原子 45 個が F F F
+    # G3: the 45 fixed atoms of clean_110 are F F F
     nfix = config.get("evaluate", {}).get("relax_generated", {}).get("nfix")
     poscar = run_root / "clean_110" / "POSCAR"
     n_fff = None
@@ -2782,46 +2782,46 @@ def _gate_11_dft_track_g(
         n_fff = sum(1 for ln in poscar.read_text().splitlines() if re.search(r"\sF\s+F\s+F\s*$", ln))
     result.add(
         "g11_G3_clean110_fixed_G", "PASS" if (n_fff is not None and n_fff == nfix) else "FAIL",
-        value={"n_FFF": n_fff, "nfix": nfix}, threshold="POSCAR の F F F 行数 == evaluate.relax_generated.nfix",
+        value={"n_FFF": n_fff, "nfix": nfix}, threshold="number of F F F lines of the POSCAR == evaluate.relax_generated.nfix",
     )
 
-    # G4: 入力根の分岐（inputs 根 = relax_trackg/）
+    # G4: branching of the input root (inputs root = relax_trackg/)
     n_dirs = sum(1 for r in g_rows if (run_root / r["name"] / "POSCAR").exists())
     result.add(
         "g11_G4_inputs_root_G", "PASS" if (g_rows and n_dirs == len(g_rows)) else "FAIL",
         value={"n_track_g_rows": len(g_rows), "n_dirs_with_POSCAR": n_dirs},
-        threshold="Track G の各行に対応する relax_trackg/<name>/POSCAR が存在する",
+        threshold="relax_trackg/<name>/POSCAR exists for each row of Track G",
     )
 
 
 def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = None) -> None:
     """G11-1..G11-5 + D11-A/D11-B: Stage 11 DFT gates.
 
-    Design reference: docs/design/14_stage11_dft.md §9-1 (正本表)、
-    設計図26 §3-2（J-1〜J-5。track対応・G11-1母集団再定義）。
+    Design reference: docs/design/14_stage11_dft.md §9-1 (reference table),
+    section 3-2 of the track-support revision (the redefinition of the track-aware G11-1 population).
 
-    `track`（"D"/"healed"/"V"）は必須。呼び出し側（`main()`）が
-    `--stage 11_dft` のとき `--track` 省略を sys.exit するが、本関数を直接
-    呼ぶ経路のためにここでも二重に弾く（LESSONS C1）。読み込むファイルは
-    `dft_epa_{track}.csv` / `mace_vs_dft_stats_{track}.json`（接尾辞なし
-    ファイルへのフォールバックは行わない・設計図26 J-2）。全チェック名に
-    `_{track}` 接尾辞を付ける（設計図26 J-3。`runner.py:160-163` が gate
-    JSON の最新1件しか見ないため、複数トラックのチェックを同一 JSON 内で
-    共存させる必要がある。トラック間の引き継ぎは `main()` 側の
-    `_merge_inherited_track_checks()` が行う・J-4）。
+    `track` ("D"/"healed"/"V") is required. The caller (`main()`) exits with sys.exit if `--track` is omitted for
+    `--stage 11_dft`, but it is also rejected here, doubly, for paths that call this function directly.
+    The files read are
+    `dft_epa_{track}.csv` / `mace_vs_dft_stats_{track}.json` (there is no fallback to files
+    without a suffix). A `_{track}` suffix is given to all check names
+    (because `runner.py:160-163` looks only at the latest one gate
+    JSON, the checks of several tracks must coexist in the same JSON.
+    The carry-over between tracks is done by
+    `_merge_inherited_track_checks()` on the `main()` side).
 
-    G11-1（件数整合）の母集団定義は設計図26 J-5（2026-08-15 D4 ユーザー裁定
-    ＝案C「トラック別＋合算恒等」）で確定した。台帳は
-    `track_assignment.csv`（D/healed。track列でフィルタ）/
-    `track_v_assignment.csv`（V。`selected=="True"` 行）とし、
-    `stage11_selection_manifest.json` の `n_selected` は使わない（J-5-1。
-    prep のたびに直近トラックで上書きされる可変値のため）。per-track
-    三者一致に加え、D+healed の合算恒等 `g11_1_union_identity`（track接尾辞
-    なし・毎回ディスクから再計算・非inherited）を新設する（J-5-3）。
+    The population definition of G11-1 (count consistency) was fixed by a user decision
+    (plan C, "per track + sum identity"). The ledgers are
+    `track_assignment.csv` (D/healed; filtered by the track column) /
+    `track_v_assignment.csv` (V; rows with `selected=="True"`), and
+    `n_selected` of `stage11_selection_manifest.json` is not used (it is
+    a variable value overwritten by the latest track at every prep). In addition to the per-track
+    three-way agreement, the sum identity `g11_1_union_identity` of D+healed (no track suffix;
+    recomputed from disk every time; not inherited) is newly added.
 
-    FLAG は既存ゲートの流儀（G7-5r / D7-A / D7-B / G10-*）に合わせ、
-    status="PASS" + note先頭"FLAG: "で表現する。閾値がyamlに無ければ
-    PASSへフォールバックさせずFAILにする（LESSONS C1）。
+    FLAG follows the style of the existing gates (G7-5r / D7-A / D7-B / G10-*),
+    expressed as status="PASS" + the note starting with "FLAG: ". If the threshold is not in the yaml,
+    it is not allowed to fall back to PASS and becomes FAIL.
     """
     import csv
 
@@ -2832,7 +2832,7 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
         )
 
     if track == "G":
-        # 設計図38 §3-4 手順6: Track G は専用の検査（D/healed/V のコード経路には触れない）。
+        # Track G has its own checks (the code paths of D/healed/V are not touched).
         _gate_11_dft_track_g(config, result)
         return
 
@@ -2875,21 +2875,21 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
         with open(path, newline="", encoding="utf-8") as f:
             return list(csv.DictReader(f))
 
-    # 設計図26 §3-2 J-2: track接尾辞付きファイルを読む(接尾辞なしdft_epa.csv
-    # へのフォールバックは行わない)。G11-1のn_epa_rows(J-5-2)にも用いる。
-    # (旧 stage11_selection_manifest.json の読み込みはG11-5専用の前処理
-    # だったが、J-6でmanifest.pilot_id/pilot_condを使わなくなったため削除。
-    # 他ゲートでは使用されていないことを実装前にgrepで確認済み。)
+    # Read the file with the track suffix (no fallback to the dft_epa.csv
+    # without a suffix). It is also used for n_epa_rows of G11-1.
+    # (The reading of the old stage11_selection_manifest.json was a preprocessing only for G11-5, but
+    # since manifest.pilot_id/pilot_cond are no longer used, it was removed.
+    # It was confirmed by grep before implementation that no other gate uses it.)
     epa_rows = _read_csv(out_dir / f"dft_epa_{track}.csv")
 
-    # --- G11-1: 件数三者一致（設計図26 J-5。D4裁定=案C「トラック別＋合算
-    # 恒等」で確定。台帳はtrack_assignment.csv(D/healed)/
-    # track_v_assignment.csv(V)。manifest.n_selectedはJ-5-1により不使用
-    # =prepのたびに直近trackで上書きされる可変値のため） ---
+    # --- G11-1: three-way count agreement (per-track ledgers + sum identity,
+    # decided by the user. The ledgers are
+    # track_assignment.csv (D/healed) / track_v_assignment.csv (V). manifest.n_selected is not used,
+    # because it is a variable value overwritten by the latest track at every prep) ---
     def _ledger_pairs_for_track(t: str) -> list[tuple[str, str]] | None:
-        """台帳の (cond, id) 一覧。D/healed は track_assignment.csv の
-        track列一致行、V は track_v_assignment.csv の selected=="True" 行
-        （J-5-1）。台帳ファイルが無ければ None。"""
+        """List of (cond, id) of the ledger. For D/healed, the rows of track_assignment.csv whose
+        track column matches; for V, the rows of track_v_assignment.csv with selected=="True".
+        If the ledger file does not exist, None."""
         if t in ("D", "healed"):
             rows = _read_csv(out_dir / "track_assignment.csv")
             if rows is None:
@@ -2909,8 +2909,8 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
         )
     else:
         n_ledger = len(ledger_pairs)
-        # J-5-2: 入力根のうち台帳(cond,id)に一致するディレクトリ数
-        # (根の全ディレクトリ数ではない。inputs/はD+healedの37件同居のため)。
+        # Number of directories of the input root that match the ledger (cond,id)
+        # (not the total number of directories of the root. inputs/ holds the 37 of D+healed together).
         inputs_root = out_dir / ("inputs" if track in ("D", "healed") else "inputs_trackv")
         n_input_dirs = sum(
             1 for cond, cand_id in ledger_pairs
@@ -2923,15 +2923,15 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
             "PASS" if ok else "FAIL",
             value={"n_ledger": n_ledger, "n_input_dirs": n_input_dirs, "n_epa_rows": n_epa_rows},
             threshold=(
-                f"{ledger_file} 台帳の (cond,id) 該当行数 == 台帳(cond,id)に一致する"
-                f"{inputs_root.name}/ 配下ディレクトリ数 == dft_epa_{track}.csv 行数"
-                "（設計図26 J-5-1/J-5-2）"
+                f"{ledger_file} number of matching ledger rows (cond,id) == number of directories of the ledger (cond,id) found under "
+                f"{inputs_root.name}/ == number of rows of dft_epa_{track}.csv"
+                " (reference: per-track agreement)"
             ),
         )
 
-    # --- 補助: 合算恒等 g11_1_union_identity（設計図26 J-5-3・新設）。
-    # trackに依らず毎回ディスクからD+healedを再計算する(非inherited)。
-    # Vは目的が異なる(MLIP精度検証)ため合算に含めない。
+    # --- auxiliary: sum identity g11_1_union_identity (newly added).
+    # Recompute D+healed from disk every time regardless of track (not inherited).
+    # V is not included in the sum because its purpose differs (MLIP accuracy check).
     ledger_all = _read_csv(out_dir / "track_assignment.csv")
     epa_d_union = _read_csv(out_dir / "dft_epa_D.csv")
     epa_healed_union = _read_csv(out_dir / "dft_epa_healed.csv")
@@ -2945,7 +2945,7 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
         ]
         result.add(
             "g11_1_union_identity", "PASS",
-            note=f"FLAG: 判定不能（未検出: {', '.join(missing)}）。両CSVが揃うまでsilent skipしない（設計図26 J-5-3・C1/C20）",
+            note=f"FLAG: cannot be decided (not found: {', '.join(missing)}). No silent skip until both CSVs exist (see the design)",
         )
     else:
         n_ledger_total = len(ledger_all)
@@ -2969,12 +2969,12 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
                 "overlap_sample": sorted(overlap)[:10],
             },
             threshold=(
-                "n_epa_rows_D + n_epa_rows_healed == track_assignment.csv 全行数（=候補全数37）"
-                " かつ D/healed の (cond,id) 集合が互いに素（設計図26 J-5-3。V は対象外）"
+                "n_epa_rows_D + n_epa_rows_healed == the number of all rows of track_assignment.csv (= all 37 candidates)"
+                " and the (cond,id) sets of D/healed are disjoint (V is not a target)"
             ),
         )
 
-    # --- G11-2: DFT収束 ---
+    # --- G11-2: DFT convergence ---
     if epa_rows is None:
         result.add(f"g11_2_dft_converged_{track}", "FAIL", note=f"dft_epa_{track}.csv not found")
     else:
@@ -2987,7 +2987,7 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
         elif rate == 1.0:
             status, note = "PASS", "no flags"
         elif rate is not None and rate >= 0.90 and n_conv >= 15:
-            status, note = "PASS", f"FLAG: rate={rate:.4f} in [0.90,1.0) with n_converged={n_conv}>=15 (除外開示のうえ続行可)"
+            status, note = "PASS", f"FLAG: rate={rate:.4f} in [0.90,1.0) with n_converged={n_conv}>=15 (may proceed after disclosing the exclusions)"
         else:
             status, note = "FAIL", f"rate={rate} n_converged={n_conv} below FLAG floor (0.90, n>=15)"
         result.add(
@@ -3017,11 +3017,11 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
 
             if mae <= 0.050:
                 if ci[1] > 0.050:
-                    status, note = "PASS", f"FLAG: MAE点推定{mae:.4f}<=0.050だがbootstrap95%CI上限{ci[1]:.4f}が閾値を跨ぐ(§9-2)"
+                    status, note = "PASS", f"FLAG: MAE point estimate {mae:.4f}<=0.050 but the bootstrap 95% CI upper bound {ci[1]:.4f} straddles the threshold"
                 else:
                     status, note = "PASS", "no flags"
             elif mae <= 0.100:
-                status, note = "PASS", f"FLAG: MAE={mae:.4f} in (0.050,0.100] (定義齟齬を調査、ユーザー判断)"
+                status, note = "PASS", f"FLAG: MAE={mae:.4f} in (0.050,0.100] (investigate the definition discrepancy; user decision)"
             else:
                 status, note = "FAIL", f"MAE={mae:.4f} > 0.100"
             result.add(
@@ -3032,11 +3032,11 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
                     "bootstrap_ci95": list(ci), "facet_mae_eV": facet_mae,
                 },
                 threshold="<=0.050 PASS; (0.050,0.100] FLAG; >0.100 FAIL; "
-                "bootstrap95%CI上限>0.050ならPASSをFLAGへ降格(§9-2 CI意味論)",
+                "if the bootstrap 95% CI upper bound > 0.050, downgrade PASS to FLAG (CI semantics)",
                 note=note,
             )
 
-    # --- G11-4: 切り出し恒等 ---
+    # --- G11-4: identity of the cut ---
     n_top_range = config.get("evaluate", {}).get("relax_generated", {}).get("n_top_range")
     post_relax_rows = _read_csv(PROJECT_ROOT / "10_evaluate" / "output" / gen_id / "post_relax_epa.csv")
     if epa_rows is None or post_relax_rows is None or n_top_range is None:
@@ -3069,9 +3069,9 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
             threshold=f"all converged rows: N_top_dft == N_top_mace and N_top in {n_top_range}",
         )
 
-    # --- G11-5: パイロット×本投入の突合（C8）【設計図26 J-6 で確定】。
-    # 台帳は _G11_5_PILOT_LEDGER に凍結（J-6-1）。manifest.pilot_id/
-    # pilot_cond は使わない。V はパイロット運用なし（None）。 ---
+    # --- G11-5: cross-check of pilot x full submission.
+    # The ledger is frozen in _G11_5_PILOT_LEDGER. manifest.pilot_id/
+    # pilot_cond are not used. V has no pilot operation (None). ---
     pilot = _G11_5_PILOT_LEDGER.get(track)
     if pilot is None:
         result.add(
@@ -3083,7 +3083,7 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
         pilot_cond = pilot["cond"]
         ref_tracks = pilot["ref_tracks"]
         ref_desc = " ∪ ".join(f"dft_epa_{t}.csv" for t in ref_tracks)
-        # 自トラック分は既に読み込み済みの epa_rows を再利用し、二重読みしない。
+        # Reuse the epa_rows already read for the own track and do not read twice.
         ref_rows_by_track = {
             t: (epa_rows if t == track else _read_csv(out_dir / f"dft_epa_{t}.csv"))
             for t in ref_tracks
@@ -3094,7 +3094,7 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
                 f"g11_5_pilot_check_{track}", "FAIL",
                 note=(
                     f"{', '.join(f'dft_epa_{t}.csv' for t in missing)} not found "
-                    f"(pilot ref={ref_desc}, 設計図26 J-6-1 台帳)"
+                    f"(pilot ref={ref_desc}, pilot ledger)"
                 ),
             )
         else:
@@ -3107,7 +3107,7 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
                     f"g11_5_pilot_check_{track}", "FAIL",
                     note=(
                         f"pilot id={pilot_id} cond={pilot_cond} not found in {ref_desc} "
-                        f"(設計図26 J-6-1 台帳; pilot not collected)"
+                        f"(pilot ledger; pilot not collected)"
                     ),
                 )
             elif pilot_row.get("status") != "converged" or pilot_row.get("delta_eV") in (None, ""):
@@ -3119,20 +3119,20 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
             else:
                 d = abs(float(pilot_row["delta_eV"]))
                 if d <= 0.050:
-                    status, note = "PASS", "no flags (本投入可)"
+                    status, note = "PASS", "no flags (full submission allowed)"
                 elif d <= 0.100:
-                    status, note = "PASS", f"FLAG: |delta_eV|={d:.4f} in (0.050,0.100] (投入前にユーザー報告)"
+                    status, note = "PASS", f"FLAG: |delta_eV|={d:.4f} in (0.050,0.100] (report to the user before submission)"
                 else:
-                    status, note = "FAIL", f"|delta_eV|={d:.4f} > 0.100 (本投入を保留しユーザー判断)"
+                    status, note = "FAIL", f"|delta_eV|={d:.4f} > 0.100 (hold the full submission and ask the user)"
                 result.add(
                     f"g11_5_pilot_check_{track}", status,
                     value={"pilot_id": pilot_id, "pilot_cond": pilot_cond, "abs_delta_eV": d, "ref": ref_desc},
-                    threshold="<=0.050 PASS(本投入可); (0.050,0.100] FLAG; >0.100 FAIL(停止)",
+                    threshold="<=0.050 PASS (full submission allowed); (0.050,0.100] FLAG; >0.100 FAIL (stop)",
                     note=note,
                 )
 
-    # --- D11-A: MACE vs DFT 相関（診断のみ。FAIL力なし） ---
-    # 設計図26 J-2: track接尾辞付きファイルを読む(接尾辞なしフォールバック無し)
+    # --- D11-A: MACE vs DFT correlation (diagnostic only. No FAIL power) ---
+    # Read the file with the track suffix (no fallback to the file without a suffix)
     stats_path = out_dir / f"mace_vs_dft_stats_{track}.json"
     if stats_path.exists():
         with open(stats_path, encoding="utf-8") as f:
@@ -3152,7 +3152,7 @@ def gate_11_dft(config: dict[str, Any], result: GateResult, track: str | None = 
             note=f"mace_vs_dft_stats_{track}.json not found; nothing to report",
         )
 
-    # --- D11-B: EPA_dft vs Stage 8 raw EPA（診断のみ） ---
+    # --- D11-B: EPA_dft vs Stage 8 raw EPA (diagnostic only) ---
     if stats_path.exists():
         with open(stats_path, encoding="utf-8") as f:
             stats = json.load(f)
@@ -3191,20 +3191,20 @@ GATE_FUNCTIONS: dict[str, Callable[[dict[str, Any], GateResult], None]] = {
 
 
 def _merge_inherited_track_checks(result: GateResult, gen_id: str | None) -> None:
-    """設計図26 §3-2 J-4。Stage 11 専用。`--track` は「今回追加/更新する
-    トラック」を指す。同一 `gen_id` の直近（ファイル名のタイムスタンプ順で
-    最新） gate JSON に載っていたチェックのうち、今回すでに書かれた名前
-    （=今回のトラックのチェック、J-3 の `_{track}` 接尾辞で別名なので通常は
-    重複しない）と重複しないものを `result.checks` へ引き継ぐ。
+    """Stage 11 only. `--track` refers to "the track added/updated this time".
+    Among the checks contained in the latest (in the order of the time stamp in the file name)
+    gate JSON of the same `gen_id`, those that do not duplicate a name already written this time
+    (= the checks of this track; normally no duplication because the `_{track}` suffix gives a different name) are
+    carried over into `result.checks`.
 
-    `runner.py:160-163` は gates ディレクトリの最新1件のみを採用するため、
-    本関数を通さないと過去に評価した他トラックのチェックが上流ゲート検査
-    から消える（J-3 の理由）。
+    `runner.py:160-163` adopts only the latest one of the gates directory,
+    so without passing through this function, the checks of other tracks evaluated in the past would vanish from the upstream-gate check
+    (the reason for the suffix).
 
-    引き継いだチェックには `inherited_from: <元の gate ファイル名>` を追加
-    する（元の `status`/`value`/`threshold`/`note` は一切改変しない・
-    A-G12）。引き継ぎ元が存在しなければ何もしない（今回のトラックのみを
-    書く）。
+    A carried-over check gets `inherited_from: <name of the original gate file>` added
+    (the original `status`/`value`/`threshold`/`note` are never modified).
+    If the source of the carry-over does not exist, nothing is done (only this track is
+    written).
     """
     if not gen_id:
         return
@@ -3223,14 +3223,14 @@ def _merge_inherited_track_checks(result: GateResult, gen_id: str | None) -> Non
         candidates.append((path.name, data))
     if not candidates:
         return
-    # ファイル名 `gate_<YYYYmmdd-HHMMSS>_<gen_id>.json` は文字列ソート=
-    # 時系列ソートに一致する（`GateResult.save()` のtimestamp書式）。
+    # The file name `gate_<YYYYmmdd-HHMMSS>_<gen_id>.json` has string sort =
+    # chronological sort (the timestamp format of `GateResult.save()`).
     candidates.sort(key=lambda c: c[0])
     prev_name, prev_data = candidates[-1]
     prev_checks = prev_data.get("checks", {})
     for name, check in prev_checks.items():
         if name in result.checks:
-            continue  # 今回のトラックのチェックが同名で存在する場合は引き継がない(今回優先)
+            continue  # if a check of this track exists under the same name, it is not carried over (this one takes precedence)
         inherited = dict(check)
         inherited["inherited_from"] = prev_name
         result.checks[name] = inherited
@@ -3242,9 +3242,9 @@ def main() -> None:
     parser.add_argument(
         "--track", default=None, choices=["D", "healed", "V", "G"],
         help=(
-            "--stage 11_dft のみ必須（design 26 §3-2 J-1）: dft_epa_{track}.csv / "
-            "mace_vs_dft_stats_{track}.json を読む。省略時のフォールバックは無い"
-            "（config.dft.track へも降りない）。11_dft 以外のステージでは無視される。"
+            "required only for --stage 11_dft: reads dft_epa_{track}.csv / "
+            "mace_vs_dft_stats_{track}.json. There is no fallback when omitted "
+            "(it does not fall back to config.dft.track either). Ignored for stages other than 11_dft."
         ),
     )
     args = parser.parse_args()
@@ -3254,14 +3254,14 @@ def main() -> None:
     result = GateResult(args.stage, gen_id=gen_id)
 
     if args.stage == "11_dft":
-        # 設計図26 §3-2 J-1: --track 省略時のフォールバックは無い。
+        # No fallback when --track is omitted.
         if not args.track:
             sys.exit(
                 "ERROR: --stage 11_dft requires --track {D,healed,V,G} "
                 "(design 26 §3-2 J-1; no default, no config.dft.track fallback)."
             )
         gate_11_dft(config, result, track=args.track)
-        _merge_inherited_track_checks(result, gen_id)  # 設計図26 J-4
+        _merge_inherited_track_checks(result, gen_id)  # carry-over between tracks
     else:
         GATE_FUNCTIONS[args.stage](config, result)
 

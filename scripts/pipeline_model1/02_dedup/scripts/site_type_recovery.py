@@ -14,14 +14,14 @@ approach" proposed as a fallback path via nearest-site PBC distance).
 Reading the inline comment is exact (no distance-threshold ambiguity) and
 needs no facet/mode-keyed cache, so this module implements only that path.
 
-移植元: なし（新規、01_enumerate/scripts/enumerate_defects.py の出力仕様に依拠）
-移植先: pt-surface-model-for-paper 02_dedup（Stage 2）
+Ported from: none (new; relies on the output format of 01_enumerate/scripts/enumerate_defects.py)
+Ported to: the fragment-cell model pipeline, stage 02_dedup
 
-設計判断（implementer裁量、docs/design/04_stage2_dedup_multikey_v2.md §1.3の主案から変更）:
-  設計図の主案は adsorption_sites.txt との PBC 最近接マッチングだったが、
-  CIF自体に生成時のsite typeがコメントとして埋め込まれていることを確認したため、
-  そちらを直接読む方式に変更した（100行以内の制約は変わらず満たすが、
-  距離計算・キャッシュ・fractional/PBC変換が不要になり、より確実）。
+Design decision (changed from the main plan of the design document):
+  The main plan was PBC nearest-site matching against adsorption_sites.txt,
+  but the CIF itself carries the site type assigned at generation time as a
+  comment, so the comment is read directly (the 100-line limit is still met;
+  no distance, cache or fractional/PBC conversion is needed, so it is more reliable).
 """
 from __future__ import annotations
 
@@ -51,7 +51,7 @@ def recover_site_types(cif_path: str | Path) -> tuple[str, ...]:
         ValueError: if a `Pt_ads_N` line is present but has no parseable
             `# <TYPE> SITE` comment (should never happen for Stage 1
             output; treated as a hard failure per join-failure-intolerance
-            policy, design doc §1.2).
+            policy, design document).
     """
     path = Path(cif_path)
     types: list[str] = []

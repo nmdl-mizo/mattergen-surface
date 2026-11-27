@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""dft_parity: MACE事後緩和EPA vs DFT EPAのparity図（トラックD/healed/V、3系列1パネル）。
+"""dft_parity: parity figure of MACE post-relaxation EPA vs DFT EPA (Track D/healed/V, 3 series in one panel).
 
-参照元（スタイル参照のみ。読み取り専用の指示済み参照元。データ・数値は一切参照しない）:
-  make_figs_B.py（F4c部）・make_F5_parity.py
+Reference (style reference only. A read-only designated reference source. Data and numbers are not referenced at all):
+  make_figs_B.py (F4c part), make_F5_parity.py
 
-データ: `11_dft/output/<gen_id>/dft_epa_{D,healed,V}.csv` の status=="converged" 行の
-EPA_mace_post(x軸) vs EPA_dft(y軸)。恒等線・±band_ev の帯を描画する。
-注記のMAE(meV)/95%CI/nは `12_paper/output/dft_validation_<gen_id>.json` の
-tracks.<track>.transcription をそのまま転記する（再計算・再丸め禁止。設計図29 §3.2b）。
+Data: the rows with status=="converged" of `11_dft/output/<gen_id>/dft_epa_{D,healed,V}.csv`,
+EPA_mace_post (x axis) vs EPA_dft (y axis). The identity line and the band of +-band_ev are drawn.
+The MAE (meV) / 95% CI / n of the annotation are transcribed as they are from tracks.<track>.transcription of
+`12_paper/output/dft_validation_<gen_id>.json` (no recomputation or re-rounding).
 
-配色は既存6内容と同じ新配色（facet色）。トラックの区別はマーカー形状で行う
-（実装者判断: D=o / healed=s / V=^。設計図29 §3.2b「マーカー形状等で行う【実装者判断可】」）。
+The colours are the same new colours (facet colours) as the other 6 contents. Tracks are distinguished by marker shapes
+(implementer's decision: D=o / healed=s / V=^).
 
-F6整合検査（各トラック点数==stats JSON n_converged、注記のMAE/CI/nがJSONとバイト同値、
-structures_D行数==novelty_expected_n）は s5_figures.py 側で全モジュール計算後にまとめて
-実行する（fig_dft_novel_validationの出力にも依存するため。設計図29 §3.2b）。
+The F6 consistency check (the number of points per track == n_converged of the stats JSON, the MAE/CI/n of the annotation byte-equal to the JSON,
+the number of rows of structures_D == novelty_expected_n) is run together on the s5_figures.py side after all
+modules have been computed (because it also depends on the output of fig_dft_novel_validation).
 
 Design reference: docs/design/29_paper_figures_graphs.md §3.2b
 """
@@ -69,15 +69,15 @@ def compute(dft_dfs: dict[str, Any], cfg_dft: dict[str, Any]) -> dict[str, Any]:
             "dft_epa_<track>": "11_dft/output/<gen_id>/dft_epa_{D,healed,V}.csv (status==converged)",
             "dft_validation_json": (
                 "12_paper/output/dft_validation_<gen_id>.json "
-                "(tracks.<track>.transcription を転記のみ。再計算・再丸め禁止)"
+                "(tracks.<track>.transcription is only transcribed. No recomputation or re-rounding)"
             ),
         },
         "band_ev": band_ev,
         "tracks": tracks,
         "per_track": per_track,
     }
-    # F6はs5_figures.py側で全モジュール横断(structures_D行数を含む)のため、
-    # モジュール単体のchecksは空にする(design 29 §3.2bのF6を参照)。
+    # F6 is cross-module on the s5_figures.py side (including the number of rows of structures_D), so
+    # the checks of a single module are left empty (see F6).
     checks: dict[str, Any] = {}
     plot_data = {"points": plot_points, "band_ev": band_ev, "tracks": tracks}
     return {"numbers": numbers, "checks": checks, "plot_data": plot_data}

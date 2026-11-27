@@ -1,16 +1,16 @@
 #!/usr/bin/env python
-"""設計図71 r3 段S1（再実行）: ラベル定数を gamma_top_asym（label_offset）に差し替えた新ラベルと分割。
+"""Stage S1 (re-run): new label and split with the label constant replaced by gamma_top_asym (label_offset).
 
-s1_build.py（r2・gamma_clean_sym）は変更せず、同じ手順を新定数で実行する別スクリプト。
-- 入力・分割規則は s1_build.py と同じ（train.csv→val.csv の順に結合、gamma の三分位 (g>=q1)+(g>=q2)、層ごとに random.Random(42) で shuffle、
-  test=val=round(0.1 n_s)）。ラベル = γ_rel + label_offset（label_offset = constants.json の gamma_top_asym）。
-- 出力: V3/data/csv_top/{train,val,test}.csv（既存の V3/data/csv/ は読むだけ）、V3/results/split_summary_top.csv、s1_top_ac.json。
-- constants.json に追加（既存キーは消さない）: label_offset_key="gamma_top_asym"、label_offset、aux_q01_top（新 train の gamma の 1 パーセンタイル）、
-  aux_t1_top、targets_abs_top{t_1,t_m,t_3}、n_train_top、train_gamma_top_mean。`label_offset` が既にあれば停止（再実行禁止）。
-- AC-S1-1（全行で label - γ_rel(元) - label_offset の最大絶対値 < 1e-9、1,014 件、重複 0）、AC-S1-R3（csv_top の各 split の material_id 集合が
-  csv/ の同じ split と完全一致）。WT の num_atoms_distribution.py は触らない（N 件数は同一 id 集合なので r2 のキーのまま有効。R3 が保証）。
-AC-S1-4（torch が要る）は tests の test_ac_s1_4_numatoms_key_matches_train を V3_CSV_DIR=csv_top で GPU ノードで実行する（s1_top_check.sbatch）。
-使い方（mace-mh の python・hx17-22）: python s1_build_top.py --run <V3> --src <SRC>
+A separate script that runs the same procedure as s1_build.py (r2, gamma_clean_sym), which is left unchanged, with the new constant.
+- Inputs and split rule are the same as in s1_build.py (concatenate train.csv then val.csv, gamma terciles (g>=q1)+(g>=q2), shuffle each stratum with random.Random(42),
+  test=val=round(0.1 n_s)). Label = gamma_rel + label_offset (label_offset = gamma_top_asym in constants.json).
+- Output: V3/data/csv_top/{train,val,test}.csv (the existing V3/data/csv/ is only read), V3/results/split_summary_top.csv, s1_top_ac.json.
+- Added to constants.json (existing keys are not deleted): label_offset_key="gamma_top_asym", label_offset, aux_q01_top (1st percentile of gamma in the new train set),
+  aux_t1_top, targets_abs_top{t_1,t_m,t_3}, n_train_top, train_gamma_top_mean. Stops if `label_offset` already exists (no re-run).
+- Check 1 (for all rows the maximum absolute value of label - gamma_rel(original) - label_offset < 1e-9, 1,014 rows, no duplicates) and check R3 (the material_id set of each split in csv_top
+  is exactly equal to that of the same split in csv/). num_atoms_distribution.py of WT is not touched (the N counts come from the same id set, so the r2 keys stay valid; guaranteed by R3).
+The numatoms-key check (needs torch) runs test_ac_s1_4_numatoms_key_matches_train of the tests with V3_CSV_DIR=csv_top on a GPU node (s1_top_check.sbatch).
+Usage (python of mace-mh, on a CPU cluster node): python s1_build_top.py --run <V3> --src <SRC>
 """
 from __future__ import annotations
 
@@ -38,14 +38,14 @@ def main() -> int:
     fc = run / "results" / "constants.json"
     consts = json.loads(fc.read_text())
     if "label_offset" in consts:
-        print("FATAL: constants.json に label_offset が既にある（再実行禁止）", file=sys.stderr)
+        print("FATAL: constants.json already has label_offset (re-running is forbidden)", file=sys.stderr)
         return 2
-    off = float(consts["gamma_top_asym"])  # KeyError で停止（C1）
+    off = float(consts["gamma_top_asym"])  # stops with KeyError if absent
     out = run / "data" / "csv_top"
     out.mkdir(parents=True, exist_ok=True)
     for s in ("train", "val", "test"):
         if (out / f"{s}.csv").exists():
-            print(f"FATAL: {out / s}.csv が既に存在（上書き禁止）", file=sys.stderr)
+            print(f"FATAL: {out / s}.csv already exists (overwriting is forbidden)", file=sys.stderr)
             return 2
     rows = read_rows(src / "data/csv/train.csv") + read_rows(src / "data/csv/val.csv")
     assert len(rows) == 1014 and len({r["material_id"] for r in rows}) == 1014
@@ -86,7 +86,7 @@ def main() -> int:
                 w.writerow([s, t, len(sel)] + [sum(r["_N"] == n for r in sel) for n in ns] +
                            [repr(float(gg.min())), repr(float(np.median(gg))), repr(float(gg.max()))])
 
-    # AC-S1-1（書き出した CSV を読み直す）
+    # Check 1 (re-read the written CSVs)
     rel = {r["material_id"]: r["_rel"] for r in rows}
     md, ids = 0.0, {}
     for s in sp:
@@ -99,7 +99,7 @@ def main() -> int:
     ac1 = dict(n_by_split={s: len(v) for s, v in sp.items()}, n_union=len(allids), label_offset=off, max_abs_diff=md,
                intersections=[len(ids["train"] & ids["val"]), len(ids["train"] & ids["test"]), len(ids["val"] & ids["test"])])
     ac1["pass"] = bool(md < 1e-9 and len(allids) == 1014 and ac1["intersections"] == [0, 0, 0])
-    # AC-S1-R3: csv/ の同じ split と material_id 集合が完全一致
+    # Check R3: the material_id set equals that of the same split in csv/
     r3 = {}
     for s in sp:
         old = {b["material_id"] for b in read_rows(run / "data" / "csv" / f"{s}.csv")}

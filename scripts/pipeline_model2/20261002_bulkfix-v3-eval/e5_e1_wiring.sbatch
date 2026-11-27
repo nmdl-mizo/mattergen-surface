@@ -7,23 +7,23 @@
 #SBATCH --mem=50000M
 #SBATCH --output=${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/logs/e5_e1_wiring_%j.out
 #SBATCH --error=${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/logs/e5_e1_wiring_%j.err
-# 設計図72 の E5・E1 sbatch の配線確認（GPU の短いジョブ。実装者の追加で、本番ではない。学習中の CK は触らない）。**partition・gres・time は投入側 CLI**（gpuix: --gres=shard:20 --time=00:30:00／gpuxx2: --gres=gpu:1）。
-#  (1) e1_gen_5arms.sbatch を E1_DRYRUN=1・V3_CKPT=現行 ckpt で実行（gen_v3.py --dry-run を 5 腕 + E1b の 2 腕分。モデルを読まない・生成しない。仕様カード照合 spec_card.py gate は実行する）。
-#  (2) e5_split_loss.py --dry-run（現行の dataset cache の件数）。
-#  (3) e5_split_loss.py --wiring-test-only（現行 ckpt OLDCKPT・現行の dataset cache Pt_110_gamma_cell24_bulkfix・--n-points 40 --reps 2）: 評価の機構が最後まで走ることと 1 評価点あたりの秒数を確かめる。
-#      出力は EV/tmp/wiring_test/e5/（成果物ではない）。
-#  (4) r2: 本番 ckpt の view dir（EV/ckpt_models/e664・e749。config.yaml と checkpoints/last.ckpt のシンボリックリンクだけ）で gen_v3.py（--wiring-test-only ではない通常モード）を 2 件だけ走らせ、
-#      resolve_ckpt の global_step 検査（e664=8645・e749=9750）・config の z 検査・モデルの読み込みがリンク経由で通ることを確かめる。出力は EV/tmp/ckpt_view_check/<e664|e749>/（成果物ではない）。
+# Wiring check of the E5 and E1 sbatch scripts (a short GPU job; an extra check by the implementer, not production; the CK being trained is not touched). **partition, gres and time are given on the submitting CLI** (gpuix: --gres=shard:20 --time=00:30:00 / gpuxx2: --gres=gpu:1).
+#  (1) Run e1_gen_5arms.sbatch with E1_DRYRUN=1 and V3_CKPT = the existing ckpt (gen_v3.py --dry-run for the 5 arms + 2 arms of E1b; the model is not loaded and nothing is generated; the spec-card check spec_card.py gate is run).
+#  (2) e5_split_loss.py --dry-run (counts of the existing dataset cache).
+#  (3) e5_split_loss.py --wiring-test-only (existing ckpt OLDCKPT, existing dataset cache Pt_110_gamma_cell24_bulkfix, --n-points 40 --reps 2): check that the evaluation machinery runs to the end and measure the seconds per evaluation point.
+#      The output goes to EV/tmp/wiring_test/e5/ (not a deliverable).
+#  (4) r2: with the view dirs of the production ckpts (EV/ckpt_models/e664 and e749; only config.yaml and a symbolic link checkpoints/last.ckpt), run gen_v3.py (normal mode, not --wiring-test-only) for only 2 samples,
+#      to check that the global_step check of resolve_ckpt (e664=8645, e749=9750), the z check of the config and the model loading all work through the link. The output goes to EV/tmp/ckpt_view_check/<e664|e749>/ (not a deliverable).
 set -uo pipefail
 NFS=${PROJECT_ROOT}
-WT=$NFS/mattergen/.claude/worktrees/bulkfix-cell23
+WT=$NFS/${MATTERGEN_MODEL2}
 VENV=$NFS/mattergen/.venv
 EV=$NFS/fcc-surface/runs/20261002_bulkfix-v3-eval
 OLDCKPT=$WT/outputs/Pt_110_gamma_cell24_bulkfix_fullft_seed42
 OLDDS=$WT/datasets/cache/Pt_110_gamma_cell24_bulkfix
 echo "started $(date) node=$(hostname) job=${SLURM_JOB_ID-none}"
 rc_all=0
-echo "=== (1) e1_gen_5arms.sbatch の dry-run"
+echo "=== (1) dry-run of e1_gen_5arms.sbatch"
 E1_DRYRUN=1 V3_CKPT="$OLDCKPT" V3_CKPT_E749="$OLDCKPT" E1_EXPECT_STEP=11250 bash "$EV/scripts/e1_gen_5arms.sbatch" 2>&1 | grep -v "Warning\|warn\|import torch_geometric\|^MODELS_PROJECT_ROOT"; r=${PIPESTATUS[0]}; echo "rc=$r"; [ "$r" -eq 0 ] || rc_all=1
 cd "$WT" || exit 3
 source "$VENV/bin/activate"
@@ -31,12 +31,12 @@ export PYTHONPATH="$WT" PYTHONDONTWRITEBYTECODE=1 WANDB_MODE=offline
 export REQUESTS_CA_BUNDLE="$VENV/lib/python3.10/site-packages/certifi/cacert.pem" SSL_CERT_FILE="$VENV/lib/python3.10/site-packages/certifi/cacert.pem"
 echo "=== (2) e5_split_loss.py --dry-run"
 "$VENV/bin/python" "$EV/scripts/e5_split_loss.py" --ckpt "$OLDCKPT" --expect-step 11250 --dataset-cache "$OLDDS" --out "$EV/tmp/wiring_test/e5_dry/split_loss.csv" --dry-run 2>&1 | grep -v "Warning\|warn\|import torch_geometric\|^MODELS_PROJECT_ROOT"; r=${PIPESTATUS[0]}; echo "rc=$r"; [ "$r" -eq 0 ] || rc_all=1
-echo "=== (3) e5_split_loss.py --wiring-test-only（40 点×2 反復）"
+echo "=== (3) e5_split_loss.py --wiring-test-only (40 points x 2 repetitions)"
 T0=$(date +%s)
 "$VENV/bin/python" "$EV/scripts/e5_split_loss.py" --ckpt "$OLDCKPT" --expect-step 11250 --dataset-cache "$OLDDS" --out "$EV/tmp/wiring_test/e5/split_loss.csv" \
-  --n-points 40 --reps 2 --wiring-test-only 2>&1 | grep -v "Warning\|warn\|import torch_geometric\|^MODELS_PROJECT_ROOT"; r=${PIPESTATUS[0]}; echo "rc=$r elapsed=$(( $(date +%s) - T0 ))s（モデル読み込み込み。評価点 = 40×3 split×2 反復 = 240）"; [ "$r" -eq 0 ] || rc_all=1
+  --n-points 40 --reps 2 --wiring-test-only 2>&1 | grep -v "Warning\|warn\|import torch_geometric\|^MODELS_PROJECT_ROOT"; r=${PIPESTATUS[0]}; echo "rc=$r elapsed=$(( $(date +%s) - T0 ))s (including model loading. evaluation points = 40 x 3 splits x 2 repetitions = 240)"; [ "$r" -eq 0 ] || rc_all=1
 cat "$EV/tmp/wiring_test/e5/split_loss.csv" 2>/dev/null
-echo "=== (4) 本番 ckpt の view dir で 2 件（通常モード）"
+echo "=== (4) 2 samples with the view dirs of the production ckpts (normal mode)"
 T1=$("$VENV/bin/python" -c "import json;print(repr(float(json.load(open('$EV/results/targets.json'))['t_1'])))")
 for V in e664 e749; do
   EXPS=$("$VENV/bin/python" -c "import json;print(int(json.load(open('$EV/results/ckpt_meta.json'))['$V']['global_step']))")

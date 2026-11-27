@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""ridgeline_alltgt: 全15条件付きターゲットのEPA分布 ridgeline（SI候補、緩和後）。
+"""ridgeline_alltgt: EPA distribution ridgeline of all 15 conditioned targets (SI candidate, after relaxation).
 
-物理コピー元（読み取り専用の指示済み参照元。改修）:
+Physical copy source (a read-only designated reference source; adapted):
   make_F2new_ridgeline_prerelax.py
 
-設計図29 §3.1データ源: POST（EPA_post を cond 別に分布化）。旧スクリプトは緩和前(prerelax)
-データを用いたが、設計図29 §3.2の指示（現行POST=緩和後を使う）に従いEPA_postへ差し替えた。
-facetはPOST自身に含まれる列をそのまま使う（結合不要）。
+Data source: POST (EPA_post is made into a distribution per cond). The old script used the data before relaxation (prerelax),
+but this was replaced by EPA_post (use the current POST = after relaxation).
+The facet uses the column contained in POST itself as it is (no join needed).
 
-レイアウトは旧スクリプトのridge-plot方式（各ターゲット段でfacet別積み上げ、段ごとに
-ピーク高さ=1へ正規化、学習349構造の全体分布(灰色、ピーク正規化)を背景に、ターゲット値を
-赤破線で表示）を踏襲する。
+The layout follows the ridge-plot scheme of the old script (per-facet stacking at each target level, normalized so that the
+peak height of each level is 1, the overall distribution of the 349 training structures (grey, peak-normalized) in the background, and the target value
+shown by a red dashed line).
 
 Design reference: docs/design/29_paper_figures_graphs.md §3.1
 """
@@ -54,15 +54,15 @@ def compute(dfs: dict[str, Any]) -> dict[str, Any]:
         "content_name": CONTENT_NAME,
         "color_scheme": COLOR_SCHEME_NAME,
         "sources": {
-            "POST": "10_evaluate/output/<gen_id>/post_relax_epa.csv (cond!=uncond, 全15ターゲット)",
-            "TRAIN": "04_dataset/output/dataset.csv (背景分布)",
+            "POST": "10_evaluate/output/<gen_id>/post_relax_epa.csv (cond!=uncond, all 15 targets)",
+            "TRAIN": "04_dataset/output/dataset.csv (background distribution)",
         },
         "xlim": list(XLIM),
         "binwidth": BINWIDTH,
         "targets_ev": targets,
         "n_train": int(len(train)),
         "per_target": per_target,
-        "note": "各段はピーク高さ1へ正規化した表示(density推定ではない)。旧スクリプトの表示方式を踏襲。",
+        "note": "Each level is displayed normalized to peak height 1 (not a density estimate). Follows the display scheme of the old script.",
     }
     checks = {
         "facet_sum_equals_target_n": {
@@ -82,7 +82,7 @@ def draw(plot_data: dict[str, Any]) -> plt.Figure:
     train_hist, _ = np.histogram(train_epa, bins=bins, density=True)
     train_hist_norm = train_hist / train_hist.max() if train_hist.max() > 0 else train_hist
 
-    targets_sorted = sorted(targets, reverse=True)  # 浅い側(-4.3)が上段
+    targets_sorted = sorted(targets, reverse=True)  # the shallow side (-4.3) is at the top level
     n_row = len(targets_sorted)
 
     fig, axes = plt.subplots(n_row, 1, figsize=(COL_2, 0.42 * n_row + 0.5), sharex=True)

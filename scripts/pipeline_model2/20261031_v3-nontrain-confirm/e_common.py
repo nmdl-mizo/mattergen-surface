@@ -1,8 +1,8 @@
-"""e_common.py — 設計図72（v3 評価）の共通部品。E3〜E7 と較正・witness が同じ実装を import する（C22）。
+"""e_common.py - shared components of the v3 evaluation. E3-E7 and the calibration/witness import the same implementation.
 
-置くもの: パス・定数・γ の式・split CSV の読み込み・目標 t_k・構造の判定（最小距離・MASTER 座標の差・tied の群）・match_split の規則。
-転用元（変更しない・import のみ）: SRC/scripts/{p2_common,topology_key24}.py（配置の署名）、R1/scripts/{p1_gates,p1_s0b_calib}.py（統計の正本。e4_lib が使う）。
-計算ノード視点（${NFS_MOUNT_SERVER}）と統括機視点（${NFS_MOUNT_LOCAL}）のどちらでも動く（実在する方を選ぶ）。統括機で素の python は起動しない（mace-mh env を SLURM で）。
+Contents: paths, constants, the formula of gamma, reading of the split CSVs, targets t_k, structure judgements (minimum distance, MASTER coordinate difference, tied groups) and the rule of match_split.
+Adapted from (unchanged, import only): SRC/scripts/{p2_common,topology_key24}.py (placement signature), and the earlier recipe's {p1_gates,p1_s0b_calib}.py (reference statistics; used by e4_lib).
+Works from either the compute-node view (${NFS_MOUNT_SERVER}) or the login-host view (${NFS_MOUNT_LOCAL}) (the one that exists is chosen). A bare python is not started on the login host (run the mace-mh env through SLURM).
 """
 from __future__ import annotations
 
@@ -24,7 +24,7 @@ def _nfs_root() -> str:
     for c in ("${PROJECT_ROOT}", "${PROJECT_ROOT}", "${PROJECT_ROOT}"):
         if os.path.isdir(c):
             return c
-    raise SystemExit("FATAL: NFS root が見つからない")
+    raise SystemExit("FATAL: NFS root not found")
 
 
 NFS = _nfs_root()
@@ -32,36 +32,36 @@ FS = f"{NFS}/fcc-surface"
 V3 = f"{FS}/runs/20261001_bulkfix-v3-reflect"
 SRC = f"{FS}/runs/20260929_bulkfix-p2-cell24"
 def _ev_root() -> str:
-    """設計図99 §3-0: EV は環境変数 V3R_EVAL_ROOT から読む。未設定・空・実在しないディレクトリは例外（既定値へ落とさない・LESSONS C1）。"""
+    """EV is read from the environment variable V3R_EVAL_ROOT. Unset, empty or non-existent directory raises an exception (no fallback to a default)."""
     v = os.environ.get("V3R_EVAL_ROOT", "")
     if not v:
-        raise RuntimeError("V3R_EVAL_ROOT が未設定（設計図99 §3-0: 既定値に落とさない）")
+        raise RuntimeError("V3R_EVAL_ROOT is not set (no fallback to a default)")
     if not os.path.isdir(v):
-        raise RuntimeError(f"V3R_EVAL_ROOT={v!r} が実在するディレクトリでない")
+        raise RuntimeError(f"V3R_EVAL_ROOT={v!r} is not an existing directory")
     return v
 
 
 EV = _ev_root()
 R1 = f"{FS}/runs/20260927_bulkfix-p1-pt"
 P4 = f"{FS}/runs/20261001_bulkfix-p2-midhigh-traj"
-WT = f"{NFS}/mattergen/.claude/worktrees/bulkfix-cell23"
+WT = f"{NFS}/${MATTERGEN_MODEL2}"
 for _p in (f"{SRC}/scripts", f"{R1}/scripts"):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-ARMS_L = ("L3", "L4")   # 設計図105 §3-2: L3・L4 のみ（R99 は L1〜L4）
+ARMS_L = ("L3", "L4")   # only L3 and L4 (the robustness evaluation uses L1-L4)
 ARM_U = "U"
 ARMS = ARMS_L + (ARM_U,)
 K_OF = {"L3": 3, "L4": 4}
 N_FIX = 32
-N_PAIRS = 128          # L の件数。設計図105: U も 128 件（n_seq.csv の先頭 128 行。C29 推奨 R4）
+N_PAIRS = 128          # number of L samples. U also has 128 here (the first 128 rows of n_seq.csv)
 N_U = 128
 HIT_A = 0.10           # §3-0 hit: |γ − t_k| ≤ 0.10
-MIN_DIST_A = 2.0       # §3-0 broken_pre (a)・broken_post
-FIXED_DEV_TOL = 1e-3   # §3-0 broken_pre (b)（Å）
-Z_TOL_A = 1e-5         # §3-0 broken_pre (c) の許容（gen_v3.py の Z_TOL_A と同じ）
-TIED_TOL_A = 1e-4      # §3-4 tied: MASTER 座標の最大差
-AREA_TOL = 1e-4        # A の一致（c3_aggregate AREA_TOL と同じ）
+MIN_DIST_A = 2.0       # broken_pre (a) and broken_post
+FIXED_DEV_TOL = 1e-3   # broken_pre (b) (A)
+Z_TOL_A = 1e-5         # tolerance of broken_pre (c) (same as Z_TOL_A of gen_v3.py)
+TIED_TOL_A = 1e-4      # tied: maximum difference of MASTER coordinates
+AREA_TOL = 1e-4        # agreement of A (same as AREA_TOL of c3_aggregate)
 
 
 def resolve(p: str) -> str:
@@ -77,35 +77,35 @@ def fatal(msg: str, rc: int = 2):
 
 
 # ----------------------------------------------------------------------------------------------
-# 定数・γ の式（§3-0）
+# constants and the formula of gamma
 # ----------------------------------------------------------------------------------------------
 def load_consts() -> dict:
     c = json.loads(Path(f"{V3}/results/constants.json").read_text())
     if c.get("label_offset_key") != "gamma_top_asym":
-        fatal(f"label_offset_key={c.get('label_offset_key')!r} は gamma_top_asym でない")
+        fatal(f"label_offset_key={c.get('label_offset_key')!r} is not gamma_top_asym")
     for k in ("MU", "A", "K_EV2J", "E_ASYM_CLEAN", "label_offset", "Z_LO_FRAC", "Z_HI_FRAC"):
         if k not in c:
-            fatal(f"constants.json に {k} が無い（C1）")
+            fatal(f"constants.json: key {k} is missing")
     return c
 
 
 def gamma_abs(E: float, N: int, c: dict) -> float:
-    """§3-0: γ = (E − N·MU)/A·K − (E_ASYM_CLEAN − 56·MU)/A·K + label_offset（float64）。"""
+    """gamma = (E - N*MU)/A*K - (E_ASYM_CLEAN - 56*MU)/A*K + label_offset (float64)."""
     MU, A, K = float(c["MU"]), float(c["A"]), float(c["K_EV2J"])
     return (E - N * MU) / A * K - (float(c["E_ASYM_CLEAN"]) - 56 * MU) / A * K + float(c["label_offset"])
 
 
 def energy_from_gamma(g: float, N: int, c: dict) -> float:
-    """gamma_abs の逆関数（合成入力の作成専用）。"""
+    """Inverse of gamma_abs (only for creating synthetic input)."""
     MU, A, K = float(c["MU"]), float(c["A"]), float(c["K_EV2J"])
     return (g - float(c["label_offset"])) * A / K + (float(c["E_ASYM_CLEAN"]) - 56 * MU) + N * MU
 
 
 # ----------------------------------------------------------------------------------------------
-# split CSV（新 train/val/test。V3/data/csv_top）
+# split CSV (new train/val/test; V3/data/csv_top)
 # ----------------------------------------------------------------------------------------------
 def read_split(split: str) -> list[dict]:
-    """行: material_id, gamma, N, roles(np.int), cif（緩和済み構造の CIF テキスト）。"""
+    """Rows: material_id, gamma, N, roles (np.int), cif (CIF text of the relaxed structure)."""
     out = []
     with open(resolve(f"{V3}/data/csv_top/{split}.csv"), newline="") as f:
         for r in csv.DictReader(f):
@@ -116,7 +116,7 @@ def read_split(split: str) -> list[dict]:
 
 
 def compute_targets(train_gamma) -> dict:
-    """§3-0: t_1=q10, t_2=q50, t_4=q90, t_3=(t_2+t_4)/2（numpy.quantile 既定）。"""
+    """t_1=q10, t_2=q50, t_4=q90, t_3=(t_2+t_4)/2 (numpy.quantile default)."""
     g = np.asarray(train_gamma, dtype=float)
     t1, t2, t4 = (float(x) for x in np.quantile(g, [0.10, 0.50, 0.90]))
     return {1: t1, 2: t2, 3: (t2 + t4) / 2.0, 4: t4}
@@ -128,12 +128,12 @@ def load_targets() -> dict:
 
 
 def in_range_table(by_n: dict, t: dict) -> dict:
-    """(N, k) -> t_k が新 train の同じ N の [min, max] に入るか（P1G.in_range_mask と同じ規則）。"""
+    """(N, k) -> whether t_k falls within [min, max] of the same N in the new train set (same rule as in_range_mask of the earlier recipe)."""
     return {(int(n), k): bool(np.min(v) <= t[k] <= np.max(v)) for n, v in by_n.items() for k in (1, 2, 3, 4)}
 
 
 # ----------------------------------------------------------------------------------------------
-# 構造の判定
+# structure judgements
 # ----------------------------------------------------------------------------------------------
 def min_dist_mic(atoms) -> float:
     d = atoms.get_all_distances(mic=True)
@@ -142,15 +142,15 @@ def min_dist_mic(atoms) -> float:
 
 
 def master_frac_and_cell(atoms, master_idx):
-    """MASTER 原子の分数座標（wrap しない）とセルの対角（直方セル必須）。"""
+    """Fractional coordinates of the MASTER atoms (not wrapped) and the diagonal of the cell (an orthogonal cell is required)."""
     cell = np.asarray(atoms.cell.array, dtype=float)
     if np.abs(cell - np.diag(np.diag(cell))).max() > 1e-6:
-        raise ValueError("直方セルのみ対応")
+        raise ValueError("only orthogonal cells are supported")
     return np.asarray(atoms.get_scaled_positions(wrap=False), dtype=float)[master_idx], np.diag(cell).copy()
 
 
 def max_master_diff(fa: np.ndarray, fb: np.ndarray, cell_diag: np.ndarray) -> float:
-    """§3-4 tied: 2 構造の MASTER 座標（同じ原子順）の最大差（Å）。xy は最小像、z は非周期。原子ごとの 3 次元距離の最大。"""
+    """tied: maximum difference (A) of the MASTER coordinates of two structures (same atom order). xy uses the minimum image, z is non-periodic. Maximum of the 3D distance over atoms."""
     if fa.shape != fb.shape:
         return float("inf")
     d = fa - fb
@@ -159,9 +159,9 @@ def max_master_diff(fa: np.ndarray, fb: np.ndarray, cell_diag: np.ndarray) -> fl
 
 
 def assign_tied_groups(master_list: list, cell_diag, tol: float = TIED_TOL_A) -> list[int]:
-    """1 つの対の中の標本（master_list: 各標本の MASTER 分数座標。None は欠損）→ 群 id（リスト）。
-    各標本の群 id ＝「自分より前にあって自分と tol 以内で一致する最初の標本」の添字（無ければ自分の添字）。欠損は -1。
-    同一構造の判定は座標で行う（γ ではない。§3-4）。"""
+    """Samples within one pair (master_list: MASTER fractional coordinates of each sample; None is missing) -> group ids (list).
+    The group id of each sample = the index of "the first earlier sample that agrees with it within tol" (its own index if none). Missing = -1.
+    Identity of structures is judged by coordinates (not by gamma)."""
     gid: list[int] = []
     for j, mj in enumerate(master_list):
         if mj is None:
@@ -177,10 +177,10 @@ def assign_tied_groups(master_list: list, cell_diag, tol: float = TIED_TOL_A) ->
 
 
 # ----------------------------------------------------------------------------------------------
-# match_split（§3-3。規則で分類し、表を手で持たない・C43）
+# match_split (classified by the rule; no hand-kept table)
 # ----------------------------------------------------------------------------------------------
 def classify_match(n_unmatched, key: str, key_sets: dict, enum_set: set) -> str:
-    """broken_post の行は呼び出し側が空文字にする。優先順位: unassignable → multi_split → train → val → test → enum_other → novel。"""
+    """Rows with broken_post are set to an empty string by the caller. Priority: unassignable -> multi_split -> train -> val -> test -> enum_other -> novel."""
     if n_unmatched is None or int(n_unmatched) > 0:
         return "unassignable"
     mem = [s for s in ("train", "val", "test") if key in key_sets[s]]
@@ -194,7 +194,7 @@ def classify_match(n_unmatched, key: str, key_sets: dict, enum_set: set) -> str:
 
 
 def load_ref_tables():
-    """EV/results の参照表 → (key_sets{split: set}, enum_set, attractor_keys:set, split_keys DataFrame)。n_unmatched=0 の行だけで集合を作る。"""
+    """Reference tables of EV/results -> (key_sets{split: set}, enum_set, attractor_keys:set, split_keys DataFrame). The sets are built only from rows with n_unmatched=0."""
     import pandas as pd
 
     sk = pd.read_csv(f"{EV}/results/split_keys.csv", keep_default_na=False)
@@ -207,7 +207,7 @@ def load_ref_tables():
 
 
 def make_site_model():
-    """SRC/scripts/a4_build.py:219-225 と同じ手順（清浄スラブの緩和済み構造 + topology_meta.json の ad_z）。"""
+    """Same procedure as SRC/scripts/a4_build.py:219-225 (relaxed clean-slab structure + ad_z of topology_meta.json)."""
     from ase.io import read
 
     import p2_common as pc

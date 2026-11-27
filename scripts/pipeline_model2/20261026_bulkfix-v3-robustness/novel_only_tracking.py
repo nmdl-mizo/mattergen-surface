@@ -1,23 +1,23 @@
 #!/usr/bin/env python
-"""novel_only_tracking.py — 設計図72 評価の追従を「学習セットと非一致の配置」だけで再集計する（記述のみ。PASS/FAIL・追従の有無の判定はしない）。
+"""novel_only_tracking.py - recount the tracking of the v3 evaluation using only the configurations that do not match the training set (description only; no PASS/FAIL and no verdict on whether tracking exists).
 
-入力（既存・読取のみ。新たな生成・緩和はしない）: EV/results/{eval_samples.csv, judge.json, estimates.json, targets.json, split_keys.csv}
-出力（新規のみ）: EV/results/novel_only/{summary.json, novel_only_tables.md, group_labels.csv, fig_novel_only_tracking.png/.pdf}
+Inputs (existing, read-only; no new generation or relaxation): EV/results/{eval_samples.csv, judge.json, estimates.json, targets.json, split_keys.csv}
+Outputs (new only): EV/results/novel_only/{summary.json, novel_only_tables.md, group_labels.csv, fig_novel_only_tracking.png/.pdf}
 
-群の定義（コードの出典: e_common.classify_match :172-183、e3_aggregate :263-266）
-  match_split は「緩和後」構造の key_post（SiteModel の配置署名）で決まる。γ_pre の集計にも同じ（緩和後 key の）群を使う。
-  novel_strict   : match_split == "novel"  （n_unmatched_post=0 かつ train/val/test の key 集合にも enum_keys_post にも無い＝列挙空間の外）。メモ §3 の「novel 47」
-  non_train      : n_unmatched_post=0 かつ key_post が train の key 集合に無い（val・test・enum_other・novel と、train を含まない multi_split）
-  train_match    : match_split == "train"（メモの「403」）
-  all            : 非 broken_post の全標本（estimates.json の arm_stats と同じ母集団）
-  other_nontrain : figure 用。unassignable と、novel_strict でも train_match でもないもの全部
-統計の定義
-  水準 k の目標 t_k は targets.json。L 標本のみ（U は目標なし）。中央値・IQR は numpy.quantile 既定（linear）。
-  Spearman(k, γ): scipy.stats.spearmanr。95% CI は標本の復元抽出ブートストラップ 10,000 回・default_rng(BOOT_SEED)（percentile 法。k が 1 水準だけの再標本は NaN として除外し件数を記録）。
-  hit: |γ − t_k| ≤ 0.10（e_common.HIT_A）。分母はその腕の非 broken 件数。差は Newcombe 95% CI（e4_lib.newcombe_diff＝既存 estimates.json と同じ）。
-  対解析: e4_judge.make_table と e4_lib（T_of・perm_null・tied_info）をそのまま使う。残存標本＝in_range かつ非 broken かつ群に属する L 標本。tied（座標で同一）の対は除く。
-         置換ヌル nq は default_rng(0)・10,000 回（judge.json と同じ）。thr_in は judge.json の値を「参考」として転記するだけで、判定には使わない。
-使い方（mace-mh env・CPU）: python novel_only_tracking.py [--overwrite]
+Definition of the groups (source in code: e_common.classify_match, e3_aggregate)
+  match_split is decided by key_post (placement signature of SiteModel) of the structure "after relaxation". The same groups (by post-relaxation key) are used for the gamma_pre aggregation.
+  novel_strict   : match_split == "novel" (n_unmatched_post=0 and in neither the key sets of train/val/test nor enum_keys_post = outside the enumerated space). The "novel 47" of the notes
+  non_train      : n_unmatched_post=0 and key_post is not in the key set of train (val, test, enum_other, novel, and multi_split not containing train)
+  train_match    : match_split == "train" (the "403" of the notes)
+  all            : all non-broken_post samples (same population as arm_stats of estimates.json)
+  other_nontrain : for the figure. unassignable plus everything that is neither novel_strict nor train_match
+Definition of the statistics
+  The target t_k of level k is in targets.json. L samples only (U has no target). Median and IQR use the numpy.quantile default (linear).
+  Spearman(k, gamma): scipy.stats.spearmanr. The 95% CI is a bootstrap with 10,000 resamplings of the samples with replacement and default_rng(BOOT_SEED) (percentile method; resamples with only one level of k are excluded as NaN and counted).
+  hit: |gamma - t_k| <= 0.10 (e_common.HIT_A). The denominator is the number of non-broken samples of that arm. The difference uses the Newcombe 95% CI (e4_lib.newcombe_diff = same as the existing estimates.json).
+  Pair analysis: uses e4_judge.make_table and e4_lib (T_of, perm_null, tied_info) as they are. Remaining samples = L samples that are in_range, non-broken and belong to the group. Tied pairs (identical by coordinates) are excluded.
+         The permutation null nq uses default_rng(0) and 10,000 permutations (same as judge.json). thr_in is only copied from judge.json "for reference" and is not used for verdicts.
+Usage (mace-mh env, CPU): python novel_only_tracking.py [--overwrite]
 """
 from __future__ import annotations
 
@@ -88,7 +88,7 @@ def spearman_boot(k, g, rng, n_boot=N_BOOT):
 
 
 def pair_block(d: pd.DataFrame, which: str, gmask: np.ndarray, thr_in: float, n_perm: int) -> dict:
-    """群 gmask（d と同じ長さ）に絞った対解析。L 標本のみ。judge_table(mode=paired) と同じ手順（e4_lib.py:210-225）。"""
+    """Pair analysis restricted to the group gmask (same length as d). L samples only. Same procedure as judge_table(mode=paired) (e4_lib.py:210-225)."""
     tab = make_table(d, which)
     L = tab["arm"] >= 1
     k, i, g = tab["arm"][L], tab["i"][L], tab["g"][L]
@@ -99,7 +99,7 @@ def pair_block(d: pd.DataFrame, which: str, gmask: np.ndarray, thr_in: float, n_
     in_tied = np.isin(i, list(tied)) if tied else np.zeros(len(i), bool)
     uni = rem & ~in_tied
     out = dict(n_L_samples_in_group=int((gm & ~broken).sum()), n_remaining_inrange=int(rem.sum()))
-    # 対ごとの残存件数の分布（残存＝inr ∧ 非 broken ∧ 群）
+    # distribution of the number of remaining samples per pair (remaining = inr and non-broken and in the group)
     cnt = pd.Series(i[rem]).value_counts()
     all_pairs = np.unique(i)
     per_pair = np.array([int(cnt.get(p, 0)) for p in all_pairs])
@@ -108,11 +108,11 @@ def pair_block(d: pd.DataFrame, which: str, gmask: np.ndarray, thr_in: float, n_
     out["n_pairs_ge2"] = int((per_pair >= 2).sum())
     out["n_pairs_ge3"] = int((per_pair >= 3).sum())
     out["n_pairs_all4"] = int((per_pair == 4).sum())
-    # inr を問わない版（参考）
+    # version that ignores inr (for reference)
     cnt2 = pd.Series(i[gm & ~broken]).value_counts()
     pp2 = np.array([int(cnt2.get(p, 0)) for p in all_pairs])
     out["pairs_by_n_group_ignoring_inrange"] = {str(m): int((pp2 == m).sum()) for m in (0, 1, 2, 3, 4)}
-    # 端（L1 と L4）が両方残存の対
+    # pairs in which both ends (L1 and L4) remain
     s1 = set(i[rem & (k == 1)].tolist())
     s4 = set(i[rem & (k == 4)].tolist())
     out["n_pairs_L1_and_L4"] = int(len(s1 & s4))
@@ -120,7 +120,7 @@ def pair_block(d: pd.DataFrame, which: str, gmask: np.ndarray, thr_in: float, n_
     out["n_pairs_eligible_ge2_before_tied_removal"] = int(n_elig)
     out["n_pairs_tied"] = int(len(tied))
     out["n_samples_in_T"] = int(uni.sum())
-    # 対内の標本ペアの一致・不一致（k の大小と γ の大小）
+    # agreement and disagreement of sample pairs within a pair (order of k versus order of gamma)
     conc = disc = tie = 0
     ku, iu, gu = k[uni], i[uni], g[uni]
     for p in np.unique(iu):
@@ -138,7 +138,7 @@ def pair_block(d: pd.DataFrame, which: str, gmask: np.ndarray, thr_in: float, n_
                 else:
                     tie += 1
     out["within_pair_sample_pairs"] = dict(concordant=conc, discordant=disc, tie=tie, total=conc + disc + tie)
-    # T と置換ヌル
+    # T and the permutation null
     ku, iu, gu = k[uni], i[uni], g[uni]
     n_in_groups = int(len(lib._drop_small(iu, ku, gu)[0])) if len(ku) else 0
     out["n_samples_in_groups_ge2"] = n_in_groups
@@ -147,7 +147,7 @@ def pair_block(d: pd.DataFrame, which: str, gmask: np.ndarray, thr_in: float, n_
         nq = lib.perm_null(ku, iu, gu, np.random.default_rng(0), n_perm)
         out.update(T=None if np.isnan(T) else float(T), nq=None if np.isnan(nq) else float(nq), n_perm=n_perm, perm_seed=0)
     else:
-        out.update(T=None, nq=None, n_perm=n_perm, perm_seed=0, note="残存標本が 3 件未満（T 未定義）")
+        out.update(T=None, nq=None, n_perm=n_perm, perm_seed=0, note="fewer than 3 remaining samples (T undefined)")
     out["thr_in_reference_only"] = thr_in
     return out
 
@@ -171,7 +171,7 @@ def make_figure(d, groups, t, out_dir, summary):
 
     setup_style()
     spec = [("train_match", OKABE_ITO[5], -0.27, "train-matched"), ("other_nontrain", "0.55", 0.0, "other"), ("novel_strict", OKABE_ITO[6], 0.27, "novel")]
-    # 図の「other」＝ train_match でも novel でもない（val/test/enum/multi/unassignable）。
+    # "other" in the figure = neither train_match nor novel (val/test/enum/multi/unassignable).
     fig, axes = plt.subplots(1, 2, figsize=(COL_2, COL_2 * 0.46), sharey=True)
     rng = np.random.default_rng(0)
     allg = np.concatenate([d["gamma_pre"].to_numpy(float), d["gamma_post"].to_numpy(float)])
@@ -184,7 +184,7 @@ def make_figure(d, groups, t, out_dir, summary):
                 m = groups[gname] & (d["arm"] == f"L{k}").to_numpy() & ~d[f"broken_{which}"].to_numpy()
                 v = d.loc[m, f"gamma_{which}"].to_numpy(float)
                 if gname == "other_nontrain":
-                    m = m  # 同じ式（上で定義済み）
+                    m = m  # same formula (defined above)
                 x = k + off + rng.uniform(-0.07, 0.07, size=len(v))
                 big = gname == "novel_strict"
                 ax.scatter(x, v, s=9 if big else 3.5, color=col, alpha=0.9 if big else 0.55, linewidths=0.3 if big else 0,
@@ -218,14 +218,14 @@ def make_figure(d, groups, t, out_dir, summary):
 # ----------------------------------------------------------------------------------------------
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--overwrite", action="store_true", help="results/novel_only/ の既存出力を上書き（自分の出力のみ）")
+    ap.add_argument("--overwrite", action="store_true", help="overwrite existing outputs under results/novel_only/ (only its own outputs)")
     args = ap.parse_args()
     t0 = time.time()
     out_dir = Path(OUT)
     out_dir.mkdir(parents=True, exist_ok=True)
     for f in ("summary.json", "novel_only_tables.md", "group_labels.csv", "fig_novel_only_tracking.png", "fig_novel_only_tracking.pdf"):
         if (out_dir / f).exists() and not args.overwrite:
-            ec.fatal(f"{out_dir / f} が既に存在（--overwrite で上書き）")
+            ec.fatal(f"{out_dir / f} already exists (use --overwrite to overwrite)")
 
     d = read_eval(f"{RES}/eval_samples.csv")
     d["n_unmatched_post"] = pd.to_numeric(d["n_unmatched_post"], errors="coerce")
@@ -243,7 +243,7 @@ def main() -> int:
                    targets={f"t_{k}": t[k] for k in (1, 2, 3, 4)}, source=dict(eval_samples=f"{RES}/eval_samples.csv", judge=f"{RES}/judge.json",
                                                                                 estimates=f"{RES}/estimates.json", split_keys=f"{RES}/split_keys.csv"))
 
-    # ---- 1. 定義・件数 -------------------------------------------------------------------------
+    # ---- 1. definitions and counts -------------------------------------------------------------------------
     nunp = d["n_unmatched_post"]
     ms_counts = d["match_split"].value_counts().to_dict()
     nov = groups["novel_strict"]
@@ -264,12 +264,12 @@ def main() -> int:
         n_multi_split_without_train=int(((d["match_split"] == "multi_split") & nt).sum()),
         novel_with_key_pre_in_train_keys=int((nov & (d["n_unmatched_pre"] == 0).to_numpy() & d["key_pre"].isin(key_sets["train"]).to_numpy()).sum()),
         novel_with_key_pre_unresolved=int((nov & (d["n_unmatched_pre"] != 0).to_numpy()).sum()),
-        relation_note="not_train_match(173)=unassignable+val+test+multi_split+enum_other+novel の件数和。distinct な配置数ではなく標本の件数（novel 47 も件数）",
+        relation_note="not_train_match(173) = sum of the counts of unassignable+val+test+multi_split+enum_other+novel. These are sample counts, not numbers of distinct configurations (novel 47 is also a count)",
     )
     defs["distinct_key_post_by_arm_novel"] = {a: int(d.loc[nov & (d["arm"] == a).to_numpy(), "key_post"].nunique()) for a in ec.ARMS}
     summary["definitions"] = defs
 
-    # ---- 検算: 全体母集団で既存の estimates.json・judge.json を再現する ----------------------------
+    # ---- baseline check: reproduce the existing estimates.json and judge.json on the whole population ----------------------------
     chk = dict(median_maxabs_diff=0.0, hit_maxabs_diff=0.0)
     for which in ("pre", "post"):
         for a in ec.ARMS:
@@ -291,12 +291,12 @@ def main() -> int:
         if base[which]["abs_diff_T"] > 1e-9 or base[which]["abs_diff_nq"] > 1e-9 or pb["n_samples_in_T"] != judge[gate]["n_samples"]:
             summary["baseline_check"] = dict(estimates=chk, pair=base)
             (out_dir / "summary.json").write_text(json.dumps(summary, indent=1, ensure_ascii=False, default=float) + "\n")
-            ec.fatal(f"検算失敗: 全体母集団で judge.json の T/nq/n を再現できない {base[which]}")
+            ec.fatal(f"baseline check failed: cannot reproduce T/nq/n of judge.json on the whole population {base[which]}")
     if chk["median_maxabs_diff"] > 1e-9 or chk["hit_maxabs_diff"] > 0:
-        ec.fatal(f"検算失敗: estimates.json の中央値・hit を再現できない {chk}")
-    summary["baseline_check"] = dict(estimates=chk, pair=base, note="全体母集団（all）で既存の estimates.json（中央値・hit）と judge.json（T・nq・n）を再現した検算")
+        ec.fatal(f"baseline check failed: cannot reproduce the medians and hit of estimates.json {chk}")
+    summary["baseline_check"] = dict(estimates=chk, pair=base, note="baseline check: the existing estimates.json (medians, hit) and judge.json (T, nq, n) were reproduced on the whole population (all)")
 
-    # ---- 2. 水準ごとの統計 ------------------------------------------------------------------------
+    # ---- 2. statistics per level ------------------------------------------------------------------------
     summary["level_stats"] = {}
     for which in ("pre", "post"):
         summary["level_stats"][which] = {}
@@ -308,7 +308,7 @@ def main() -> int:
                 st["target"] = t[ec.K_OF[a]] if a in ec.K_OF else None
                 st["median_minus_target"] = (st["median"] - st["target"]) if (st["median"] is not None and st["target"] is not None) else None
                 summary["level_stats"][which][gname][a] = st
-    # Spearman（k vs γ）
+    # Spearman (k vs gamma)
     rng = np.random.default_rng(BOOT_SEED)
     summary["spearman_k_gamma"] = {}
     for which in ("pre", "post"):
@@ -324,7 +324,7 @@ def main() -> int:
             res_inr = spearman_boot(kr, gr, rng)
             summary["spearman_k_gamma"][which][gname] = dict(all_L_samples=res_all, in_range_only=res_inr)
 
-    # ---- 2c. hit 率（novel に限定して L_k と U を比較）---------------------------------------------
+    # ---- 2c. hit rate (compare L_k with U restricted to novel) ---------------------------------------------
     summary["hit_rate"] = {}
     for which in ("pre", "post"):
         summary["hit_rate"][which] = {}
@@ -349,14 +349,14 @@ def main() -> int:
                                    supplementary_vs_U_all=dict(U_n=na, U_n_hit=xa, diff=d2, diff_newcombe95=[d2lo, d2hi]))
             summary["hit_rate"][which][gname] = hb
 
-    # ---- 3. 対解析 --------------------------------------------------------------------------------
+    # ---- 3. pair analysis --------------------------------------------------------------------------------
     summary["pair_analysis"] = {}
     for which in ("pre", "post"):
         summary["pair_analysis"][which] = {}
         for gname in ("novel_strict", "non_train", "train_match", "all"):
             summary["pair_analysis"][which][gname] = pair_block(d, which, groups[gname], thr_in, n_perm)
 
-    # ---- 出力 ---------------------------------------------------------------------------------------
+    # ---- outputs ---------------------------------------------------------------------------------------
     lab = d[["arm", "i", "N", "match_split", "key_post", "gamma_pre", "gamma_post", "in_range"]].copy()
     for gname in ("novel_strict", "non_train", "train_match"):
         lab[gname] = groups[gname]
@@ -371,34 +371,34 @@ def main() -> int:
 def write_tables(S: dict, path: Path):
     L = []
     D = S["definitions"]
-    L.append("# novel のみの追従 再集計（記述のみ・判定なし）\n")
-    L.append(f"- 生成: {S['created']} / スクリプト: `{S['script']}`")
-    L.append(f"- 入力: `{S['source']['eval_samples']}` ほか。bootstrap seed={S['boot_seed']}・{S['n_boot']} 回、置換 seed={S['perm_seed']}・{S['n_perm']} 回")
-    L.append("- 群の定義: novel_strict = match_split==novel（緩和後 key が train/val/test にも列挙空間にも無い）／ non_train = 緩和後 key が train の key 集合に無い（unassignable は含まない）／ train_match = match_split==train／ all = 全標本。match_split は緩和後構造で決まるので γ_pre にも同じ群を使う\n")
-    L.append("## 件数\n")
-    L.append(f"- 全 {D['n_total']}。match_split: {D['match_split_counts']}")
-    L.append(f"- train_match {D['n_train_match']} / novel_strict {D['n_novel_strict']}（distinct key {D['distinct_key_post_novel_strict']}）/ non_train {D['n_non_train_resolved']}（distinct key {D['distinct_key_post_non_train']}）/ train 以外すべて（unassignable 含む）{D['n_not_train_match']}")
-    L.append(f"- 腕別 novel: {D['novel_by_arm']}、non_train: {D['non_train_by_arm']}、train_match: {D['train_match_by_arm']}\n")
+    L.append("# Recount of tracking restricted to novel (description only; no verdict)\n")
+    L.append(f"- generated: {S['created']} / script: `{S['script']}`")
+    L.append(f"- inputs: `{S['source']['eval_samples']}` and others. bootstrap seed={S['boot_seed']}, {S['n_boot']} resamplings; permutation seed={S['perm_seed']}, {S['n_perm']} permutations")
+    L.append("- group definitions: novel_strict = match_split==novel (the post-relaxation key is in none of train/val/test and the enumerated space) / non_train = the post-relaxation key is not in the key set of train (unassignable is not included) / train_match = match_split==train / all = all samples. match_split is decided from the relaxed structure, so the same groups are used for gamma_pre\n")
+    L.append("## Counts\n")
+    L.append(f"- total {D['n_total']}. match_split: {D['match_split_counts']}")
+    L.append(f"- train_match {D['n_train_match']} / novel_strict {D['n_novel_strict']} (distinct key {D['distinct_key_post_novel_strict']}) / non_train {D['n_non_train_resolved']} (distinct key {D['distinct_key_post_non_train']}) / everything except train (including unassignable) {D['n_not_train_match']}")
+    L.append(f"- novel by arm: {D['novel_by_arm']}, non_train: {D['non_train_by_arm']}, train_match: {D['train_match_by_arm']}\n")
     for which in ("pre", "post"):
-        L.append(f"## 水準別の γ_{which}（J/m²）: n・中央値・IQR（q25–q75）\n")
-        L.append("| 群 | 腕 | 目標 | n | 中央値 | q25 | q75 | 中央値−目標 |")
+        L.append(f"## gamma_{which} (J/m²) by level: n, median, IQR (q25-q75)\n")
+        L.append("| group | arm | target | n | median | q25 | q75 | median - target |")
         L.append("|---|---|---|---|---|---|---|---|")
         for g in GROUPS:
             for a in ec.ARMS:
                 s = S["level_stats"][which][g][a]
                 L.append(f"| {g} | {a} | {fmt(s['target'])} | {s['n']} | {fmt(s['median'])} | {fmt(s['q25'])} | {fmt(s['q75'])} | {fmt(s['median_minus_target'])} |")
         L.append("")
-    L.append("## Spearman(水準 k, γ)（標本ブートストラップ 95% CI。標本は対構造を無視して再抽出）\n")
-    L.append("| 時点 | 群 | 対象 | n | ρ | 95% CI | 有効再標本 |")
+    L.append("## Spearman(level k, gamma) (95% CI by sample bootstrap; samples are resampled ignoring the pair structure)\n")
+    L.append("| time point | group | subset | n | rho | 95% CI | valid resamples |")
     L.append("|---|---|---|---|---|---|---|")
     for which in ("pre", "post"):
         for g in GROUPS:
-            for key, name in (("all_L_samples", "全 L 標本"), ("in_range_only", "in_range のみ")):
+            for key, name in (("all_L_samples", "all L samples"), ("in_range_only", "in_range only")):
                 r = S["spearman_k_gamma"][which][g][key]
                 L.append(f"| {which} | {g} | {name} | {r['n']} | {fmt(r['rho'])} | [{fmt(r['ci95'][0])}, {fmt(r['ci95'][1])}] | {r['n_boot_valid']} |")
     L.append("")
-    L.append("## hit 率（|γ−t_k|≤0.10）: L_k と U（同じ群に限定）の差（Newcombe 95% CI）\n")
-    L.append("| 時点 | 群 | 水準 | n(L) | hit(L) | n(U,同群) | hit(U,同群) | 差 | 95% CI | 参考: 差 vs U 全体 (U n) | 95% CI |")
+    L.append("## hit rate (|gamma - t_k| <= 0.10): difference between L_k and U (restricted to the same group) (Newcombe 95% CI)\n")
+    L.append("| time point | group | level | n(L) | hit(L) | n(U, same group) | hit(U, same group) | difference | 95% CI | reference: difference vs the whole U (U n) | 95% CI |")
     L.append("|---|---|---|---|---|---|---|---|---|---|---|")
     for which in ("pre", "post"):
         for g in ("novel_strict", "non_train", "all"):
@@ -408,9 +408,9 @@ def write_tables(S: dict, path: Path):
                 L.append(f"| {which} | {g} | L{k} | {h['n']} | {h['n_hit']}/{h['n']}={fmt(h['hit'])} | {h['U_same_group_n']} | {h['U_same_group_n_hit']}/{h['U_same_group_n']} | {fmt(h['diff_vs_U_same_group'])} | "
                          f"[{fmt(h['diff_newcombe95'][0])}, {fmt(h['diff_newcombe95'][1])}] | {fmt(sp['diff'])} (U n={sp['U_n']}) | [{fmt(sp['diff_newcombe95'][0])}, {fmt(sp['diff_newcombe95'][1])}] |")
     L.append("")
-    L.append("## 対解析（同じ seed・同じ N の L1〜L4）。thr_in は参考転記のみで判定に使わない\n")
-    L.append(f"- thr_in（judge.json G_72_K・全体設計で較正された値）= {fmt(S['thr_in_reference_only'], 4)}\n")
-    L.append("| 時点 | 群 | 残存標本(inr・非broken) | 残存ごとの対数 {0,1,2,3,4} | 対≥2 | 対=4 | L1∧L4 対 | tied 対 | 残存(tied除く) | T に効く標本数(対≥2内) | 一致/不一致/同値(対内標本ペア) | T | nq(q97.5) |")
+    L.append("## Pair analysis (L1-L4 with the same seed and N). thr_in is copied for reference only and not used for verdicts\n")
+    L.append(f"- thr_in (value in judge.json, calibrated in the overall design) = {fmt(S['thr_in_reference_only'], 4)}\n")
+    L.append("| time point | group | remaining samples (inr, non-broken) | pairs per number of remaining {0,1,2,3,4} | pairs>=2 | pairs=4 | L1&L4 pairs | tied pairs | remaining (excluding tied) | samples contributing to T (within pairs>=2) | agree/disagree/equal (sample pairs within a pair) | T | nq(q97.5) |")
     L.append("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for which in ("pre", "post"):
         for g in ("novel_strict", "non_train", "train_match", "all"):
@@ -419,10 +419,10 @@ def write_tables(S: dict, path: Path):
             L.append(f"| {which} | {g} | {p['n_remaining_inrange']} | {list(p['pairs_by_n_remaining'].values())} | {p['n_pairs_ge2']} | {p['n_pairs_all4']} | {p['n_pairs_L1_and_L4']} | {p['n_pairs_tied']} | "
                      f"{p['n_samples_in_T']} | {p['n_samples_in_groups_ge2']} | {w['concordant']}/{w['discordant']}/{w['tie']} | {fmt(p.get('T'))} | {fmt(p.get('nq'))} |")
     L.append("")
-    L.append("## 検算（全体母集団で既存結果を再現）\n")
-    L.append(f"- estimates.json の中央値との最大絶対差 {S['baseline_check']['estimates']['median_maxabs_diff']:.2e}、hit の n・n_hit の最大差 {S['baseline_check']['estimates']['hit_maxabs_diff']}")
+    L.append("## Baseline check (reproducing the existing results on the whole population)\n")
+    L.append(f"- maximum absolute difference from the medians of estimates.json {S['baseline_check']['estimates']['median_maxabs_diff']:.2e}; maximum difference of n and n_hit of hit {S['baseline_check']['estimates']['hit_maxabs_diff']}")
     for which, b in S["baseline_check"]["pair"].items():
-        L.append(f"- {which}: T={b['T']:.6f}（judge {b['judge_T']:.6f}）nq={b['nq']:.6f}（judge {b['judge_nq']:.6f}）標本数 {b['n_samples_in_T']}（judge {b['judge_n_samples']}）")
+        L.append(f"- {which}: T={b['T']:.6f} (judge {b['judge_T']:.6f}) nq={b['nq']:.6f} (judge {b['judge_nq']:.6f}) n samples {b['n_samples_in_T']} (judge {b['judge_n_samples']})")
     Path(path).write_text("\n".join(L) + "\n")
 
 

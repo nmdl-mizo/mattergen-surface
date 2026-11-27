@@ -4,16 +4,16 @@ by the array task script from inside a SLURM job).
 
 Design reference: docs/design/14_stage11_dft.md §3-2.
 
-設計図の欠陥について（実装者判断で対処。最終報告に明記）:
-§3-2 点4f・§4 は per-structure 出力先を `inputs/<id>/` と書くが、
-`id`（= `gen_<struct_idx>`）は Stage 7 の struct_idx が cond ごとに0始まりで
-振られるため cond をまたいで一意ではない（10_evaluate/scripts/relax_generated.py
-の docstring 内コメント、および本タスクの実測で確認: 37候補中5件が
-別condで同一idを共有）。`<id>` のみをディレクトリ名にすると異なる2構造の
-POSCAR/INCAR/... が同一ディレクトリに衝突し得る（サイレントなデータ破損）。
-本実装は同一文書 §3-2 点4a が読み込みパスに使っている
-`relax/converged/<cond>/<id>_relaxed.cif` と同じ `<cond>/<id>/` 階層を
-書き込み側にも適用する（Stage 10 の全ステージが一貫して使う規約と同一）。
+On a defect of the design (handled by the implementer's decision):
+The design states that the per-structure output location is `inputs/<id>/`, but
+`id` (= `gen_<struct_idx>`) is not unique across conds, because the struct_idx of Stage 7
+starts from 0 for each cond (see the comment in the docstring of 10_evaluate/scripts/relax_generated.py,
+and the measurement: 5 of the 37 candidates
+share the same id in different conds). Using only `<id>` as the directory name could make the
+POSCAR/INCAR/... of two different structures collide in the same directory (silent data corruption).
+This implementation applies to the write side the same `<cond>/<id>/` hierarchy as
+`relax/converged/<cond>/<id>_relaxed.cif`, which the same design uses as the read path
+(the same convention that all Stage 10 stages use consistently).
 """
 from __future__ import annotations
 
@@ -84,8 +84,8 @@ _TRACK_ASSIGNMENT_COLUMNS = [
 def _write_track_assignment_csv(
     out_dir: Path, track_d: list[dict[str, Any]], healed: list[dict[str, Any]]
 ) -> Path:
-    """設計図20 §3.3: `track_assignment.csv`（トラックD 18件＋healed 19件＝37行、
-    (cond, id) 昇順）を書く。トラックD/healed の正本リスト。"""
+    """Write `track_assignment.csv` (Track D 18 + healed 19 = 37 rows,
+    in ascending (cond, id)). The reference list of Track D/healed."""
     combined = sorted(track_d + healed, key=lambda r: (str(r["cond"]), str(r["id"])))
     path = out_dir / "track_assignment.csv"
     with open(path, "w", newline="", encoding="utf-8") as f:
@@ -118,13 +118,13 @@ def build_inputs_for_candidate(
     """§3-2 point 4: build POSCAR/INCAR/KPOINTS/POTCAR/meta.json for one
     selected candidate's *relax* inputs (mode="relax", default).
 
-    `inputs_dirname`/`mode` は設計図21 §3.5（トラックV 単点独立投入経路）
-    のために追加した任意引数（既定値はトラックD/healed/all の既存呼び出しと
-    完全に同じ挙動を保つ）。`inputs_dirname="inputs_trackv"` かつ
-    `mode="sp"` で呼ぶと、MACE 緩和後 CIF から直接 SP 用 INCAR
-    (`NSW=0, IBRION=-1`) の入力一式を `inputs_trackv/<cond>/<id>/` へ書く
-    （`relax/` ディレクトリを参照しない。設計図21 §3.5 の明示指示: 「トラックD
-    の inputs と同じ生成経路 = build_inputs_for_candidate()」を再利用）。
+    `inputs_dirname`/`mode` are optional arguments added for
+    the single-point independent submission path of Track V (the defaults keep exactly the same behaviour as the existing calls
+    for Track D/healed/all). Calling with `inputs_dirname="inputs_trackv"` and
+    `mode="sp"` writes a full set of inputs with the SP INCAR
+    (`NSW=0, IBRION=-1`) directly from the CIF after MACE relaxation to `inputs_trackv/<cond>/<id>/`
+    (the `relax/` directory is not referenced; the design explicitly instructs reusing "the same generation path as the inputs of Track D
+    = build_inputs_for_candidate()").
     """
     gen_id = config["registry"]["gen_id"]
     dft_cfg = _require_dft_cfg(config)
@@ -169,8 +169,8 @@ def build_inputs_for_candidate(
     potcar_src = dft_utils.resolve_potcar_src(dft_cfg, element="Pt")
     dft_utils.assert_potcar_titel(potcar_src, expected_element="Pt")
     potcar_dst = dest_dir / "POTCAR"
-    # 配布元 POTCAR は read-only モードで、shutil.copy はモードごと複製するため
-    # prep 再実行時に自分の複製へ上書きできない。unlink してから内容のみコピーする（冪等化）
+    # The distributed POTCAR is read-only, and shutil.copy duplicates the mode as well, so
+    # on a re-run of prep it cannot be overwritten with one's own copy. Copy only the contents after unlinking (idempotent)
     if potcar_dst.exists():
         potcar_dst.unlink()
     shutil.copyfile(potcar_src, potcar_dst)
@@ -196,7 +196,7 @@ def build_sp_inputs_from_relax(config: dict[str, Any], cand_id: str, cond: str) 
     """Runtime helper invoked by the array task script (`--substage
     sp-from-relax`) after the relax OUTCAR/CONTCAR exist: cut the relaxed
     CONTCAR down to the top-N surface unit (same function as 10a, imported
-    -- design 14 §3-2 point 5, C7) and write SP inputs into sp/<cond>/<id>/.
+    to avoid definition drift) and write SP inputs into sp/<cond>/<id>/.
     """
     gen_id = config["registry"]["gen_id"]
     dft_cfg = _require_dft_cfg(config)
@@ -219,9 +219,9 @@ def build_sp_inputs_from_relax(config: dict[str, Any], cand_id: str, cond: str) 
         meta = json.load(f)
     facet = meta["facet"]
 
-    # design 14 §3-2 point 5: "cut_topn.py の同一切り出し関数（import。物理
-    # コピー不可＝定義漂移防止、C7）"。10_evaluate/scripts を sys.path に足して
-    # 正本モジュールをそのまま import する（コピー実装は作らない）。
+    # The same cutting function of cut_topn.py (import. Physical
+    # copy is not allowed = to prevent definition drift). Add 10_evaluate/scripts to sys.path and
+    # import the reference module as it is (no copied implementation is made).
     sys.path.insert(0, str(PROJECT_ROOT / "10_evaluate" / "scripts"))
     import cut_topn  # noqa: E402
 
@@ -265,17 +265,17 @@ def run_sp_prep_from_relax(
     track: str = "D",
     exclude_ids: list[str] | None = None,
 ) -> None:
-    """設計図24 §3-1（修正A）/ §3-5 D-1（修正D・r2）: 計算ノードの ase 不在障害
-    からの回収経路。relax 完了済みの `track`（既定 "D"）に属する行 + `extra_ids`
-    について、ase 依存の SP 入力生成（`build_sp_inputs_from_relax()`）を計算
-    ノードではなく統括機でバッチ実行する。`run_prep_track_v()`（本ファイル
-    :865 付近）と同じ「統括機バッチ化」パターン。既存の
-    `build_sp_inputs_from_relax()` を import して呼ぶのみで、コピー実装は
-    作らない（C7・定義漂移防止）。
+    """Recovery path from the failure of ase being absent on the compute node (fix A / fix D).
+    Rows belonging to the relax-completed `track` (default "D") + `extra_ids`:
+    the ase-dependent generation of SP inputs (`build_sp_inputs_from_relax()`) is run as a batch on the
+    login host instead of the compute node. The same "batch on the login host" pattern as `run_prep_track_v()` (in this file
+    around line 865). It only imports and calls the existing
+    `build_sp_inputs_from_relax()` and makes no copied
+    implementation (to prevent definition drift).
 
-    `exclude_ids`（r2 追加）: `track`+`extra_ids` で確定した targets から
-    明示的に除外する id のリスト。除外id が targets に存在しない/曖昧な
-    場合は sys.exit（silent skip 禁止・C1）。
+    `exclude_ids`: a list of ids explicitly excluded from the targets fixed by `track`+`extra_ids`.
+    If an excluded id does not exist in the targets or is ambiguous,
+    sys.exit (no silent skip).
     """
     exclude_ids = exclude_ids or []
 
@@ -284,10 +284,10 @@ def run_sp_prep_from_relax(
         sys.exit("ERROR: registry.gen_id is unset (null).")
     out_dir = PROJECT_ROOT / "11_dft" / "output" / gen_id
 
-    # 設計図24 §3-5 D-1 点2: 許容 track 値は collect.py の
-    # _TRACK_ASSIGNMENT_SUPPORTED_TRACKS（現状 ("D", "healed")）を import して
-    # 共有する（定義漂移防止・C7）。make_inputs.py 側に独自の許容リストは
-    # 定義しない。未知の値は sys.exit（silent fallback禁止・C1）。
+    # The allowed track values share
+    # _TRACK_ASSIGNMENT_SUPPORTED_TRACKS of collect.py (currently ("D", "healed")) by importing it
+    # (to prevent definition drift). make_inputs.py does not
+    # define its own allow-list. Unknown values cause sys.exit (no silent fallback).
     if track not in _TRACK_ASSIGNMENT_SUPPORTED_TRACKS:
         sys.exit(
             f"ERROR: sp-prep-from-relax --track {track!r} is not supported "
@@ -295,21 +295,21 @@ def run_sp_prep_from_relax(
             "design 24 §3-5 D-1)."
         )
 
-    # 1a. track_assignment.csv から track == <track> の行を読む（ファイル順=既存
-    #     stage11_id_list.csv の行順と一致することを実測確認済み。設計図24 A-3）。
+    # 1a. Read the rows with track == <track> from track_assignment.csv (the file order matches the row order of the existing
+    #     stage11_id_list.csv, confirmed by measurement).
     track_csv = out_dir / "track_assignment.csv"
     if not track_csv.exists():
         sys.exit(f"ERROR: {track_csv} not found.")
     with open(track_csv, newline="", encoding="utf-8") as f:
         track_rows = list(csv.DictReader(f))
 
-    targets: list[tuple[str, str]] = []  # (cond, id), track_assignment.csv 順
+    targets: list[tuple[str, str]] = []  # (cond, id), in the order of track_assignment.csv
     for r in track_rows:
         if r.get("track") == track:
             targets.append((r["cond"], r["id"]))
 
-    # 1b. extra_ids を追加（CLI で与えられた順）。track_assignment.csv に
-    #     存在しなければ ERROR 終了（silent skip 禁止・C1）。
+    # 1b. Add extra_ids (in the order given on the CLI). If one does not exist in track_assignment.csv,
+    #     exit with ERROR (no silent skip).
     for extra_id in extra_ids:
         matches = [r for r in track_rows if r["id"] == extra_id]
         if not matches:
@@ -317,9 +317,9 @@ def run_sp_prep_from_relax(
                 f"ERROR: --extra-ids id {extra_id!r} not found in {track_csv}"
             )
         if len(matches) > 1:
-            # track_assignment.csv は id が cond をまたいで重複しうる（本ファイル
-            # 冒頭のモジュール docstring 参照）。extra_ids は id のみの指定なので、
-            # 一意に定まらない場合は誤った cond を選びうる。silent fallback せず停止する。
+            # In track_assignment.csv the id can be duplicated across conds (see the module docstring
+            # at the top of this file). extra_ids are specified by id only, so
+            # if they are not uniquely determined, a wrong cond could be chosen. Stop without a silent fallback.
             sys.exit(
                 f"ERROR: --extra-ids id {extra_id!r} is ambiguous in {track_csv} "
                 f"({len(matches)} rows share this id across different cond); "
@@ -328,7 +328,7 @@ def run_sp_prep_from_relax(
         r = matches[0]
         targets.append((r["cond"], r["id"]))
 
-    # 1c. 重複は ERROR 終了（silent dedup 禁止・C1）。
+    # 1c. Duplicates exit with ERROR (no silent dedup).
     seen: set[tuple[str, str]] = set()
     dupes: list[tuple[str, str]] = []
     for t in targets:
@@ -338,10 +338,10 @@ def run_sp_prep_from_relax(
     if dupes:
         sys.exit(f"ERROR: duplicate target(s) in sp-prep-from-relax: {dupes}")
 
-    # 1d.【r2 追加】exclude_ids を targets 確定後に除外する（設計図24 §3-5 D-1
-    #     点3）。除外id が targets に存在しない/曖昧な場合は sys.exit
-    #     （silent skip 禁止・C1）。書き込みはまだ一切行っていない段階
-    #     （手順1・§5 段階5-1 の切り分け表どおり）。
+    # 1d. Exclude exclude_ids after the targets are fixed. If an excluded id does not exist
+    #     in targets or is ambiguous, sys.exit
+    #     (no silent skip). Nothing has been written yet at this stage
+    #     (as in the breakdown table of the procedure).
     excluded_records: list[dict[str, str]] = []
     for ex_id in exclude_ids:
         ex_matches = [t for t in targets if t[1] == ex_id]
@@ -365,9 +365,9 @@ def run_sp_prep_from_relax(
             f"{[r['id'] for r in excluded_records]}"
         )
 
-    # 2. 実在ガード + 収束の実体検査（表層マーカでなく OUTCAR 本文。C2）。
-    #    1件でも欠ければ即 sys.exit（スキップ禁止・C1）。書き込みは一切行わない
-    #    ので、この段階で全件検査を先に済ませてから 3./4. へ進む。
+    # 2. Existence guard + check of the actual convergence (the OUTCAR body, not a surface marker).
+    #    If even one is missing, sys.exit immediately (no skipping). Nothing is written,
+    #    so all checks are done first at this stage before proceeding to 3./4.
     for cond, cid in targets:
         relax_dir = out_dir / "relax" / cond / cid
         contcar = relax_dir / "CONTCAR"
@@ -381,8 +381,8 @@ def run_sp_prep_from_relax(
                 f"('reached required accuracy' not found in {outcar})"
             )
 
-    # 3. sp/ の非空チェック（既存生成物の黙示上書き禁止）。1ファイルでもあれば
-    #    ERROR 終了する。これも全件を書き込み開始前に検査する。
+    # 3. Non-empty check of sp/ (no implicit overwriting of existing products). If even one file exists,
+    #    exit with ERROR. This is also checked for all entries before writing starts.
     for cond, cid in targets:
         sp_dir = out_dir / "sp" / cond / cid
         if sp_dir.exists() and any(p.is_file() for p in sp_dir.rglob("*")):
@@ -392,7 +392,7 @@ def run_sp_prep_from_relax(
                 "approval) before re-running sp-prep-from-relax."
             )
 
-    # 4. 既存の build_sp_inputs_from_relax() をそのまま呼ぶ（コピー禁止・C7）。
+    # 4. Call the existing build_sp_inputs_from_relax() as it is (no copying).
     summary_records: list[dict[str, Any]] = []
     for cond, cid in targets:
         build_sp_inputs_from_relax(config, cid, cond)
@@ -408,13 +408,13 @@ def run_sp_prep_from_relax(
             "contcar_sha256": dft_utils.sha256_file(contcar),
         })
 
-    # 5. array 用 id リスト CSV（既存 stage11_id_list.csv と同一カラムレイアウト。
-    #    行順 = targets の順（= array index と 1:1 対応する正本）。
-    #    【r2】track=D は既存ファイル名を維持（後方互換）。track!=D（healed 等）
-    #    は設計図24 §4-2 が列挙する track サフィックス付きファイル名を使う
-    #    （healed: stage11_sp_recovery_healed_id_list.csv /
-    #    sp_prep_recovery_healed_summary.json）。この命名規則自体は §3-5/§3-6
-    #    の疑似コードに明記が無く §4-2 の成果物表から逆算した（実装者判断）。
+    # 5. CSV id list for the array (the same column layout as the existing stage11_id_list.csv.
+    #    The row order = the order of targets (the reference that corresponds 1:1 to the array index).
+    #    For track=D the existing file name is kept (backward compatible). For track!=D (healed etc.)
+    #    the file names with a track suffix are used
+    #    (healed: stage11_sp_recovery_healed_id_list.csv /
+    #    sp_prep_recovery_healed_summary.json). This naming rule itself is not stated in the pseudocode of the design
+    #    and was derived back from the table of products (implementer's decision).
     name_suffix = "" if track == "D" else f"_{track}"
     id_list_path = out_dir / f"stage11_sp_recovery{name_suffix}_id_list.csv"
     with open(id_list_path, "w", newline="", encoding="utf-8") as f:
@@ -424,8 +424,8 @@ def run_sp_prep_from_relax(
             w.writerow([i, rec["id"], rec["cond"], rec["facet"]])
     print(f"[sp-prep-from-relax] wrote {id_list_path} ({len(summary_records)} rows)")
 
-    # 6. 生成サマリ(provenance)を JSON へ。id/cond/facet/n_top/CONTCAR sha256、
-    #    および除外した id の列挙（設計図24 §3-5 D-1 点3）を記録する。
+    # 6. Write the generation summary (provenance) to JSON. Record id/cond/facet/n_top/CONTCAR sha256,
+    #    and the list of excluded ids.
     summary_path = out_dir / f"sp_prep_recovery{name_suffix}_summary.json"
     summary_path.write_text(
         json.dumps(
@@ -471,8 +471,8 @@ def _write_job_scripts(
     if not vasp_bin:
         sys.exit("ERROR: config.external.vasp.bin is unset")
 
-    # 設計図24 §3-4 C-2: 計算ノード上で ase を要する sp-from-relax 呼び出し用の
-    # conda 環境（外部依存。silent fallback禁止・C1）。
+    # Conda environment for calling sp-from-relax, which needs ase on the compute node
+    # (an external dependency. No silent fallback).
     compute_python_cfg = config.get("external", {}).get("compute_python", {})
     compute_python_conda_sh = compute_python_cfg.get("conda_sh")
     compute_python_env_name = compute_python_cfg.get("env_name")
@@ -481,12 +481,12 @@ def _write_job_scripts(
             "ERROR: config.external.compute_python.{conda_sh,env_name} is unset"
         )
 
-    # バグ修正（2026-08-09、job 1691579 RaisedSignal:53 の実測障害への対処）:
-    # jobs/ 配下の sbatch・タスクスクリプトは SLURM 計算ノード（nfsxx-in 配下）上で
-    # 実行されるが、そのノードには統括機ローカルの `${PROJECT_ROOT}/...`
-    # (=PROJECT_ROOT) は存在しない（実在するのは `${PROJECT_ROOT}/...`）。
-    # PROJECT_ROOT 由来の全パスをリモート実体パスへ描画時に置換する。
-    # VASP バイナリ（external.vasp.bin）は元々 nfsxx-in ネイティブなパスのため対象外。
+    # Bug fix (for a measured failure of a SLURM job, RaisedSignal:53):
+    # The sbatch and task scripts under jobs/ run on SLURM compute nodes, but
+    # those nodes do not have the login-host local path `${PROJECT_ROOT}/...`
+    # (=PROJECT_ROOT) (what exists is `${PROJECT_ROOT}/...`).
+    # All paths derived from PROJECT_ROOT are replaced by the remote real paths at rendering time.
+    # The VASP binary (external.vasp.bin) is a natively remote path from the start, so it is excluded.
     remote_root = slurm_cfg["remote_project_root"]
     remote_verify_job_sh = slurm_cfg["remote_verify_job"]
 
@@ -496,14 +496,14 @@ def _write_job_scripts(
         if not s.startswith(prefix):
             sys.exit(
                 f"ERROR: _remotify: path {s!r} does not start with local PROJECT_ROOT "
-                f"{prefix!r}; cannot rewrite to remote_project_root (silent fallback禁止)."
+                f"{prefix!r}; cannot rewrite to remote_project_root (no silent fallback)."
             )
         return remote_root + s[len(prefix):]
 
     # id-list: 1 line per selected candidate, in stable (dropped-preserving)
     # order = the `selected` list order (already the manifest order). This
-    # is the array-index <-> (id,cond) mapping (design 14 §3-2 point 6:
-    # "--array=0-(n_selected-1)").
+    # is the array-index <-> (id,cond) mapping used as
+    # "--array=0-(n_selected-1)".
     id_list_path = out_dir / "stage11_id_list.csv"
     with open(id_list_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -518,15 +518,15 @@ def _write_job_scripts(
 
     task_script = jobs_dir / "task_relax_sp.sh"
     task_script.write_text(f"""#!/bin/bash
-# Stage 11 array task: VASP relax -> [NSW消尽なら1回だけ継続] -> 収束検査(実体)
-# -> cut+SP入力生成 -> VASP SP -> 完了マーカ。
-# design 14 §3-2 point 5, §3-0-4, §5b(i)(ii)/A5・A21・A25。
-# 本スクリプトは SLURM 計算ノード（nfsxx-in 配下）上で実行されるため、
-# 全パスは remote_project_root/remote_verify_job（config.dft.slurm）由来の
-# リモート実体パスで描画する（統括機ローカルの PROJECT_ROOT は使わない）。
+# Stage 11 array task: VASP relax -> [continue only once if NSW is exhausted] -> convergence check (actual contents)
+# -> cut + SP input generation -> VASP SP -> completion marker.
+# design 14 §3-2 point 5, §3-0-4, §5b(i)(ii)/A5, A21, A25.
+# This script runs on a SLURM compute node, so
+# all paths are rendered as the remote real paths derived from remote_project_root/remote_verify_job (config.dft.slurm)
+# (the PROJECT_ROOT local to the login host is not used).
 #
-# 使い方: sbatch relax_sp_array.sbatch が --array=0-{len(selected) - 1} で
-# 起動し、SLURM_ARRAY_TASK_ID を本スクリプトの $1 に渡す。
+# Usage: sbatch relax_sp_array.sbatch starts with --array=0-{len(selected) - 1}
+# and passes SLURM_ARRAY_TASK_ID as $1 of this script.
 set -euo pipefail
 
 module load intel/2023.2.0
@@ -563,7 +563,7 @@ cp "$INPUTS_DIR"/POSCAR "$INPUTS_DIR"/INCAR "$INPUTS_DIR"/KPOINTS "$INPUTS_DIR"/
 cd "$RELAX_DIR"
 mpirun -np "$NTASKS" "$VASP_BIN" > vasp_relax.log 2>&1
 
-# --- NSW消尽時、1回だけCONTCAR->POSCARで継続緩和（design 14 §3-0-4） ---
+# --- when NSW is exhausted, continue the relaxation only once, with CONTCAR->POSCAR (design 14 §3-0-4) ---
 NSW=$(python3 -c "import yaml; print(yaml.safe_load(open('$CONFIG'))['dft']['nsw_relax'])")
 N_IONIC=$(python3 "$SCRIPTS_DIR/dft_utils.py" count-ionic-steps --oszicar "$RELAX_DIR/OSZICAR")
 CONTINUATION_USED=0
@@ -577,13 +577,13 @@ if [ "$N_IONIC" -ge "$NSW" ]; then
 fi
 echo "$CONTINUATION_USED" > "$RELAX_DIR/CONTINUATION_USED"
 
-# --- 実体検査(verify_job.sh を第一候補として流用。ログに残す。判定はcollect.pyが行う) ---
+# --- actual-contents check (reuse verify_job.sh as the first choice; leave it in the log. The decision is made by collect.py) ---
 bash "$VERIFY_JOB_SH" -t vasp -d "$RELAX_DIR" || true
 
-# --- SP入力生成(cut_topn.pyの同一切り出し関数をimport) ---
-# 設計図24 §3-3: 計算ノードの PATH 上の python3(miniconda3 base) には ase が無いため、
-# ase を持つ自分の conda 環境を subshell 内でのみ activate して呼ぶ。
-# subshell に閉じることで、後続 :69 の mpirun/VASP 実行環境を汚染しない。
+# --- SP input generation (import the same cutting function of cut_topn.py) ---
+# The python3 on the PATH of the compute node (miniconda3 base) has no ase, so
+# one's own conda environment that has ase is activated only inside a subshell and called.
+# Confining it to the subshell avoids polluting the mpirun/VASP execution environment that follows.
 (
   source {compute_python_conda_sh}
   conda activate {compute_python_env_name}
@@ -595,7 +595,7 @@ cd "$SP_DIR"
 mpirun -np "$NTASKS" "$VASP_BIN" > vasp_sp.log 2>&1
 bash "$VERIFY_JOB_SH" -t vasp -d "$SP_DIR" || true
 
-# --- 完了マーカ(成果物>0ガード付き。OUTCAR実在+エネルギー行パース成功を条件。B3/A21相当) ---
+# --- completion marker (with a >0 artifacts guard. Conditional on the OUTCAR existing + the energy line being parsed. B3/A21 equivalent) ---
 python3 "$SCRIPTS_DIR/dft_utils.py" write-task-done-marker --relax-dir "$RELAX_DIR" --sp-dir "$SP_DIR"
 """)
     task_script.chmod(0o755)
@@ -615,8 +615,8 @@ python3 "$SCRIPTS_DIR/dft_utils.py" write-task-done-marker --relax-dir "$RELAX_D
 #SBATCH --error={remote_jobs_dir}/logs/%x_%A_%a.err
 # NOTE: --time is intentionally omitted (LESSONS D3: xx is a non-GPU/nfsxx
 # partition; --time is not attached there).
-# NOTE: 本ファイルは SLURM 計算ノード上で実行されるため、パスはすべて
-# dft.slurm.remote_project_root 由来（統括機ローカルのマウントパスとは異なる）。
+# NOTE: this file runs on SLURM compute nodes, so all paths are
+# derived from dft.slurm.remote_project_root (different from the mount path local to the login host).
 
 set -euo pipefail
 cd "{remote_project_root_str}"
@@ -625,63 +625,63 @@ bash "{remote_jobs_dir}/task_relax_sp.sh" "$SLURM_ARRAY_TASK_ID"
     sbatch_path.chmod(0o755)
 
     readme_path = jobs_dir / "README.md"
-    readme_path.write_text(f"""# Stage 11 DFT ジョブ運用（gen_id={gen_id}）
+    readme_path.write_text(f"""# Stage 11 DFT job operation (gen_id={gen_id})
 
-生成元: `11_dft/scripts/make_inputs.py`（`--substage prep`）。投入・監視は
-本ステージのスコープ外（jobrunner が別途行う。design 14 §3-1・本タスクの
-実装指示スコープ外）。
+Generated by: `11_dft/scripts/make_inputs.py` (`--substage prep`). Submission and monitoring are
+outside the scope of this stage (the job runner does it separately).
 
-**パス注意**: 本ファイルの手順は `ssh nfsxx-in` 経由（`dft.slurm.remote_project_root`=
-`{remote_root}` 基準）で統一している。統括機ローカルのマウントパスとは別パスであり、
-SLURM 計算ノードからは統括機ローカルパスは見えない
-（job 1691579 RaisedSignal:53 の原因）。`runner.py`/`gates.py` は設計上
-統括機で実行する軽処理のため、リポジトリルートで実行するコマンドのみ相対パス。
 
-## パイロット投入（設計図14 §3-0-5・§9-1 G11-5。array_index={pilot_idx}, id={pilot['id']}, cond={pilot['cond']}）
+**Path note**: the procedure of this file is unified via `ssh nfsxx-in` (based on `dft.slurm.remote_project_root`=
+`{remote_root}`). It is a different path from the mount path local to the login host,
+and the local path of the login host is not visible from the SLURM compute nodes
+(the cause of a past RaisedSignal:53 failure). `runner.py`/`gates.py` are light processes run
+on the login host by design, so only the commands run at the repository root use relative paths.
+
+## Pilot submission (array_index={pilot_idx}, id={pilot['id']}, cond={pilot['cond']})
 
 ```bash
 ssh nfsxx-in "cd {remote_project_root_str}/11_dft/jobs && sbatch --array={pilot_idx} relax_sp_array.sbatch"
 ```
 
-完了後、検収:
+After completion, acceptance check:
 
 ```bash
 ssh nfsxx-in "bash {remote_verify_job_sh} -t vasp -d {remote_out_dir}/relax/{pilot['cond']}/{pilot['id']}"
 ssh nfsxx-in "bash {remote_verify_job_sh} -t vasp -d {remote_out_dir}/sp/{pilot['cond']}/{pilot['id']}"
-python3 runner.py --stage 11_dft --stage-args "--substage collect"   # 統括機で実行（design 14 §3-1）
-python3 gates.py --stage 11_dft   # G11-5 が PASS(<=0.050) / FLAG(0.050-0.100) / FAIL(>0.100) を判定
+python3 runner.py --stage 11_dft --stage-args "--substage collect"   # run on the login host
+python3 gates.py --stage 11_dft   # judges PASS(<=0.050) / FLAG(0.050-0.100) / FAIL(>0.100)
 ```
 
-G11-5 が FAIL なら本投入せず停止しユーザー判断を仰ぐ（design 14 §9-3）。
-FLAG ならユーザー報告のうえ投入判断。PASS なら下記の本投入へ進んでよい。
+If it is FAIL, stop without the full submission and ask for the user's decision.
+If FLAG, report to the user and then decide on the submission. If PASS, proceed to the full submission below.
 
-## 本投入（全 {len(selected)} 件、array_index=0-{len(selected) - 1}）
+## Full submission (all {len(selected)} items, array_index=0-{len(selected) - 1})
 
 ```bash
 ssh nfsxx-in "cd {remote_project_root_str}/11_dft/jobs && sbatch relax_sp_array.sbatch"
 ```
 
-同時実行数は `dft.slurm.array_throttle`={slurm_cfg['array_throttle']}（partition `{slurm_cfg['partition']}` の
-物理ノード数に合わせた実装者判断）。
+The concurrency is `dft.slurm.array_throttle`={slurm_cfg['array_throttle']} (partition `{slurm_cfg['partition']}`;
+chosen to match the number of physical nodes).
 
-## 収束失敗時（design 14 §3-0-4）
+## When convergence fails
 
-NSW 消尽時はタスクスクリプトが CONTCAR→POSCAR で自動的に1回だけ継続する。
-2回目も未収束なら `status=nonconverged` として collect.py が除外する
-（実装者による追加リトライ・閾値変更は禁止）。
+When NSW is exhausted, the task script automatically continues only once, from CONTCAR to POSCAR.
+If it still has not converged the second time, collect.py excludes it as `status=nonconverged`
+(additional retries or threshold changes by the implementer are prohibited).
 
-## 監視上の注意（LESSONS B4(2), D4）
+## Notes on monitoring
 
-- プロセス生存監視に `ssh <node> "pgrep -f ..."` を使わない。squeue/sacct と
-  ログ末尾マーカ（`{{cond}}/{{id}}/CONTINUATION_USED`, `sp/{{cond}}/{{id}}/DFT_TASK_DONE`）で判定する。
-- array の scancel は個別タスク指定（`<jobid>_<task>`）のみ。親ID指定で
-  RUNNING中の他タスクを巻き込まない。
+- Do not use `ssh <node> "pgrep -f ..."` for process liveness monitoring. Judge with squeue/sacct and
+  the end-of-log markers (`{{cond}}/{{id}}/CONTINUATION_USED`, `sp/{{cond}}/{{id}}/DFT_TASK_DONE`).
+- Cancel an array only per task (`<jobid>_<task>`). Do not cancel by the parent ID,
+  which would also take down the other RUNNING tasks.
 
-## 各 id の割当（array_index -> id,cond,facet）
+## Assignment of each id (array_index -> id,cond,facet)
 
-`{remote_out_dir}/stage11_id_list.csv`（nfsxx-in側）/ 統括機では
-リポジトリルート相対で `11_dft/output/{gen_id}/stage11_id_list.csv`
-（NFS共有につき内容は同一）を参照。
+`{remote_out_dir}/stage11_id_list.csv` (on the nfsxx-in side) / on the login host, see
+`11_dft/output/{gen_id}/stage11_id_list.csv` relative to the repository root
+(the content is identical because NFS is shared).
 """)
 
     for f in (task_script, sbatch_path, readme_path):
@@ -689,20 +689,20 @@ NSW 消尽時はタスクスクリプトが CONTCAR→POSCAR で自動的に1回
         if "${NFS_MOUNT_LOCAL}/" in text:
             sys.exit(
                 f"ERROR: {f} still contains a local '${NFS_MOUNT_LOCAL}/' path after remote-path "
-                "rewriting (self-check failed; silent fallback禁止). Fix _write_job_scripts()."
+                "rewriting (self-check failed; no silent fallback). Fix _write_job_scripts()."
             )
 
     print(f"[prep] wrote job scripts -> {jobs_dir} (task_relax_sp.sh, relax_sp_array.sbatch, README.md)")
 
 
 def run_prep(config: dict[str, Any], track: str) -> None:
-    """設計図20 §3.4: `track` は 'D' (既定) / 'healed' / 'all'。
+    """`track` is 'D' (default) / 'healed' / 'all'.
 
-    'D'/'healed' は緩和後 novelty（`dft_utils.split_candidates_by_postrelax_novelty`）
-    で確定した部分集合を**間引かずに全数**使う
-    （`stratified_rank_spacing_select()` はトラックD には適用しない。18件
-    全数・不可侵）。'all' の場合のみ従来どおり `stratified_rank_spacing_select()`
-    を 37 件へ適用する経路を保つ。
+    'D'/'healed' use all of the subset fixed by the post-relaxation novelty (`dft_utils.split_candidates_by_postrelax_novelty`)
+    **without thinning**
+    (`stratified_rank_spacing_select()` is not applied to Track D. All 18
+    structures, untouchable). Only for 'all' is the conventional path kept that applies `stratified_rank_spacing_select()`
+    to the 37 candidates.
     """
     if track not in ("D", "healed", "all"):
         sys.exit(f"ERROR: run_prep: unknown track {track!r} (expected 'D'/'healed'/'all')")
@@ -717,8 +717,8 @@ def run_prep(config: dict[str, Any], track: str) -> None:
     out_dir = PROJECT_ROOT / "11_dft" / "output" / gen_id
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 設計図20 §3.2/§3.3: 緩和後 novelty によるトラックD/healed の id 確定
-    # + 正本 track_assignment.csv の出力（--track の値に関わらず常に書く）。
+    # Fixing the ids of Track D/healed by the novelty after relaxation
+    # + output of the reference track_assignment.csv (always written regardless of the value of --track).
     postrelax_idx = dft_utils.load_postrelax_novelty(gen_id, config)
     track_d, healed = dft_utils.split_candidates_by_postrelax_novelty(rows, postrelax_idx)
     track_assignment_path = _write_track_assignment_csv(out_dir, track_d, healed)
@@ -753,7 +753,7 @@ def run_prep(config: dict[str, Any], track: str) -> None:
         "n_max": n_max,
         "rule": rule,
         "pilot_id": pilot["id"],
-        "pilot_cond": pilot["cond"],  # 実装者判断追加(id が cond をまたいで一意でないため。最終報告参照)
+        "pilot_cond": pilot["cond"],  # added by the implementer's decision (the id is not unique across conds)
         "selected_ids": [r["id"] for r in selected],
         "dropped_ids": [r["id"] for r in dropped],
         "selected": [
@@ -776,11 +776,11 @@ def run_prep(config: dict[str, Any], track: str) -> None:
     _write_job_scripts(config, gen_id, selected, pilot, out_dir)
 
 
-# --- track V: stratified sampling + SP-only submission (design 21) ---------
+# --- track V: stratified sampling + SP-only submission ---------
 #
-# 完全に独立した経路（母集団・出力ファイル・ジョブスクリプトのいずれもトラック
-# D/healed/all とは別物）。run_prep() 本体には一切手を入れない（走行中の
-# トラックD ジョブへの影響を避けるため。設計図21 §6 禁止事項）。
+# A completely independent path (the population, output files and job scripts are all separate from tracks
+# D/healed/all). run_prep() itself is not touched at all (to avoid affecting the
+# running Track D jobs).
 
 _TRACK_V_ASSIGNMENT_COLUMNS = [
     "cell_facet", "cell_band", "cell_novelty", "cell_n_total", "rank_index",
@@ -793,14 +793,14 @@ def _write_track_v_assignment_csv(
     cells: dict[tuple[str, str, str], list[dict[str, Any]]],
     n_per_cell: int,
 ) -> tuple[Path, list[dict[str, Any]]]:
-    """設計図21 §3.4: `track_v_assignment.csv` を書く。18セル全部の行を出す
-    （非空セルは各 `n_per_cell` 行、空セルは `cell_n_total=0`/`id=""` の1行、
-    `selected=False`）。
+    """Write `track_v_assignment.csv`. Rows for all 18 cells are output
+    (`n_per_cell` rows for a non-empty cell, and one row for an empty cell with `cell_n_total=0`/`id=""`,
+    `selected=False`).
 
     Returns:
-        (path, selected_rows): `selected_rows` は
+        (path, selected_rows): `selected_rows` is
         `[{"cell": "<facet>_<band>_<novelty>", "id", "cond", "facet"}, ...]`
-        （`stage11_track_v_id_list.csv` 生成用。走査順 = array_index 順）。
+        (for generating `stage11_track_v_id_list.csv`. Scan order = array_index order).
     """
     path = out_dir / "track_v_assignment.csv"
     selected_rows: list[dict[str, Any]] = []
@@ -837,11 +837,11 @@ def _write_track_v_assignment_csv(
 
 
 def _write_track_v_id_list_csv(out_dir: Path, selected_rows: list[dict[str, Any]]) -> Path:
-    """設計図21 §3.5: `stage11_track_v_id_list.csv`
-    (`array_index,id,cond,facet,cell`)。array_index は `selected_rows` の
-    走査順（= `_write_track_v_assignment_csv()` の cell 走査順）。設計図20と
-    同じ `LINE_NO=TASK_IDX+2` 索引形式で読めるように、通常の1ヘッダCSVで書く
-    （独自形式を発明しない。LESSONS C16）。
+    """Write `stage11_track_v_id_list.csv`
+    (`array_index,id,cond,facet,cell`). array_index is the scan order of `selected_rows`
+    (= the cell scan order of `_write_track_v_assignment_csv()`). It is written as an ordinary one-header CSV
+    so that it can be read with the same `LINE_NO=TASK_IDX+2` indexing format as the Track D one
+    (no original format is invented).
     """
     path = out_dir / "stage11_track_v_id_list.csv"
     with open(path, "w", newline="", encoding="utf-8") as f:
@@ -853,10 +853,10 @@ def _write_track_v_id_list_csv(out_dir: Path, selected_rows: list[dict[str, Any]
 
 
 def _remotify_path(local_path: Path, remote_root: str) -> str:
-    """PROJECT_ROOT 配下のローカル絶対パスを `remote_root` 基準のリモート
-    実体パスへ書き換える（`_write_job_scripts()` 内の同名ロジックの独立コピー。
-    トラックD の生成経路には一切触れない。job 1691579 RaisedSignal:53 の
-    原因と同じ問題[SLURM計算ノードから統括機ローカルパスが見えない]を防ぐ）。
+    """Rewrite the local absolute paths under PROJECT_ROOT into the remote
+    real paths based on `remote_root` (an independent copy of the logic of the same name inside `_write_job_scripts()`.
+    It does not touch the generation path of Track D at all. It prevents the same problem as the cause of a past RaisedSignal:53 failure
+    [the SLURM compute nodes cannot see the login-host local path]).
     """
     s = str(local_path)
     prefix = str(PROJECT_ROOT)
@@ -864,7 +864,7 @@ def _remotify_path(local_path: Path, remote_root: str) -> str:
         sys.exit(
             f"ERROR: _remotify_path: path {s!r} does not start with local "
             f"PROJECT_ROOT {prefix!r}; cannot rewrite to remote_project_root "
-            "(silent fallback禁止)."
+            "(no silent fallback)."
         )
     return remote_root + s[len(prefix):]
 
@@ -872,9 +872,9 @@ def _remotify_path(local_path: Path, remote_root: str) -> str:
 def _write_track_v_job_scripts(
     config: dict[str, Any], gen_id: str, selected_rows: list[dict[str, Any]], out_dir: Path,
 ) -> None:
-    """設計図21 §3.5: `task_sp_only.sh` + `sp_only_array.sbatch` を書く。
-    `task_relax_sp.sh`/`relax_sp_array.sbatch`（トラックD/healed/all）とは
-    別ファイルであり、それらには一切触れない。"""
+    """Write `task_sp_only.sh` + `sp_only_array.sbatch`.
+    They are separate files from `task_relax_sp.sh`/`relax_sp_array.sbatch` (Track D/healed/all), and those are
+    not touched at all."""
     jobs_dir = PROJECT_ROOT / "11_dft" / "jobs"
     jobs_dir.mkdir(parents=True, exist_ok=True)
     (jobs_dir / "logs").mkdir(parents=True, exist_ok=True)
@@ -904,15 +904,15 @@ def _write_track_v_job_scripts(
 
     task_script = jobs_dir / "task_sp_only.sh"
     task_script.write_text(f"""#!/bin/bash
-# Stage 11 array task (track V): VASP 単点(SP)独立投入。relax を経ない
-# (MACE 緩和後幾何のまま NSW=0)。設計図21 §3.5。トラックD の
-# task_relax_sp.sh とは別物であり、そちらには触れない。
-# 本スクリプトは SLURM 計算ノード（nfsxx-in 配下）上で実行されるため、
-# 全パスは remote_project_root/remote_verify_job（config.dft.slurm）由来の
-# リモート実体パスで描画する（統括機ローカルの PROJECT_ROOT は使わない）。
+# Stage 11 array task (track V): VASP single point (SP) submitted independently. No relax
+# (NSW=0 with the geometry as it is after the MACE relaxation). The Track D
+# task_relax_sp.sh is a different thing and is not touched.
+# This script runs on a SLURM compute node, so
+# all paths are rendered as the remote real paths derived from remote_project_root/remote_verify_job (config.dft.slurm)
+# (the PROJECT_ROOT local to the login host is not used).
 #
-# 使い方: sbatch sp_only_array.sbatch が --array=0-{n_selected - 1} で
-# 起動し、SLURM_ARRAY_TASK_ID を本スクリプトの $1 に渡す。
+# Usage: sbatch sp_only_array.sbatch starts with --array=0-{n_selected - 1}
+# and passes SLURM_ARRAY_TASK_ID as $1 of this script.
 set -euo pipefail
 
 module load intel/2023.2.0
@@ -941,7 +941,7 @@ INPUTS_DIR="$ROOT/11_dft/output/$GEN_ID/inputs_trackv/$COND/$ID"
 SP_DIR="$ROOT/11_dft/output/$GEN_ID/sp_trackv/$COND/$ID"
 mkdir -p "$SP_DIR"
 
-# --- sp (relax を経ない。MACE 緩和後幾何のまま単点) ---
+# --- sp (no relax. Single point with the geometry as it is after the MACE relaxation) ---
 cp "$INPUTS_DIR"/POSCAR "$INPUTS_DIR"/INCAR "$INPUTS_DIR"/KPOINTS "$INPUTS_DIR"/POTCAR "$SP_DIR"/
 cd "$SP_DIR"
 mpirun -np "$NTASKS" "$VASP_BIN" > vasp_sp.log 2>&1
@@ -958,11 +958,11 @@ bash "$VERIFY_JOB_SH" -t vasp -d "$SP_DIR" || true
 #SBATCH --array=0-{n_selected - 1}%{slurm_cfg['array_throttle']}
 #SBATCH --output={remote_jobs_dir}/logs/%x_%A_%a.out
 #SBATCH --error={remote_jobs_dir}/logs/%x_%A_%a.err
-# NOTE: --time is intentionally omitted (LESSONS D3: 現在の partition は
-# non-GPU/nfsxx 側であり --time は付けない。投入時に partition を CLI で
-# 上書きする場合はその時点で D3 のGPU/非GPU判定を再確認すること)。
-# NOTE: 本ファイルは SLURM 計算ノード上で実行されるため、パスはすべて
-# dft.slurm.remote_project_root 由来（統括機ローカルのマウントパスとは異なる）。
+# NOTE: --time is intentionally omitted (the current partition is on the
+# non-GPU/nfsxx side, where --time is not given. When overriding the partition on the CLI at submission,
+# recheck the GPU/non-GPU decision at that point).
+# NOTE: this file runs on SLURM compute nodes, so all paths are
+# derived from dft.slurm.remote_project_root (different from the mount path local to the login host).
 
 set -euo pipefail
 cd "{remote_root_str}"
@@ -975,29 +975,29 @@ bash "{remote_jobs_dir}/task_sp_only.sh" "$SLURM_ARRAY_TASK_ID"
         if "${NFS_MOUNT_LOCAL}/" in text:
             sys.exit(
                 f"ERROR: {f} still contains a local '${NFS_MOUNT_LOCAL}/' path after remote-path "
-                "rewriting (self-check failed; silent fallback禁止). Fix _write_track_v_job_scripts()."
+                "rewriting (self-check failed; no silent fallback). Fix _write_track_v_job_scripts()."
             )
 
     print(f"[prep-V] wrote job scripts -> {jobs_dir} (task_sp_only.sh, sp_only_array.sbatch)")
 
 
 def build_track_v_sp_inputs_from_topn(row: dict[str, Any], config: dict[str, Any], out_dir: Path) -> None:
-    """設計図21 r1 §3.5【r1 改訂】: トラックV の SP 入力を
-    `10_evaluate/output/{gen_id}/topn/{cond}/{id}_topN.cif`（`cut_topn.py:127`
-    が書き `sp_epa.py:78` が読んで `EPA_post` を算出した構造そのもの）から
-    直接生成する。**cut_topn を再適用しない**（二重切り出し防止）。
+    """Generate the SP inputs of Track V
+    directly from `10_evaluate/output/{gen_id}/topn/{cond}/{id}_topN.cif` (the very structure that `cut_topn.py:127`
+    wrote and `sp_epa.py:78` read to compute `EPA_post`).
+    **cut_topn is not applied again** (to prevent double cutting).
 
-    r0（`build_inputs_for_candidate()` の再利用＝MACE緩和後フル構造）は誤りだった
-    （r1 改訂記録参照: フル構造 62〜64原子 vs `N_top` 16〜20原子で定義上別の量に
-    なり parity 測定が成立しなかった）。本関数はそれとは独立の新規関数であり、
-    `build_inputs_for_candidate()`（トラックD/healed/all 用）には一切触れない。
+    The reuse of `build_inputs_for_candidate()` (the full structure after MACE relaxation) was a mistake
+    (the full structure of 62-64 atoms vs `N_top` of 16-20 atoms are by definition different quantities,
+    so the parity measurement did not hold). This function is a newly written independent function,
+    and does not touch `build_inputs_for_candidate()` (for Track D/healed/all) at all.
 
-    - 該当 CIF が無ければ `FileNotFoundError`（フル構造での代替は禁止。silent
-      fallback 禁止・LESSONS C1）
-    - selective dynamics は使わない（固定インデックス空。SP は nsw=0 で構造を
-      動かさないため不要）
-    - KPOINTS は facet 別の登録値のまま（`cut_topn_atoms` は真空層再構築のみで
-      面内格子 a,b を変えない）
+    - If the CIF is missing, `FileNotFoundError` (substitution by the full structure is prohibited. No silent
+      fallback)
+    - selective dynamics is not used (the fixed-index set is empty. SP does not move the structure with nsw=0,
+      so it is unnecessary)
+    - KPOINTS stay at the registered per-facet values (`cut_topn_atoms` only rebuilds the vacuum layer and
+      does not change the in-plane lattice a, b)
     """
     gen_id = config["registry"]["gen_id"]
     dft_cfg = _require_dft_cfg(config)
@@ -1020,13 +1020,13 @@ def build_track_v_sp_inputs_from_topn(row: dict[str, Any], config: dict[str, Any
         sys.exit(
             f"ERROR: track V topn CIF atom count mismatch for id={cand_id} cond={cond}: "
             f"{topn_cif} has {n_atoms} atoms, post_relax_epa.csv N_top={n_top_expected} "
-            "(silent fallback禁止; possible data update -- see design 21 §4-2 discipline)."
+            "(no silent fallback; possible data update)."
         )
 
     dest_dir = out_dir / "inputs_trackv" / cond / cand_id
     dest_dir.mkdir(parents=True, exist_ok=True)
 
-    # selective dynamics 不要(SP, nsw=0)。固定インデックスは空にする(設計図21 r1 §3.5)。
+    # selective dynamics is unnecessary (SP, nsw=0). The fixed indices are left empty.
     dft_utils.write_selective_dynamics_poscar(atoms, [], dest_dir / "POSCAR")
 
     incar_params = dft_utils.build_incar_params(dft_cfg, mode="sp")
@@ -1046,8 +1046,8 @@ def build_track_v_sp_inputs_from_topn(row: dict[str, Any], config: dict[str, Any
     potcar_src = dft_utils.resolve_potcar_src(dft_cfg, element="Pt")
     dft_utils.assert_potcar_titel(potcar_src, expected_element="Pt")
     potcar_dst = dest_dir / "POTCAR"
-    # prep 再実行時の冪等化(既存ファイルへの上書きコピー)。build_inputs_for_candidate()
-    # と同じパターン(§7.7 参照)。
+    # Idempotence on a re-run of prep (copy-overwrite of existing files). The same pattern as build_inputs_for_candidate().
+    # (see the same pattern).
     if potcar_dst.exists():
         potcar_dst.unlink()
     shutil.copyfile(potcar_src, potcar_dst)
@@ -1068,9 +1068,9 @@ def build_track_v_sp_inputs_from_topn(row: dict[str, Any], config: dict[str, Any
 
 
 def run_prep_track_v(config: dict[str, Any]) -> None:
-    """設計図21 §3: トラックV（層化標本・単点parity）の抽出とSP専用ジョブ
-    生成。母集団・成果物・ジョブスクリプトのいずれもトラックD/healed/all とは
-    別経路であり、`run_prep()` 本体には一切手を入れない。
+    """Extraction of Track V (stratified sample, single-point parity) and generation of the SP-only job
+    scripts. The population, products and job scripts are all on a path separate from Track D/healed/all,
+    and `run_prep()` itself is not touched at all.
     """
     gen_id = config.get("registry", {}).get("gen_id")
     if not gen_id:
@@ -1093,9 +1093,9 @@ def run_prep_track_v(config: dict[str, Any]) -> None:
     id_list_path = _write_track_v_id_list_csv(out_dir, selected_rows)
     print(f"[prep-V] wrote {id_list_path} ({len(selected_rows)} rows)")
 
-    # SP専用入力を topn CIF（MACE が EPA_post を計算した cut_topn 済み構造その
-    # もの）から直接生成する（設計図21 r1 §3.5【r1改訂】。relax ディレクトリも
-    # build_inputs_for_candidate() のフル構造も使わない。二重 cut_topn 禁止）。
+    # Generate the SP-only inputs directly from the topn CIF (the very cut_topn-processed structure from which MACE computed EPA_post)
+    # (neither the relax directory nor the full structure of
+    # build_inputs_for_candidate() is used. Double cut_topn is prohibited).
     population_idx = {(r["id"], r["cond"]): r for r in population}
     for r in selected_rows:
         pop_row = population_idx[(r["id"], r["cond"])]
@@ -1108,16 +1108,16 @@ def run_prep_track_v(config: dict[str, Any]) -> None:
     _write_track_v_job_scripts(config, gen_id, selected_rows, out_dir)
 
 
-# --- track G: clean (110) / bulk E-V scan / dense-k single points (design 38) ---
+# --- track G: clean (110) / bulk E-V scan / dense-k single points ---
 #
-# 設計図38 §3-4。Track V の複製を先例とする完全に独立した経路。`run_prep()`
-# （Track D/healed/all）・Track V・sigma-probe には一切触れない。
-# 計算ディレクトリは `11_dft/output/<gen>/relax_trackg/<name>/`（既存の
-# `relax/`・`sp/` には書かない）。入力一式（POSCAR/INCAR/KPOINTS/POTCAR/meta.json）は
-# prep が直接そこへ書き、VASP は同じディレクトリで走る。
-# `relax_trackg/` は .gitignore 済み（OUTCAR 等の大容量・走行中書き込みで git dirty に
-# ならないよう Track D の `relax/`・`sp/` と同じ扱い）。再現性の記録は
-# `trackg_<part>_manifest.json`（追跡）に入力ファイルの sha256 を残す。
+# A completely independent path, with the duplication of Track V as the precedent. `run_prep()`
+# (Track D/healed/all), Track V and the sigma-probe are not touched at all.
+# The calculation directory is `11_dft/output/<gen>/relax_trackg/<name>/` (nothing is written to the existing
+# `relax/` and `sp/`). The full set of inputs (POSCAR/INCAR/KPOINTS/POTCAR/meta.json) is
+# written there directly by prep, and VASP runs in the same directory.
+# `relax_trackg/` is in .gitignore (large OUTCARs etc. and writes while running should not make git
+# dirty; the same handling as `relax/` and `sp/` of Track D). The record for reproducibility is
+# `trackg_<part>_manifest.json` (tracked), which keeps the sha256 of the input files.
 
 TRACK_G_PARTS = ("ref", "ksp", "cand")
 TRACK_G_RUN_SUBDIR = "relax_trackg"
@@ -1140,15 +1140,15 @@ def _require_track_g_cfg(config: dict[str, Any]) -> dict[str, Any]:
 
 
 def _fmt_a(a: float) -> str:
-    """ディレクトリ名用の格子定数表記（3.93 -> '3.93'、3.9774 -> '3.9774'）。"""
+    """Notation of the lattice constant for directory names (3.93 -> '3.93', 3.9774 -> '3.9774')."""
     return format(float(a), "g")
 
 
 def _load_track_g_candidates_needing_dft(gen_id: str) -> list[dict[str, str]]:
-    """設計図38 §3-4 手順2・LESSONS C25: `part=cand` の前段確認。
-    `delta_gamma_mace_verdict.json` の自己検査 W が全て PASS か FLAG でなければ例外にし
-    （verdict が無い・FAIL を含むなら止まる）、`dft_candidates_G.csv` の `dft_existing=False` の
-    行だけを返す（既存 DFT がある候補は再計算しない）。"""
+    """Pre-check of `part=cand`.
+    Raise an exception unless all the self-check W of `delta_gamma_mace_verdict.json` are PASS or FLAG
+    (stop if the verdict is missing or contains FAIL), and return only the rows of `dft_candidates_G.csv` with `dft_existing=False`
+    (candidates that already have DFT are not recomputed)."""
     d = PROJECT_ROOT / "10_evaluate" / "output" / gen_id / "delta_gamma"
     verdict_path = d / "delta_gamma_mace_verdict.json"
     if not verdict_path.exists():
@@ -1169,10 +1169,10 @@ def _load_track_g_candidates_needing_dft(gen_id: str) -> list[dict[str, str]]:
 
 
 def build_track_g_calc_specs(config: dict[str, Any], part: str) -> list[dict[str, Any]]:
-    """`part` ごとの計算リスト（実行順＝array index 順）を返す。
+    """Return the list of calculations for each `part` (execution order = array index order).
 
-    kind: 'relax'（NSW=200 の緩和）／'sp'（NSW=0, IBRION=-1）／
-          'sp_from_contcar'（実行時に別計算の CONTCAR を POSCAR にして SP）。
+    kind: 'relax' (relaxation with NSW=200) / 'sp' (NSW=0, IBRION=-1) /
+          'sp_from_contcar' (at run time, make the CONTCAR of another calculation the POSCAR and do an SP).
     """
     tg = _require_track_g_cfg(config)
     dft_cfg = _require_dft_cfg(config)
@@ -1221,8 +1221,8 @@ def _write_potcar(dft_cfg: dict[str, Any], dest_dir: Path) -> Path:
     potcar_src = dft_utils.resolve_potcar_src(dft_cfg, element="Pt")
     dft_utils.assert_potcar_titel(potcar_src, expected_element="Pt")
     potcar_dst = dest_dir / "POTCAR"
-    # 配布元 POTCAR は read-only。prep 再実行時に上書きできるよう unlink してから
-    # 内容のみコピーする（build_inputs_for_candidate と同じ冪等化）。
+    # The distributed POTCAR is read-only. Copy only the contents after unlinking so that it can be overwritten when prep is re-run
+    # (the same idempotence as build_inputs_for_candidate).
     if potcar_dst.exists():
         potcar_dst.unlink()
     shutil.copyfile(potcar_src, potcar_dst)
@@ -1231,7 +1231,7 @@ def _write_potcar(dft_cfg: dict[str, Any], dest_dir: Path) -> Path:
 
 
 def _write_plain_poscar(atoms: Any, dest_path: Path) -> None:
-    """Selective dynamics 無しの POSCAR（バルク用。FixAtoms を付けない）。"""
+    """POSCAR without selective dynamics (for the bulk; no FixAtoms)."""
     from ase.io import write
 
     dest_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1247,15 +1247,15 @@ def _bulk_fcc4_atoms(a: float) -> Any:
 def build_track_g_inputs(
     config: dict[str, Any], part: str, run_root: Path, write_potcar: bool = True,
 ) -> list[dict[str, Any]]:
-    """`run_root/<name>/` へ `part` の全計算の入力一式を書き、各計算の記録
-    （manifest 用 dict）のリストを返す。
+    """Write the full set of inputs of all calculations of `part` to `run_root/<name>/`, and return the list of records of each calculation
+    (dicts for the manifest).
 
-    - clean_110: `track_g.clean_110_src` の CIF から。z 下位 `evaluate.relax_generated.nfix`
-      原子を F F F（Track D と同じ `fixed_atom_indices`＋`write_selective_dynamics_poscar`）、
-      INCAR は Track D の relax モード、KPOINTS は dft.kmesh.110。
-    - バルク: fcc Pt 4原子立方セル、Selective dynamics 無し、INCAR は SP モード。
-    - clean_110_k79（ksp）: POSCAR は書かない（実行時に clean_110/CONTCAR をコピーする）。
-    既に OUTCAR があるディレクトリへは書かない（走行中・完了済み計算の入力を壊さない）。
+    - clean_110: from the CIF of `track_g.clean_110_src`. The lowest `evaluate.relax_generated.nfix` atoms in z
+      are F F F (the same `fixed_atom_indices` + `write_selective_dynamics_poscar` as Track D),
+      INCAR is the relax mode of Track D, KPOINTS is dft.kmesh.110.
+    - bulk: fcc Pt 4-atom cubic cell, no selective dynamics, INCAR is the SP mode.
+    - clean_110_k79 (ksp): POSCAR is not written (clean_110/CONTCAR is copied at run time).
+    Nothing is written into a directory that already has an OUTCAR (the inputs of running or completed calculations are not broken).
     """
     if part not in ("ref", "ksp", "cand"):
         raise ValueError(f"build_track_g_inputs: unsupported part {part!r}")
@@ -1304,8 +1304,8 @@ def build_track_g_inputs(
                 "fixed_atom_indices": sorted(int(i) for i in fix_idx.tolist()),
             })
         elif spec["source"] == "candidate_cif":
-            # Track D と同じ作り方（build_inputs_for_candidate: relax/converged の MACE 緩和後 CIF、
-            # z 下位 nfix 原子を F F F）。Pt のみ・(110) の候補だけが来る前提を検査する。
+            # Built the same way as Track D (build_inputs_for_candidate: the CIF after MACE relaxation from relax/converged,
+            # the lowest nfix atoms in z are F F F). Check the assumption that only Pt and (110) candidates come.
             src = Path(spec["src_cif"])
             if not src.exists():
                 sys.exit(f"ERROR: {src} not found (design 14 §3-0-1: must exist; silent fallback banned).")
@@ -1354,11 +1354,11 @@ def build_track_g_inputs(
 def _write_track_g_job_scripts(
     config: dict[str, Any], gen_id: str, part: str, records: list[dict[str, Any]], out_dir: Path,
 ) -> None:
-    """設計図38 §3-4 手順4: `task_trackg_<part>.sh` + `trackg_<part>_array.sbatch` +
-    `stage11_trackg_<part>_id_list.csv`。ヘッダ・VASP 起動行は `_write_job_scripts`
-    （:519-625）・`_write_track_v_job_scripts` の複製（intel/intelmpi の module load と
-    `mpirun -np "$NTASKS"`。設計図19 の MPI 修正。`srun` 単体は使わない）。
-    `--time` は付けない（nfsxx 側 partition・LESSONS D3）。"""
+    """Write `task_trackg_<part>.sh` + `trackg_<part>_array.sbatch` +
+    `stage11_trackg_<part>_id_list.csv`. The header and the VASP launch lines are a copy of `_write_job_scripts`
+    (lines 519-625) and `_write_track_v_job_scripts` (module load of intel/intelmpi and
+    `mpirun -np "$NTASKS"`; the MPI fix. `srun` alone is not used).
+    `--time` is not given (partition on the nfsxx side)."""
     jobs_dir = PROJECT_ROOT / "11_dft" / "jobs"
     jobs_dir.mkdir(parents=True, exist_ok=True)
     (jobs_dir / "logs").mkdir(parents=True, exist_ok=True)
@@ -1393,8 +1393,8 @@ def _write_track_g_job_scripts(
 
     if part == "ksp":
         contcar_block = f"""
-# --- ksp: clean_110 緩和の CONTCAR を POSCAR にして単点（Selective dynamics はそのまま） ---
-# CONTCAR が無ければ非ゼロ終了する（silent fallback 禁止・LESSONS C1。設計図38 §3-4 手順2）。
+# --- ksp: make the CONTCAR of the clean_110 relaxation the POSCAR and do a single point (selective dynamics kept as it is) ---
+# Exit non-zero if CONTCAR is missing (no silent fallback).
 if [ "$KIND" != "sp_from_contcar" ]; then
     echo "ERROR: ksp task expects kind=sp_from_contcar, got '$KIND'" >&2
     exit 1
@@ -1416,14 +1416,14 @@ fi
 
     task_script = jobs_dir / f"task_trackg_{part}.sh"
     task_script.write_text(f"""#!/bin/bash
-# Stage 11 array task (track G, part={part}): 設計図38 §3-4。入力一式は prep が
-# {TRACK_G_RUN_SUBDIR}/<name>/ に書き済みで、VASP はそのディレクトリで走る（コピーしない）。
-# task_relax_sp.sh / task_sp_only.sh（Track D/healed/V）には触れない。
-# 本スクリプトは SLURM 計算ノード（nfsxx-in 配下）上で実行されるため、全パスは
-# remote_project_root/remote_verify_job（config.dft.slurm）由来のリモート実体パスで描画する。
+# Stage 11 array task (track G, part={part}): the full set of inputs is already written by prep to
+# {TRACK_G_RUN_SUBDIR}/<name>/, and VASP runs in that directory (no copying).
+# task_relax_sp.sh / task_sp_only.sh (Track D/healed/V) are not touched.
+# This script runs on a SLURM compute node, so all paths are rendered as the remote real paths
+# derived from remote_project_root/remote_verify_job (config.dft.slurm).
 #
-# 使い方: sbatch trackg_{part}_array.sbatch が --array=0-{n - 1} で起動し、
-# SLURM_ARRAY_TASK_ID を本スクリプトの $1 に渡す。
+# Usage: sbatch trackg_{part}_array.sbatch starts with --array=0-{n - 1} and
+# passes SLURM_ARRAY_TASK_ID as $1 of this script.
 set -euo pipefail
 
 module load intel/2023.2.0
@@ -1472,11 +1472,11 @@ bash "$VERIFY_JOB_SH" -t vasp -d "$RUN_DIR" || true
 #SBATCH --array=0-{n - 1}%{slurm_cfg['array_throttle']}
 #SBATCH --output={remote_jobs_dir}/logs/%x_%A_%a.out
 #SBATCH --error={remote_jobs_dir}/logs/%x_%A_%a.err
-# NOTE: --time is intentionally omitted (LESSONS D3: 現在の partition は
-# non-GPU/nfsxx 側であり --time は付けない。投入時に partition を CLI で
-# 上書きする場合はその時点で D3 のGPU/非GPU判定を再確認すること)。
-# NOTE: 本ファイルは SLURM 計算ノード上で実行されるため、パスはすべて
-# dft.slurm.remote_project_root 由来（統括機ローカルのマウントパスとは異なる）。
+# NOTE: --time is intentionally omitted (the current partition is on the
+# non-GPU/nfsxx side, where --time is not given. When overriding the partition on the CLI at submission,
+# recheck the GPU/non-GPU decision at that point).
+# NOTE: this file runs on SLURM compute nodes, so all paths are
+# derived from dft.slurm.remote_project_root (different from the mount path local to the login host).
 
 set -euo pipefail
 cd "{remote_root_str}"
@@ -1488,18 +1488,18 @@ bash "{remote_jobs_dir}/task_trackg_{part}.sh" "$SLURM_ARRAY_TASK_ID"
         if "${NFS_MOUNT_LOCAL}/" in f.read_text(encoding="utf-8"):
             sys.exit(
                 f"ERROR: {f} still contains a local '${NFS_MOUNT_LOCAL}/' path after remote-path "
-                "rewriting (self-check failed; silent fallback禁止). Fix _write_track_g_job_scripts()."
+                "rewriting (self-check failed; no silent fallback). Fix _write_track_g_job_scripts()."
             )
     print(f"[prep-G] wrote job scripts -> {jobs_dir} ({task_script.name}, {sbatch_path.name}); id list -> {id_list_path}")
 
 
 def run_prep_track_g(config: dict[str, Any], part: str) -> None:
-    """設計図38 §3-4: Track G の prep。`part` は 'ref' / 'ksp' / 'cand'。
+    """Prep of Track G. `part` is 'ref' / 'ksp' / 'cand'.
 
-    - 'ref' と 'ksp' は 10g（Δγ_MACE）に依存しない。
-    - 'cand' は 10g の自己検査 verdict（全 W が PASS か FLAG）を確認し（LESSONS C25）、
-      `dft_candidates_G.csv` の `dft_existing=False` の行だけ入力を作る。
-    `run_prep()`（Track D/healed/all）・Track V の経路には触れない。
+    - 'ref' and 'ksp' do not depend on 10g (Delta-gamma_MACE).
+    - 'cand' checks the self-check verdict of 10g (all W are PASS or FLAG) and
+      makes inputs only for the rows of `dft_candidates_G.csv` with `dft_existing=False`.
+    The paths of `run_prep()` (Track D/healed/all) and Track V are not touched.
     """
     if part not in TRACK_G_PARTS:
         sys.exit(f"ERROR: run_prep_track_g: unknown part {part!r} (expected one of {TRACK_G_PARTS})")
@@ -1528,18 +1528,18 @@ def run_prep_track_g(config: dict[str, Any], part: str) -> None:
     _write_track_g_job_scripts(config, gen_id, part, records, out_dir)
 
 
-# --- sigma-probe: smearing sensitivity input prep (design 25 §3-3 修正G) ----
+# --- sigma-probe: smearing sensitivity input prep ----
 #
-# 完全に独立した経路。母集団は既存 Track D の `sp/*/*/OUTCAR`（本体の
-# トラックD/healed/all/V のいずれの選定ロジックにも触れない）。本委任の
-# スコープは「入力準備まで」（sbatch投入はしない。設計図25の委任範囲）。
+# A completely independent path. The population is `sp/*/*/OUTCAR` of the existing Track D (the selection logic of any of
+# Track D/healed/all/V of the main body is not touched). The scope
+# is up to "input preparation" (no sbatch submission).
 
 
 def find_max_entropy_sp_candidate(gen_id: str) -> dict[str, Any]:
-    """設計図25 §3-3・A-E11: 既存 Track D の `sp/*/*/OUTCAR` を毎回再走査し、
-    -TS/atom（設計図25 §2-2 の定義: `(TOTEN - energy_without_entropy) /
-    N_top`）の絶対値が最大の候補を返す。親の実測（gen_28想定）を鵜呑みに
-    せず、このスキャンで再特定する（設計図25 §3-3 の明示指示）。
+    """Rescan `sp/*/*/OUTCAR` of the existing Track D every time and
+    return the candidate with the largest absolute value of -TS/atom (definition: `(TOTEN - energy_without_entropy) /
+    N_top`). Do not take the parent's measurement (assumed gen_28) at face value, and
+    re-identify it by this scan.
 
     Returns:
         {"worst": <record>, "all": [<record>, ...]}
@@ -1579,12 +1579,12 @@ def find_max_entropy_sp_candidate(gen_id: str) -> dict[str, Any]:
 def build_sigma_probe_inputs(
     cand_id: str, cond: str, config: dict[str, Any], out_dir: Path,
 ) -> dict[str, Path]:
-    """設計図25 §3-3 修正G（入力準備）。既存SP入力
-    (`sp/{cond}/{id}/{POSCAR,POTCAR,KPOINTS}`) を**コピー**し
-    (幾何は一切再生成しない。A-E12でsha256一致を検証)、INCARのみアーム別
-    (`dft_utils.SIGMA_PROBE_ARMS` = sigma005/tetra) に書き換えて
-    `sp_sigma_probe/{arm}/{cond}/{id}/` へ書く。`sp/{cond}/{id}/` へは一切
-    書き込まない（読むだけ）。
+    """Input preparation of the smearing probe. **Copy** the existing SP inputs
+    (`sp/{cond}/{id}/{POSCAR,POTCAR,KPOINTS}`)
+    (the geometry is never regenerated; sha256 agreement is verified), rewrite only the INCAR per arm
+    (`dft_utils.SIGMA_PROBE_ARMS` = sigma005/tetra), and write to
+    `sp_sigma_probe/{arm}/{cond}/{id}/`. Nothing is written to `sp/{cond}/{id}/`
+    (read only).
 
     Returns:
         {arm: dest_dir, ...}
@@ -1623,12 +1623,12 @@ def build_sigma_probe_inputs(
 def _write_sigma_probe_job_scripts(
     config: dict[str, Any], gen_id: str, cand_id: str, cond: str, out_dir: Path,
 ) -> None:
-    """設計図25 §3-3: `task_sp_only.sh` を手本にしたSP専用スクリプト2本
-    (`task_sp_sigma_probe.sh` + `sp_sigma_probe_array.sbatch`)。既存の
-    `task_relax_sp.sh`/`relax_sp_array.sbatch`・`task_sp_trackd.sh`/
-    `sp_recovery_array.sbatch`・`task_sp_only.sh`/`sp_only_array.sbatch`
-    には一切触れない（別ファイル）。**投入はしない**（本委任のスコープ外。
-    設計図25の委任範囲: 「修正Gの投入は親が別途jobrunnerへ委任する」）。
+    """Two SP-only scripts modeled on `task_sp_only.sh`
+    (`task_sp_sigma_probe.sh` + `sp_sigma_probe_array.sbatch`). The existing
+    `task_relax_sp.sh`/`relax_sp_array.sbatch`, `task_sp_trackd.sh`/
+    `sp_recovery_array.sbatch` and `task_sp_only.sh`/`sp_only_array.sbatch`
+    are not touched (separate files). **Not submitted** (outside the scope).
+    are not touched (separate files). **Not submitted** (outside the scope).
     """
     jobs_dir = PROJECT_ROOT / "11_dft" / "jobs"
     jobs_dir.mkdir(parents=True, exist_ok=True)
@@ -1655,8 +1655,8 @@ def _write_sigma_probe_job_scripts(
     remote_root_str = _remotify_path(PROJECT_ROOT, remote_root)
     remote_jobs_dir = _remotify_path(jobs_dir, remote_root)
 
-    # id-list: array_index 0="sigma005", 1="tetra"（dft_utils.SIGMA_PROBE_ARMS
-    # の順。2行のみ）。
+    # id-list: array_index 0="sigma005", 1="tetra" (in the order of dft_utils.SIGMA_PROBE_ARMS.
+    # Only 2 rows).
     id_list_path = out_dir / "sigma_probe_id_list.csv"
     with open(id_list_path, "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f, lineterminator="\n")
@@ -1666,16 +1666,16 @@ def _write_sigma_probe_job_scripts(
 
     task_script = jobs_dir / "task_sp_sigma_probe.sh"
     task_script.write_text(f"""#!/bin/bash
-# Stage 11 スメアリング感度プローブ（設計図25 §3-3 修正G）。task_sp_only.sh
-# を手本にした SP 専用スクリプト。`sp/{{cond}}/{{id}}/` には一切書き込まない
-# （入力は sp_sigma_probe/ 配下に統括機側で生成済み）。relax は経ない。
-# 既存の SP ジョブ用スクリプト（task_relax_sp.sh 等）には一切触れない。
-# 本スクリプトは SLURM 計算ノード（nfsxx-in 配下）上で実行されるため、
-# 全パスは remote_project_root/remote_verify_job（config.dft.slurm）由来の
-# リモート実体パスで描画する（統括機ローカルの PROJECT_ROOT は使わない）。
+# Stage 11 smearing sensitivity probe. An SP-only script modeled on task_sp_only.sh.
+# Nothing is written to `sp/{{cond}}/{{id}}/` (the inputs are
+# already generated on the login-host side under sp_sigma_probe/). No relax.
+# The existing scripts for SP jobs (task_relax_sp.sh etc.) are not touched.
+# This script runs on a SLURM compute node, so
+# all paths are rendered as the remote real paths derived from remote_project_root/remote_verify_job (config.dft.slurm)
+# (the PROJECT_ROOT local to the login host is not used).
 #
-# 使い方: sbatch sp_sigma_probe_array.sbatch が --array=0-1 で起動し、
-# SLURM_ARRAY_TASK_ID を本スクリプトの $1 に渡す。
+# Usage: sbatch sp_sigma_probe_array.sbatch starts with --array=0-1 and
+# passes SLURM_ARRAY_TASK_ID as $1 of this script.
 set -euo pipefail
 
 module load intel/2023.2.0
@@ -1724,12 +1724,12 @@ bash "$VERIFY_JOB_SH" -t vasp -d "$SP_DIR" || true
 #SBATCH --array=0-1
 #SBATCH --output={remote_jobs_dir}/logs/%x_%A_%a.out
 #SBATCH --error={remote_jobs_dir}/logs/%x_%A_%a.err
-# NOTE: --time is intentionally omitted (LESSONS D3: 現在の partition は
-# non-GPU/nfsxx 側であり --time は付けない)。
-# NOTE: 本ファイルは SLURM 計算ノード上で実行されるため、パスはすべて
-# dft.slurm.remote_project_root 由来（統括機ローカルのマウントパスとは異なる）。
-# NOTE: 本ファイルは今回のセッションでは投入しない（設計図25の委任スコープ
-# 外。修正Gの投入は親が別途jobrunnerへ委任する）。
+# NOTE: --time is intentionally omitted (the current partition is on the
+# non-GPU/nfsxx side, where --time is not given).
+# NOTE: this file runs on SLURM compute nodes, so all paths are
+# derived from dft.slurm.remote_project_root (different from the mount path local to the login host).
+# NOTE: this file is not submitted in this session
+# (it is for a separate submission).
 
 set -euo pipefail
 cd "{remote_root_str}"
@@ -1742,7 +1742,7 @@ bash "{remote_jobs_dir}/task_sp_sigma_probe.sh" "$SLURM_ARRAY_TASK_ID"
         if "${NFS_MOUNT_LOCAL}/" in text:
             sys.exit(
                 f"ERROR: {f} still contains a local '${NFS_MOUNT_LOCAL}/' path after remote-path "
-                "rewriting (self-check failed; silent fallback禁止). Fix _write_sigma_probe_job_scripts()."
+                "rewriting (self-check failed; no silent fallback). Fix _write_sigma_probe_job_scripts()."
             )
 
     print(
@@ -1752,10 +1752,10 @@ bash "{remote_jobs_dir}/task_sp_sigma_probe.sh" "$SLURM_ARRAY_TASK_ID"
 
 
 def run_prep_sigma_probe(config: dict[str, Any]) -> None:
-    """設計図25 §3-3 修正G（本委任は「入力準備まで」）。既存
-    `sp/*/*/OUTCAR` を再走査して -TS 最大の候補を再特定し(A-E11)、その
-    候補の既存SP入力を2アーム(sigma005/tetra)分コピー+INCAR書き換えで
-    `sp_sigma_probe/` へ書く。ジョブ投入はしない（スコープ外）。
+    """Input preparation of the smearing probe (up to "input preparation"). Rescan the existing
+    `sp/*/*/OUTCAR`, re-identify the candidate with the largest -TS (A-E11), and
+    write that candidate's existing SP inputs to `sp_sigma_probe/` as copies for the 2 arms (sigma005/tetra)
+    with the INCAR rewritten. Jobs are not submitted (outside the scope).
     """
     gen_id = config.get("registry", {}).get("gen_id")
     if not gen_id:

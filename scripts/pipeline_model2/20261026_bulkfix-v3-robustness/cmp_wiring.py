@@ -1,4 +1,4 @@
-"""AC-E2 後段の補足: wiring-test の CIF 同士の MASTER 座標の最大差（Å）。plain1/plain2/sha1/sha2 の全対。実装者の追加の確認で、成果物ではない。"""
+"""Supplement to the wiring check: maximum difference in MASTER coordinates (A) between the CIFs of the wiring tests, for all pairs of plain1/plain2/sha1/sha2. An extra check by the implementer, not a deliverable."""
 import sys
 from pathlib import Path
 sys.dont_write_bytecode = True
@@ -16,5 +16,5 @@ for a, b in itertools.combinations(labs, 2):
         fa, cd = ec.master_frac_and_cell(S[a][i], np.arange(32, len(S[a][i])))
         fb, _ = ec.master_frac_and_cell(S[b][i], np.arange(32, len(S[b][i])))
         ds.append(ec.max_master_diff(fa, fb, cd))
-    print(f"{a} vs {b}: MASTER 最大差 [Å] 構造ごと = {[f'{x:.3e}' for x in ds]}  最小={min(ds):.3e} 最大={max(ds):.3e}")
+    print(f"{a} vs {b}: MASTER max difference [A] per structure = {[f'{x:.3e}' for x in ds]}  min={min(ds):.3e} max={max(ds):.3e}")
 print("CMP_WIRING_DONE")

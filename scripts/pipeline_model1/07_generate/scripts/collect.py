@@ -4,28 +4,28 @@
 Reads every <gen_id>/<condition>/generated_crystals.extxyz found under
 07_generate/output/<gen_id>/ and writes one row per structure to
 07_generate/output/<gen_id>/generated_index.csv with the schema fixed by
-design §3-3, extended by design 12 §3-2 (cif_name/sep_up/sep_down/
+the stage design, extended (cif_name/sep_up/sep_down/
 sep_either/need_flip_label):
     condition, epa_target, struct_idx, n_atoms, n_surface_label,
     z_span, n_bottom_layer, parse_ok, cif_name, sep_up, sep_down,
     sep_either, need_flip_label
 
 Before aggregating each condition, also extracts that condition's
-generated_crystals_cif.zip into <cond_dir>/cif/*.cif (design 12 §3-1,
+generated_crystals_cif.zip into <cond_dir>/cif/*.cif (via
 `extract_cifs()`) -- Stage 7 only emits generated_crystals.extxyz and
 generated_crystals_cif.zip; no loose *.cif files exist until this step
 runs, which is what Stage 8/9 (08_epa_raw, 09_reconstruct) require as
 input.
 
-Does not require all 16 conditions to be present (LESSONS B3: measure
+Does not require all 16 conditions to be present (measure
 reality, don't assume completeness from config) -- gates.py's
 gate_07_generate is what judges condition-set completeness (G7-1) and
 exact counts (G7-2) against config/pipeline.yaml.
 
 Also provides `surface_sep_metrics()`, the G7-5 per-structure surface-label
 geometric-separation check, physically re-implemented here (not imported)
-per the self-containment rule (pt-surface-model-for-paper/CLAUDE.md
-"自己完結の原則" #2/#3) from the established legacy implementation
+per the self-containment rule of the pipeline (no cross-stage imports)
+from the established legacy implementation
 MatterGen_Pt_v2/06_evaluate/scripts/surface_label_check.py:31-51
 (`analyze_frame`). gates.py's gate_07_generate imports this function from
 here (mirroring the gate_02_dedup precedent of importing from
@@ -88,7 +88,7 @@ def load_config(config_path: str) -> dict[str, Any]:
 
 
 def surface_sep_metrics(atoms) -> dict[str, Any] | None:
-    """G7-5r / D7-A / D7-B の 1 構造あたりの surface ラベル幾何整合指標。
+    """Per-structure geometric consistency indicators of the surface label.
 
     physically copied (not imported) from the established legacy
     implementation MatterGen_Pt_v2/06_evaluate/scripts/surface_label_check.py
@@ -97,14 +97,14 @@ def surface_sep_metrics(atoms) -> dict[str, Any] | None:
     reimplemented judgment (Cartesian z, no periodic-wrap handling) measured
     57.2% on the same 2,944-structure legacy generation output the
     established script measures at 64.6% sep_rate_strict; to avoid two
-    competing definitions of the same metric (LESSONS C4), this function
+    competing definitions of the same metric, this function
     reproduces the established script's exact procedure instead:
     fractional (not Cartesian) z, wrapped to the minimum image around the
     bulk-label (0) median before comparison (absorbs cut-cell vacuum-layer
     periodic wraparound; no separate "wrap" bucket is used, unlike an
     earlier draft of this design).
 
-    2026-08-09 (design 11 §3-1): extended to the orientation-independent
+    2026-08-09: extended to the orientation-independent
     G7-5r metrics (`sep_up`/`sep_down`/`sep_either`/`min_misassign`) plus the
     D7-A/D7-B diagnostic measurements (`delta_z_ang`, `bulk_zspan_ang`,
     `cell_is_oblique`), per decision-records/2026-08-09_surface-metric-
@@ -126,21 +126,21 @@ def surface_sep_metrics(atoms) -> dict[str, Any] | None:
     zc = zf - np.round(zf - z0_med)
     z0 = zc[lab == 0]
     z1 = zc[lab == 1]
-    # --- 既存ここまで（変更禁止。design 11 §2-4） ---
+    # --- end of the existing part (do not change) ---
 
-    sep_up = bool(z0.max() < z1.min())      # 既存 strict と同一
-    sep_down = bool(z1.max() < z0.min())    # 上下反転版
+    sep_up = bool(z0.max() < z1.min())      # same as the existing strict
+    sep_down = bool(z1.max() < z0.min())    # flipped (upside-down) version
     sep_either = bool(sep_up or sep_down)
-    assert not (sep_up and sep_down), "sep_up と sep_down の同時成立は原理的に不可能"
+    assert not (sep_up and sep_down), "sep_up and sep_down cannot both hold (impossible in principle)"
 
-    # 分率 z → カルテシアン z の変換係数
+    # conversion factor from fractional z to Cartesian z
     cell = atoms.get_cell()
     cz = float(cell[2][2])
-    # 非直交の度合い（gates 側で件数集計するためのフラグ）
+    # degree of non-orthogonality (a flag so that the gates side can count the cases)
     off_axis = max(abs(float(cell[2][0])), abs(float(cell[2][1])))
     cell_is_oblique = bool(off_axis > 0.01 * abs(cz))
 
-    # D7-B 測定量1: 群間ギャップ Δz（分離成功時のみ定義。非分離は None）
+    # D7-B measured quantity 1: inter-group gap dz (defined only when separation succeeds; None otherwise)
     if sep_up:
         delta_z_ang = float(z1.min() - z0.max()) * cz
     elif sep_down:
@@ -148,22 +148,22 @@ def surface_sep_metrics(atoms) -> dict[str, Any] | None:
     else:
         delta_z_ang = None
 
-    # D7-B 測定量2: bulk ラベル群の z 広がり（再中心化後・カルテシアン Å）
+    # D7-B measured quantity 2: z spread of the bulk-label group (after re-centring, Cartesian A)
     bulk_zspan_ang = float(z0.max() - z0.min()) * cz
 
-    # 向き非依存の最小誤割当原子数
-    # 【2026-08-09 訂正 r1】確立済み実装 scratch/2026-08-08_s1_orientation_independent_check.py
-    # :11-30 の min_misassigned() と**同一手順**にする（決定記録の {1原子:66, 2原子:4, >=4:1}
-    # および runs/20260809_d7b_old_reference/ の参照値の出典）。
-    # 分割点 i を 0..n で全探索し、両側の誤りの合計を最小化する:
-    #   up   : 0 が下・1 が上 と仮定 → (下側の 1 の数) + (上側の 0 の数)
-    #   down : 1 が下・0 が上 と仮定 → (下側の 0 の数) + (上側の 1 の数)
-    # ※ r0 の擬似コードは「分割点を n1 に固定し上側の bulk 数のみ数える」独自定義で、
-    #   同一データに対し {1:67, 2:3} を返し既報 {1:66, 2:4} と1件食い違った。
-    #   指標の正本を2つ作らないため（LESSONS C4）、確立済み実装側に統一する。
+    # minimum number of misassigned atoms, independent of orientation
+    # Uses the **same procedure** as min_misassigned() of the established implementation
+    # (the scratch orientation-independent check), which is the source of the reference
+    # values {1 atom: 66, 2 atoms: 4, >=4: 1} of the earlier decision record.
+    # Scan the split point i over 0..n and minimize the sum of the errors on both sides:
+    #   up   : assume 0 is below and 1 is above -> (number of 1s on the lower side) + (number of 0s on the upper side)
+    #   down : assume 1 is below and 0 is above -> (number of 0s on the lower side) + (number of 1s on the upper side)
+    # NOTE: the first pseudo-code used its own definition ("fix the split point at n1 and count only the bulk atoms on the upper side"),
+    #   which returned {1:67, 2:3} on the same data and disagreed with the reported {1:66, 2:4} in one case.
+    #   To avoid two reference definitions of one metric, it is unified to the established implementation.
     lab_sorted = lab[np.argsort(zc)]
     n = len(lab_sorted)
-    cum1 = np.concatenate([[0], np.cumsum(lab_sorted)])   # cum1[i] = [0,i) の 1 の数
+    cum1 = np.concatenate([[0], np.cumsum(lab_sorted)])   # cum1[i] = number of 1s in [0,i)
     total1 = int(cum1[-1])
     total0 = n - total1
     i_arr = np.arange(n + 1)
@@ -176,7 +176,7 @@ def surface_sep_metrics(atoms) -> dict[str, Any] | None:
     min_misassign = int(min(mis_up, mis_down))
 
     return {
-        "strict": sep_up,        # 後方互換のため残す（意味は sep_up）
+        "strict": sep_up,        # kept for backward compatibility (the meaning is sep_up)
         "mean_ok": bool(z0.mean() < z1.mean()),
         "sep_up": sep_up,
         "sep_down": sep_down,
@@ -189,35 +189,35 @@ def surface_sep_metrics(atoms) -> dict[str, Any] | None:
 
 
 def extract_cifs(cond_dir: Path) -> tuple[int, Path]:
-    """generated_crystals_cif.zip を <cond_dir>/cif/ へ展開し、(件数, 展開先) を返す。
+    """Extract generated_crystals_cif.zip to <cond_dir>/cif/ and return (count, extraction destination).
 
-    LESSONS B3: n_cif > 0 を必須ガードとする。0 件は例外にし、
-    「展開した」という事実だけで成功扱いにしない。設計図12 §3-1 の擬似コードを
-    そのまま実装（冪等性: 既存展開先への再展開・上書きを許容する）。
+    Guard: n_cif > 0 is mandatory. Zero files raise an exception, and
+    the mere fact that "it was extracted" is not treated as success. The pseudo-code of the design
+    is implemented as it is (idempotent: re-extraction into an existing destination and overwriting are allowed).
     """
     zp = cond_dir / "generated_crystals_cif.zip"
     if not zp.exists():
-        raise FileNotFoundError(f"{zp} が無い（Stage 7 が完走していない可能性）")
+        raise FileNotFoundError(f"{zp} not found (Stage 7 may not have completed)")
     out_dir = cond_dir / "cif"
     out_dir.mkdir(exist_ok=True)
     with zipfile.ZipFile(zp) as zf:
         members = [n for n in zf.namelist() if n.endswith(".cif")]
         if not members:
-            raise RuntimeError(f"{zp} に .cif が1件も含まれていない")
+            raise RuntimeError(f"{zp} contains no .cif file")
         zf.extractall(out_dir, members=members)
     n_cif = len(list(out_dir.glob("*.cif")))
     if n_cif != len(members):
-        raise RuntimeError(f"展開件数不一致: zip内 {len(members)} 件 vs 展開後 {n_cif} 件")
+        raise RuntimeError(f"extracted count mismatch: {len(members)} files in the zip vs {n_cif} files after extraction")
     return n_cif, out_dir
 
 
 def compute_n_bottom_layer(atoms, z_gap_A: float) -> int:
-    """z 最小層の原子数。Cartesian z を昇順ソートし、隣接ギャップが z_gap_A を
-    超える箇所でクラスタを区切る 1 次元クラスタリング。z_gap_A は
-    config['dataset']['surface_z_gap_A']（Stage 4 で確立済みの Cartesian z
-    絶対ギャップ閾値、docs/design/05_stage4_surface_label_fix.md §2-7）を
-    再利用する。design §3-3 はこのフィールドの算出手順を明記していないため、
-    プロジェクト既存の閾値を流用するのが実装者判断（委任報告に明記）。
+    """Number of atoms in the lowest-z layer. One-dimensional clustering: sort the Cartesian z ascending and
+    split the clusters where the adjacent gap exceeds z_gap_A. z_gap_A reuses
+    config['dataset']['surface_z_gap_A'] (the absolute Cartesian-z
+    gap threshold established in Stage 4).
+    The design does not specify how to compute this field,
+    so reusing the existing threshold of the project is the implementer's decision.
     """
     z = atoms.get_positions()[:, 2]
     order = np.argsort(z)
@@ -286,17 +286,17 @@ def main() -> None:
         cond_name = cond_dir.name
         epa_target = epa_target_for_condition(cond_name, epa_values)
 
-        # zip 展開（集約処理の前。design 12 §3-1）。extxyz が存在する条件（=Stage 7
-        # が完走した条件）に限定して行う。collect.py は全16条件が揃っていることを
-        # 要求しない（本ファイル冒頭docstring）ため、zip抽出もこの既存の寛容さに
-        # 合わせ、extxyz 未着の条件ディレクトリでは呼ばない（実装者判断。
-        # gen_id 完走後の実運用ではどの条件も extxyz/zip が揃って生成される
-        # ため実質的な差はない）。
+        # zip extraction (before the aggregation). Done only for conditions where an extxyz exists (= Stage 7
+        # has completed). collect.py does not
+        # require all 16 conditions to be present (see the docstring at the top of this file), so the zip extraction also
+        # follows this existing leniency and is not called for condition directories where the extxyz has not arrived
+        # (implementer's decision. In real operation after a gen_id has completed, extxyz/zip exist for every condition,
+        # so there is practically no difference).
         n_cif, _cif_dir = extract_cifs(cond_dir)
 
         try:
             frames = ase_read(str(xyz_path), index=":")
-        except Exception as exc:  # noqa: BLE001 - record, don't swallow (LESSONS C1)
+        except Exception as exc:  # noqa: BLE001 - record, don't swallow
             n_parse_fail_files += 1
             print(f"[collect.py] PARSE FAIL (whole file): {xyz_path}: {exc}", file=sys.stderr)
             rows.append({
@@ -319,7 +319,7 @@ def main() -> None:
 
         if len(frames) != n_cif:
             raise RuntimeError(
-                f"[collect.py] extxyz構造数({len(frames)}) != 展開CIF件数({n_cif}) "
+                f"[collect.py] number of extxyz structures ({len(frames)}) != number of extracted CIFs ({n_cif}) "
                 f"for condition {cond_name!r} under {cond_dir}"
             )
 
@@ -341,9 +341,9 @@ def main() -> None:
                 sep_up = m["sep_up"]
                 sep_down = m["sep_down"]
                 sep_either = m["sep_either"]
-                # need_flip_label: Stage 9 の need_flip と同じ意味論（design 12 §3-2）。
-                # 非分離（sep_up/sep_down がいずれも成立しない）を False に潰さない
-                # (LESSONS C1)。空文字で記録する。
+                # need_flip_label: same semantics as need_flip of Stage 9.
+                # Non-separation (neither sep_up nor sep_down holds) is not collapsed into False
+                # (no silent fallback). It is recorded as an empty string.
                 if m["sep_up"]:
                     need_flip_label = False
                 elif m["sep_down"]:

@@ -599,14 +599,14 @@
   "sha256": "1c45ff07198f5f8ecd34b53f77c59dbf692fe8af85e3baa753b10dcbc8125aae"
  },
  "2c": {
-  "verdict": "記述のみ",
-  "reading": "2c は記述のみ（ゲートなし）。読み方（§3-C 5.）: 『gs とともに単調に増える』と書いてよいのは両水準（L3・L4）で Theil–Sen の傾きの L95 > 0 のときだけ。gs 4 の broken 率が gs 2 より 0.10 以上高ければ『強度を上げると崩れが増える』と併記する。e4_lib.health の基準（腕の broken 率 > 0.20）に当たる腕は傾きから外して書く。腕が外れて gs の点が 3 点になったときは傾きを出すが『3 点』と明記する。再緩和（ctrl_relax）と E_ の γ_post の差は記述（中央値と最大値）のみで判定に使わない。"
+  "verdict": "descriptive only",
+  "reading": "2c is descriptive only (no gate). How to read it: \"increases monotonically with gs\" may be written only if the L95 of the Theil–Sen slope is > 0 at both levels (L3 and L4). If the broken rate at gs 4 is higher than at gs 2 by 0.10 or more, add \"more breakage at higher strength\". Arms meeting the e4_lib.health criterion (arm broken rate > 0.20) are left out of the slope. If an arm is dropped and only 3 gs points remain, give the slope but state \"3 points\". The difference between the re-relaxation (ctrl_relax) and the γ_post of E_ is descriptive only (median and maximum) and is not used for judgement."
  },
  "composite_rules": [
-  "G-99-0(s) が FAIL の seed: A_hit(s)・A_T(s) は判定しない（判定不能と記録）",
-  "G-99-0(s) が FLAG の seed: A_hit(s) は計算するが PASS でも上限を FLAG にする。A_T(s) は正本 decide が『健全性』で FLAG にする",
-  "D1 が FAIL のときは D2 を判定しない",
-  "seed を合算した値は判定に使わない。入力が無いゲートは『未入力』（FLAG にも PASS にも数えない）"
+  "seeds with G-99-0(s) = FAIL: A_hit(s) and A_T(s) are not judged (recorded as not judgeable)",
+  "seeds with G-99-0(s) = FLAG: A_hit(s) is computed, but the cap is FLAG even if it is PASS. A_T(s) is set to FLAG by the canonical decide as \"soundness\"",
+  "D2 is not judged when D1 is FAIL",
+  "Values pooled over seeds are not used for judgement. A gate with no input is 'no input' (counted neither as FLAG nor as PASS)"
  ],
  "description_hit_rates": {
   "seed42": {
@@ -708,46 +708,46 @@
     "44": "PASS"
    },
    "n_pass": 3,
-   "text": "生成 seed 3 本で、L3・L4 の取り出しが再現する（seed 42 は発見標本、43・44 は確認標本）"
+   "text": "With 3 generation seeds, the retrieval at L3 and L4 reproduces (seed 42 is the discovery sample, 43 and 44 are confirmation samples)"
   },
   "ii_ckpt": {
    "B_hit": "FLAG",
    "B_hit_m43": "FLAG",
    "B_hit_m44": "PASS",
-   "text": "m44 は、m43 が FLAG だったために足した（逐次追加）。学習 seed 42（発見標本）で見た L3・L4 の取り出しは、独立な学習 seed 2 本のうち 1 本（44）で再現した。もう 1 本（43）では、L4 の差 +0.142 [0.066, 0.213] は正で、L3 の差 +0.047 [−0.070, 0.143] は信頼区間が 0 をまたぐ（m44: L3 の差 +0.203 [0.087, 0.298]、L4 の差 +0.203 [0.120, 0.281]。3 モデルの値は記述の表）"
+   "text": "m44 was added because m43 was FLAG (sequential addition). The retrieval at L3 and L4 seen for training seed 42 (discovery sample) reproduced for one (44) of the two independent training seeds. For the other (43), the L4 difference +0.142 [0.066, 0.213] is positive, and the confidence interval of the L3 difference +0.047 [−0.070, 0.143] spans 0 (m44: L3 difference +0.203 [0.087, 0.298], L4 difference +0.203 [0.120, 0.281]. The values of the three models are in the descriptive table)"
   },
   "iii_order_qualifier": {
    "A(43)": {
     "A_hit": "PASS",
     "T": "PASS",
-    "text": "『順序も保たれる』と添えてよい"
+    "text": "'The ordering is also preserved' may be added"
    },
    "A(44)": {
     "A_hit": "PASS",
     "T": "PASS",
-    "text": "『順序も保たれる』と添えてよい"
+    "text": "'The ordering is also preserved' may be added"
    },
    "B(m43)": {
     "A_hit": "FLAG",
     "T": "PASS",
-    "text": "限定句は付けない（hit が PASS でない）"
+    "text": "No qualifier is added (hit is not PASS)"
    },
    "B(m44)": {
     "A_hit": "PASS",
     "T": "PASS",
-    "text": "『順序も保たれる』と添えてよい"
+    "text": "'The ordering is also preserved' may be added"
    }
   },
   "iv_mlip": {
    "D1": "PASS",
    "D2": "FLAG",
-   "text": "n=40 では DFT の順序を確定できない（ρ と CI をそのまま書き、主張は MACE の上に限定する）"
+   "text": "With n=40 the DFT ordering cannot be established (report ρ and the CI as they are, and limit the claim to the MACE level)"
   },
   "v_r1": {
    "E1": "PASS",
    "E2": "PASS",
-   "text": "独立な再生成 2 回でも面選択が再現する（Wilson 95%）。学習 seed は 1 本"
+   "text": "The face selection reproduces in two independent regenerations (Wilson 95%). There is only one training seed"
   },
-  "2c": "2c は記述のみ（ゲートなし）。読み方（§3-C 5.）: 『gs とともに単調に増える』と書いてよいのは両水準（L3・L4）で Theil–Sen の傾きの L95 > 0 のときだけ。gs 4 の broken 率が gs 2 より 0.10 以上高ければ『強度を上げると崩れが増える』と併記する。e4_lib.health の基準（腕の broken 率 > 0.20）に当たる腕は傾きから外して書く。腕が外れて gs の点が 3 点になったときは傾きを出すが『3 点』と明記する。再緩和（ctrl_relax）と E_ の γ_post の差は記述（中央値と最大値）のみで判定に使わない。"
+  "2c": "2c is descriptive only (no gate). How to read it: \"increases monotonically with gs\" may be written only if the L95 of the Theil–Sen slope is > 0 at both levels (L3 and L4). If the broken rate at gs 4 is higher than at gs 2 by 0.10 or more, add \"more breakage at higher strength\". Arms meeting the e4_lib.health criterion (arm broken rate > 0.20) are left out of the slope. If an arm is dropped and only 3 gs points remain, give the slope but state \"3 points\". The difference between the re-relaxation (ctrl_relax) and the γ_post of E_ is descriptive only (median and maximum) and is not used for judgement."
  }
 }

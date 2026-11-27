@@ -1,15 +1,15 @@
-# 図台帳。png は paperfig.save_fig で保存したもののみ有効（check_figs が検査）。一次データは各スクリプト冒頭と figures/scratch/*.json に記録。
-# id は本文の Fig 番号と一致させる（build_submission.py は Fig n を id F{n} に対応づける）。png ファイル名の接頭辞（F0〜F5）は旧番号のまま（設計図136 §3-A-4）。
+# Figure ledger. A png is valid only if it was saved with paperfig.save_fig (checked by check_figs). The primary data are recorded at the top of each script and in figures/scratch/*.json.
+# The id matches the Fig number in the main text (build_submission.py maps Fig n to the id F{n}). The png file name prefixes (F0 to F5) keep the old numbering.
 figures:
   - id: F1
     png: figures/png/F0_model_overview.png
-    script: figures/scripts/fig_F0_model_overview.py
+    script: figures/scripts/fig_F0_model_overview_export.py
     width: double
     claims: [C1]
   - id: F2
     png: figures/png/F1_facet_selection.png
-    script: figures/scripts/fig_F1_facet_selection.py
-    width: single
+    script: figures/scripts/fig_F1_facet_selection_export.py
+    width: double
     claims: [C2]
   - id: F3
     png: figures/png/F2_pt110_stable_candidates.png

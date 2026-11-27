@@ -1,13 +1,13 @@
 #!/usr/bin/env python
-"""e4_judge.py — 設計図72 §3-4・§9-1 の本番判定と推定値。入力は eval_samples.csv・calibration.json・prior_sha.csv（対の成立の判定）。
+"""e4_judge.py - production verdicts and estimates. Inputs are eval_samples.csv, calibration.json and prior_sha.csv (to decide whether pairing holds).
 
-サブコマンド:
-  judge      EV/results/judge.json（G-72-K・G-72-0・G-72-1（γ_pre・主）・G-72-2（γ_post・副））。pairing（paired|stratified）を書く。
-             prior sha が L1〜L4 の全対で一致（U は i<64）→ 対解析、1 対でも不一致 → N 層別解析（事前登録の代替。両方を出して良い方を選ぶことはしない）。
-             **親は judge.json を見る前に図をユーザーへ提示する（§9-3）。図スクリプト e7_figures.py は judge.json を読まない。**
-  estimates  EV/results/estimates.json（判定に使わない推定値: 腕別の中央値と 95% CI、Δ41・比、d_i、hit rate と U との差（Newcombe 95% CI）、
-             Spearman(k, Δγ_relax)、Spearman(k, γ_config)、再発見は e6）。
-置換ヌルは 10,000 回・numpy.random.default_rng(0)（G-72-1 と G-72-2 は別々に default_rng(0) から始める）。使い方（mace-mh env・CPU）: python e4_judge.py judge | estimates
+Subcommands:
+  judge      EV/results/judge.json (discriminability, soundness, tracking verdict (gamma_pre, primary) and tracking verdict (gamma_post, secondary)). Writes pairing (paired|stratified).
+             prior sha agrees for all pairs of L1-L4 (U for i<64) -> pair analysis; any single mismatch -> N-stratified analysis (the preregistered alternative; both are not produced and then chosen between).
+             **Before looking at judge.json, present the figures to the user. The figure script e7_figures.py does not read judge.json.**
+  estimates  EV/results/estimates.json (estimates not used for verdicts: per-arm medians and 95% CI, Delta41 and the ratio, d_i, hit rate and its difference from U (Newcombe 95% CI),
+             Spearman(k, Delta gamma_relax), Spearman(k, gamma_config); rediscovery is in e6).
+The permutation null uses 10,000 permutations and numpy.random.default_rng(0) (the two tracking verdicts each start from default_rng(0) separately). Usage (mace-mh env, CPU): python e4_judge.py judge | estimates
 """
 from __future__ import annotations
 
@@ -29,9 +29,9 @@ import e4_lib as lib  # noqa: E402
 import e_common as ec  # noqa: E402
 
 ARM_ID = {"U": 0, "L1": 1, "L2": 2, "L3": 3, "L4": 4}
-RES_DIR = f"{ec.EV}/results"   # 出力・eval_samples の置き場（既定 EV/results。合成入力のドライランは --results-dir で差し替え）
-EV_ROOT = ec.EV                # gen/<arm>/prior_sha.csv の置き場（--ev-root）
-CAL_PATH = None                # 既定 EV/results/calibration.json（--cal）
+RES_DIR = f"{ec.EV}/results"   # location of outputs and eval_samples (default EV/results; dry runs with synthetic input replace it with --results-dir)
+EV_ROOT = ec.EV                # location of gen/<arm>/prior_sha.csv (--ev-root)
+CAL_PATH = None                # default EV/results/calibration.json (--cal)
 
 
 def read_eval(path: str) -> pd.DataFrame:
@@ -44,11 +44,11 @@ def read_eval(path: str) -> pd.DataFrame:
 
 
 def make_table(d: pd.DataFrame, which: str) -> dict:
-    """eval_samples → e4_lib.judge_table の入力。which: 'pre'（broken_pre・gamma_pre）か 'post'。"""
+    """eval_samples -> input of e4_lib.judge_table. which: 'pre' (broken_pre, gamma_pre) or 'post'."""
     g = d[f"gamma_{which}"].to_numpy(float)
     br = d[f"broken_{which}"].to_numpy(bool)
     if (~br & ~np.isfinite(g)).any():
-        ec.fatal(f"非 broken なのに γ_{which} が有限でない行がある")
+        ec.fatal(f"there are rows where gamma_{which} is not finite although the sample is non-broken")
     g = np.where(np.isfinite(g), g, 0.0)
     arm = d["arm"].map(ARM_ID).to_numpy(int)
     i = d["i"].to_numpy(int)
@@ -69,13 +69,13 @@ def health_from(d: pd.DataFrame, which: str) -> dict:
 def cmd_judge(args):
     out_p = Path(RES_DIR) / "judge.json"
     if out_p.exists():
-        ec.fatal(f"{out_p} が既に存在（上書き禁止）")
+        ec.fatal(f"{out_p} already exists (overwriting is forbidden)")
     t0 = time.time()
     d = read_eval(f"{RES_DIR}/eval_samples.csv")
     cal = json.loads(Path(CAL_PATH or f"{ec.EV}/results/calibration.json").read_text())
     pairing = e3.pairing_status(EV_ROOT)
     if pairing["status"] == "unknown":
-        ec.fatal(f"対の成立を判定できない: {pairing['reason']}")
+        ec.fatal(f"cannot decide whether pairing holds: {pairing['reason']}")
     mode = "paired" if pairing["status"] == "paired" else "strat"
     C = cal[mode]
     out = dict(pairing=pairing["status"], pairing_detail=pairing, analysis_mode=mode,
@@ -86,10 +86,10 @@ def cmd_judge(args):
     out["in_range_excluded"] = dict(n_ik_out_of_range=int((L["in_range"] == False).sum()), n_ik=int(len(L)),  # noqa: E712
                                     by_N_arm={f"N{n}_{a}": int(c) for (n, a), c in L[L["in_range"] == False].groupby(["N", "arm"]).size().items()})  # noqa: E712
     if not C["discriminable"]:
-        out["note"] = "G-72-K: discriminable=false。G-72-1・G-72-2 は判定せず報告（§9-1）"
+        out["note"] = "discriminable=false: the tracking verdicts are not made and are reported only"
         out["G_72_1"] = out["G_72_2"] = None
         out_p.write_text(json.dumps(out, indent=1, ensure_ascii=False, default=float) + "\n")
-        print("G-72-K false: G-72-1/2 は判定しない")
+        print("discriminable=false: the tracking verdicts are not made")
         return 4
     for which, gate in (("pre", "G_72_1"), ("post", "G_72_2")):
         h = health_from(d, which)
@@ -111,8 +111,8 @@ def cmd_judge(args):
 
 
 def config_gamma_by_key(C) -> dict:
-    """key_post → 配置 γ（J/m²・絶対値）。key_post を持つ material_id（split_keys と enum_keys_post）の、csv_top のラベル、
-    なければ SRC/results/key2gamma.csv の gamma_rel_post + label_offset、を集めて中央値（実装者判断）。"""
+    """key_post -> placement gamma (J/m^2, absolute value). For material_ids that have a key_post (split_keys and enum_keys_post), take the csv_top label,
+    otherwise gamma_rel_post + label_offset of SRC/results/key2gamma.csv, and collect the median (implementer's choice)."""
     sk = pd.read_csv(f"{ec.EV}/results/split_keys.csv", keep_default_na=False)
     ek = pd.read_csv(f"{ec.EV}/results/enum_keys_post.csv", keep_default_na=False)
     label = {}
@@ -136,16 +136,16 @@ def config_gamma_by_key(C) -> dict:
 def cmd_estimates(args):
     out_p = Path(RES_DIR) / "estimates.json"
     if out_p.exists():
-        ec.fatal(f"{out_p} が既に存在（上書き禁止）")
+        ec.fatal(f"{out_p} already exists (overwriting is forbidden)")
     d = read_eval(f"{RES_DIR}/eval_samples.csv")
     C = ec.load_consts()
     t = ec.load_targets()
     pairing = e3.pairing_status(EV_ROOT)
     rng = np.random.default_rng(1)
     est = dict(pairing=pairing["status"], t=t, n_boot=args.n_boot, boot_seed=1, definitions=dict(
-        d_gamma_relax="gamma_post − gamma_pre（設計図72 §3-0）", hit="|γ − t_k| ≤ 0.10。分母はその腕の非 broken 件数（pre は broken_pre、post は broken_post）",
-        hit_diff_ci="Newcombe の hybrid score（Wilson 区間を合成）95% CI（設計図72 の「Wilson 95% CI」を 2 割合の差に拡張した実装者判断）",
-        gamma_config="key_post → material_id → csv_top のラベル、無ければ key2gamma の gamma_rel_post + label_offset。1 つの key に複数の material_id があれば中央値（実装者判断）"))
+        d_gamma_relax="gamma_post - gamma_pre", hit="|gamma - t_k| <= 0.10. The denominator is the number of non-broken samples of that arm (broken_pre for pre, broken_post for post)",
+        hit_diff_ci="Newcombe hybrid score (combining Wilson intervals) 95% CI (an implementer's choice extending the Wilson 95% CI to a difference of two proportions)",
+        gamma_config="key_post -> material_id -> csv_top label, otherwise gamma_rel_post + label_offset of key2gamma. If one key has several material_ids, the median (implementer's choice)"))
     arm_stats = {}
     for which in ("pre", "post"):
         arm_stats[which] = {}
@@ -167,7 +167,7 @@ def cmd_estimates(args):
     for which in ("pre", "post"):
         m1, m4 = arm_stats[which]["L1"]["median"], arm_stats[which]["L4"]["median"]
         est["delta41"][which] = dict(delta41=m4 - m1, ratio=(m4 - m1) / (t[4] - t[1]))
-    # d_i（対解析のときだけ）
+    # d_i (pair analysis only)
     if pairing["status"] == "paired":
         est["d_i"] = {}
         for which in ("pre", "post"):
@@ -196,7 +196,7 @@ def cmd_estimates(args):
             hb[f"L{k}"] = dict(hit=p, hit_wilson95=[lo, hi], n=nl, n_hit=xl, U_hit_at_t=pu, U_wilson95=[lou, hiu], U_n=nu, U_n_hit=xu,
                                diff=dd, diff_newcombe95=[dlo, dhi])
         est["hit_rate"][which] = hb
-    # Spearman(k, Δγ_relax)・Spearman(k, γ_config)
+    # Spearman(k, Delta gamma_relax) and Spearman(k, gamma_config)
     Lm = d["arm"].isin(ec.ARMS_L) & ~d["broken_post"] & d["d_gamma_relax"].notna()
     kk = d.loc[Lm, "arm"].map(ec.K_OF).to_numpy(float)
     rho, p = spearmanr(kk, d.loc[Lm, "d_gamma_relax"].to_numpy(float)) if Lm.sum() >= 3 else (float("nan"), float("nan"))
@@ -209,8 +209,8 @@ def cmd_estimates(args):
     est["spearman_k_gamma_config"] = dict(rho=float(rho), p=float(p), n=int(Rm.sum()), n_L_nonbroken_post=int((d["arm"].isin(ec.ARMS_L) & ~d["broken_post"]).sum()))
     out_p.write_text(json.dumps(est, indent=1, ensure_ascii=False, default=float) + "\n")
     for which in ("pre", "post"):
-        print(f"[{which}] 中央値: " + " ".join(f"{a}={arm_stats[which][a]['median']:.4f}(n={arm_stats[which][a]['n']})" for a in ec.ARMS)
-              + f"  Δ41={est['delta41'][which]['delta41']:.4f} 比={est['delta41'][which]['ratio']:.3f}")
+        print(f"[{which}] median: " + " ".join(f"{a}={arm_stats[which][a]['median']:.4f}(n={arm_stats[which][a]['n']})" for a in ec.ARMS)
+              + f"  Delta41={est['delta41'][which]['delta41']:.4f} ratio={est['delta41'][which]['ratio']:.3f}")
     print("E4_ESTIMATES_DONE ->", out_p)
     return 0
 
@@ -225,9 +225,9 @@ def main():
     p.add_argument("--n-boot", type=int, default=10000)
     p.set_defaults(fn=cmd_estimates)
     for q in sub.choices.values():
-        q.add_argument("--results-dir", default=None, help="eval_samples.csv の置き場・出力先（既定 EV/results）")
-        q.add_argument("--ev-root", default=None, help="gen/<arm>/prior_sha.csv の置き場（既定 EV）")
-        q.add_argument("--cal", default=None, help="calibration.json（既定 EV/results/calibration.json）")
+        q.add_argument("--results-dir", default=None, help="location of eval_samples.csv and output dir (default EV/results)")
+        q.add_argument("--ev-root", default=None, help="location of gen/<arm>/prior_sha.csv (default EV)")
+        q.add_argument("--cal", default=None, help="calibration.json (default EV/results/calibration.json)")
     args = ap.parse_args()
     global RES_DIR, EV_ROOT, CAL_PATH
     RES_DIR = args.results_dir or RES_DIR

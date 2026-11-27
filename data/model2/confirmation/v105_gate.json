@@ -160,7 +160,7 @@
    }
   },
   "cap": false,
-  "note": "下側（unassignable を train に数える）は NT の分子を変えないので主判定と同値。上側は unassignable を NT に数える"
+  "note": "The lower bound (unassignable counted as train) does not change the numerator of NT, so it is equivalent to the main judgement. The upper bound counts unassignable as NT"
  },
  "s2_novel_only": {
   "verdict": "FLAG",
@@ -595,7 +595,7 @@
    "hi": 0.35555555555555557,
    "n_valid": 10000,
    "n_excluded": 0,
-   "note": "seed 単位の復元抽出 1 万回（random.Random(1)）、Δ^all>0 の複製のみ。95% は 2.5/97.5 パーセンタイル"
+   "note": "10,000 bootstrap resamples at the seed level (random.Random(1)), replicates with Δ^all>0 only. The 95% interval is the 2.5/97.5 percentile"
   },
   "4": {
    "point": 0.31279620853080564,
@@ -605,7 +605,7 @@
    "hi": 0.3846153846153846,
    "n_valid": 10000,
    "n_excluded": 0,
-   "note": "seed 単位の復元抽出 1 万回（random.Random(1)）、Δ^all>0 の複製のみ。95% は 2.5/97.5 パーセンタイル"
+   "note": "10,000 bootstrap resamples at the seed level (random.Random(1)), replicates with Δ^all>0 only. The 95% interval is the 2.5/97.5 percentile"
   }
  },
  "branch": {
@@ -615,7 +615,7 @@
    "4": "lt1"
   }
  },
- "text": "v3（学習 seed 42 のモデル）では、学習データに無い配置に限っても、L3・L4 の窓内率は無条件より高い（Δ_3 = +0.040 [+0.024, +0.056]、Δ_4 = +0.052 [+0.039, +0.066]）。ただし窓内の増分の大半は学習配置の構造で（S_3 = 0.27 [0.18, 0.36]、S_4 = 0.31 [0.23, 0.38]）、学習外の構造が窓に入る率は学習配置の構造より低い（RR_3 = 1.23 [0.98, 1.54]、RR_4 = 0.98 [0.76, 1.26]）。主張は「取り出しを主とし、学習外の配置にも及ぶ」。（seed 42 を発見標本、seed 45〜54 を確認標本とする。確認標本は各腕 n = 1280）",
+ "text": "For v3 (the model with training seed 42), even when restricted to configurations absent from the training data, the in-window rates of L3 and L4 are higher than for the unconditional arm (Δ_3 = +0.040 [+0.024, +0.056], Δ_4 = +0.052 [+0.039, +0.066]). However, most of the in-window increment comes from structures with training configurations (S_3 = 0.27 [0.18, 0.36], S_4 = 0.31 [0.23, 0.38]), and the rate at which structures outside the training set fall into the window is lower than for structures with training configurations (RR_3 = 1.23 [0.98, 1.54], RR_4 = 0.98 [0.76, 1.26]). The claim is that the effect is mainly retrieval and also extends to configurations outside the training set. (Seed 42 is the discovery sample and seeds 45 to 54 are the confirmation sample. The confirmation sample has n = 1280 per arm.)",
  "input": {
   "path": "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/eval_samples.csv",
   "sha256": "b72c2b39dc48cb169be0cc80516aa359ce39b8a1ffc24eaaae94a2520ccbf908",

@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""rmsd_dist (+ rmsd_dist_cdf): 緩和変位RMSDの novel/非novel 2群比較（本文＋CDF版SI候補）。
+"""rmsd_dist (+ rmsd_dist_cdf): two-group comparison (novel / non-novel) of the relaxation-displacement RMSD (main text + CDF version as an SI candidate).
 
-物理コピー元（読み取り専用の指示済み参照元。改修）:
-  make_figs_B.py（F3c部）
-  make_fig_F3c2.py（CDF版）
+Physical copy source (a read-only designated reference source; adapted):
+  make_figs_B.py (F3c part)
+  make_fig_F3c2.py (CDF version)
 
-設計図29 §3.1のとおり、旧F3cの「緩和前novel→緩和後の帰結で二分」という複雑な遷移ロジックは
-採用せず、RMSD_RAW の rmsd_movable_A を NOV_POST の novel フラグ(緩和後判定)で(id,cond)結合
-した単純な2群比較に簡素化する（設計図29 §3.1「RMSD_RAWのrmsd_movable_AをNOV_POSTのnovelフラグ
-でid結合し2群比較」に忠実。idはcond内でのみ一意なため(id,cond)複合キーで結合する）。
+As in the design, the complicated transition logic of the old F3c ("split by the outcome after relaxation of the novel structures before relaxation") is not
+adopted; it is simplified to a plain two-group comparison in which rmsd_movable_A of RMSD_RAW is joined by (id,cond) with the novel flag
+(decision after relaxation) of NOV_POST (faithful to "join rmsd_movable_A of RMSD_RAW with the novel flag of NOV_POST by id and compare the two groups".
+The id is unique only within a cond, so the composite key (id,cond) is used for the join).
 
-出力を「本文(rmsd_dist)」「SI候補CDF(rmsd_dist_cdf)」の2ファイルに分ける
-（設計図29 §3.1「RMSD分布（本文）＋CDF（SI候補）」、§4「CDFを含む場合は増える」の記載どおり）。
+The output is split into two files: "main text (rmsd_dist)" and "SI candidate CDF (rmsd_dist_cdf)"
+(as described in the design: "RMSD distribution (main text) + CDF (SI candidate)"; it increases if the CDF is included).
 
-F4（設計図29 §3.4）: 群のnの和 == id結合に成功した行数。結合失敗行数を記録し、0でなければ
-理由分類を添える。
+F4: the sum of the n of the groups == the number of rows joined successfully. The number of failed joins is recorded, and if it is not 0
+a classification of the reasons is attached.
 
 Design reference: docs/design/29_paper_figures_graphs.md §3.1, §3.4 F4
 """
@@ -35,7 +35,7 @@ CONTENT_NAME_CDF = "rmsd_dist_cdf"
 
 
 def classify_merge_failures(rmsd_df: pd.DataFrame, nov_post_df: pd.DataFrame, unmatched: pd.DataFrame) -> dict[str, Any]:
-    """結合失敗行(RMSD_RAWにあってNOV_POSTに(id,cond)一致が無い行)の理由分類。"""
+    """Classification of the reasons of the rows with a failed join (rows present in RMSD_RAW but without an (id,cond) match in NOV_POST)."""
     if len(unmatched) == 0:
         return {"n": 0, "by_reason": {}}
     nov_ids_only = set(nov_post_df["id"]) - set(zip(nov_post_df["id"], nov_post_df["cond"]))
@@ -71,14 +71,14 @@ def merge_rmsd_novelty(rmsd_df: pd.DataFrame, nov_post_df: pd.DataFrame) -> tupl
 
 
 def check_f4(merge_info: dict[str, Any], n_group_novel: int, n_group_nonnovel: int) -> dict[str, Any]:
-    """F4: 群のnの和 == 結合成功行数、かつ結合失敗行数の会計が全体行数と整合すること。
+    """F4: the sum of the n of the groups == the number of rows joined successfully, and the accounting of failed joins is consistent with the total number of rows.
 
-    「群のnの和==結合成功行数」「結合成功+結合失敗==全体行数」の2式は、群の集計・
-    結合失敗の切り分けが同一DataFrameから計算的に導出されるため、それ自体は常に
-    恒等的に真になる(タウトロジー。LESSONS C12)。RMSD_RAWとNOV_POSTは設計図29 §2の
-    登録データにより本来常に(id,cond)で完全1:1対応する(実測: 結合失敗0件)ため、
-    本図の母集団に対しては「結合失敗行数が0であること」も検査条件に含める
-    （NOV_POST側の行削除等、対応が崩れる破壊的入力を検出できるようにするため）。
+    The two equations "sum of n of the groups == number of rows joined successfully" and "joined + failed == total number of rows" are
+    computationally derived from the same DataFrame (the aggregation of the groups and the separation of failed joins), so they are
+    always trivially true by themselves (a tautology). RMSD_RAW and NOV_POST correspond completely 1:1 by (id,cond)
+    in the registered data, so (measured: 0 failed joins)
+    for the population of this figure, "the number of failed joins is 0" is also included as a check condition
+    (so that a destructive input in which the correspondence breaks, such as deleting rows on the NOV_POST side, can be detected).
     """
     sum_groups = n_group_novel + n_group_nonnovel
     conservation_ok = (sum_groups == merge_info["n_merged_success"]) and (
@@ -127,7 +127,7 @@ def compute(dfs: dict[str, Any]) -> dict[str, Any]:
         "color_scheme": COLOR_SCHEME_NAME,
         "sources": {
             "RMSD_RAW": "10_evaluate/output/<gen_id>/relax_generated_summary.csv",
-            "NOV_POST": "10_evaluate/stats/novelty_unique_postrelax_<gen_id>.csv (novelフラグ, (id,cond)結合)",
+            "NOV_POST": "10_evaluate/stats/novelty_unique_postrelax_<gen_id>.csv (novel flag, joined by (id,cond))",
         },
         "merge": merge_info,
         "group_novel": _summary(g_novel),

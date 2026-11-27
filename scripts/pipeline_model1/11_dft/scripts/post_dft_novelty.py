@@ -1,48 +1,48 @@
 #!/usr/bin/env python3
-"""Stage 11 (DFT) substage: post-novelty（設計図22: DFT後 novelty 再判定と
-F-N1/F-N2 較正）。
+"""Stage 11 (DFT) substage: post-novelty (re-decision of novelty after DFT and
+calibration of the two novelty checks F-N1/F-N2).
 
-設計図18 §5 で事前登録された「DFT で緩和した後も novel であり続けるか」を
-検証するパイプライン。`10_evaluate/scripts/novelty_unique.py` の判定関数
-（`load_reference_buckets` / `build_matcher` / `evaluate_phase`）を import し
-て再利用する（物理コピー禁止・自己完結の原則#2・LESSONS C7）。本モジュール
-自体は判定ロジックを一切再実装しない。
+A pipeline that verifies the pre-registered question "does a structure remain novel even after relaxation with DFT".
+It imports and reuses the decision functions of `10_evaluate/scripts/novelty_unique.py`
+(`load_reference_buckets` / `build_matcher` / `evaluate_phase`)
+(no physical copy; self-containment rule). This module
+itself does not re-implement the decision logic at all.
 
-`--mode` 3種（設計図22 §5）:
-  calibrate : F-N1（必ず通る側）/ F-N2（必ず落ちる側）の較正。DFT 不要。
-              入力は MACE緩和後 topn CIF（`10_evaluate/output/<gen_id>/
-              topn/<cond>/<id>_topN.cif`）。A-N1/A-N2/A-N3 を判定する。
+Three `--mode` values:
+  calibrate : calibration of F-N1 (the side that must pass) / F-N2 (the side that must fail). No DFT needed.
+              The input is the topn CIF after MACE relaxation (`10_evaluate/output/<gen_id>/
+              topn/<cond>/<id>_topN.cif`). Decides A-N1/A-N2/A-N3.
               -> `11_dft/output/<gen_id>/post_dft_novelty_calibration.csv`
-              （2行）。A-N3 (A-N1 かつ A-N2) が FAIL なら非ゼロ終了する
-              （設計図18 `:101`「両方が通らない限り本適用しない」）。
-  regress   : 新パイプラインに topn/ 全件を通し、既存
-              `10_evaluate/stats/novelty_unique_postrelax_<gen_id>.csv` と
-              `novel`/`unique`/`matched_ref_material_id` が全件一致するか
-              確認する（A-N4）。DFT 不要。ファイル出力は行わず、一致/不一致
-              件数を標準出力へ報告する。1件でも不一致なら非ゼロ終了する。
-  apply     : DFT 緩和後の CONTCAR（トラックD 18件）に対する本判定
-              （§3.2）。事前に calibrate が両方 PASS していることを
-              `post_dft_novelty_calibration.csv` から確認してからでないと
-              実行しない（設計図18 `:101`）。
-              -> `11_dft/output/<gen_id>/post_dft_novelty.csv`（18行）。
-              A-N5〜A-N9 を判定する。
-  c13-probe : 2026-08-13 レビュー（陰性対照プローブ、LESSONS C13/C15。
-              `docs/reviews/2026-08-13_post-dft-novelty-negative-control-gap.md`）。
-              healed 群 gen_37（F-N2 と同一構造）の DFT緩和後 CONTCAR を
-              apply と同一経路（`_rejudge_dft_relaxed_structure` を共有・
-              複製しない）で判定し、F-N2（MACE幾何）の値と並記する。
-              `post_dft_novelty.csv`/`post_dft_novelty_calibration.csv` は
-              読むだけで書き換えない。
-              -> `11_dft/output/<gen_id>/post_dft_novelty_c13_probe.csv`（1行）。
-              A-N9 の判定母集団（トラックD 18件）はこの測定で変更しない。
+              (2 rows). If A-N3 (A-N1 and A-N2) is FAIL, exit non-zero
+              (the actual application is not done unless both pass).
+  regress   : pass all of topn/ through the new pipeline and check that
+              `novel`/`unique`/`matched_ref_material_id` agree on all rows with the existing
+              `10_evaluate/stats/novelty_unique_postrelax_<gen_id>.csv`
+              (A-N4). No DFT needed. No file is written; the numbers of agreeing/mismatching
+              rows are reported to stdout. If even one row mismatches, exit non-zero.
+  apply     : the actual decision on the CONTCARs after DFT relaxation (Track D, 18 structures)
+              (section 3.2). It is not run unless it has been confirmed from
+              `post_dft_novelty_calibration.csv` that calibrate passed both
+              (do not run otherwise).
+              -> `11_dft/output/<gen_id>/post_dft_novelty.csv` (18 rows).
+              Decides A-N5 to A-N9.
+  c13-probe : negative-control probe.
+              (review of the missing negative control)
+              Decide the CONTCAR after DFT relaxation of gen_37 of the healed group (the same structure as F-N2)
+              by the same path as apply (`_rejudge_dft_relaxed_structure` is shared,
+              not duplicated) and report it side by side with the value of F-N2 (MACE geometry).
+              `post_dft_novelty.csv`/`post_dft_novelty_calibration.csv` are
+              only read and not rewritten.
+              -> `11_dft/output/<gen_id>/post_dft_novelty_c13_probe.csv` (1 row).
+              The decision population of A-N9 (Track D, 18 structures) is not changed by this measurement.
 
-【最重要・設計図22 §2-1】DFT後 CONTCAR は必ず cut_topn を適用してから判定
-する。cut_topn せずフル構造（62〜65原子）のまま判定にかけると、参照349件
-（16〜20原子）の原子数バケットが必ず空になり、全件が自動的に "novel" と
-判定される（比較相手がいないだけで「新規構造だから novel」ではない）。
+[Most important] The CONTCAR after DFT must always be decided after applying cut_topn.
+If the full structure (62-65 atoms) is put to the decision without cut_topn, the atom-count bucket of the 349 references
+(16-20 atoms) is always empty, and every structure is
+automatically judged "novel" (only because there is nothing to compare with, not because it is a new structure).
 
-書き込みは `11_dft/output/<gen_id>/post_dft_novelty*.csv` のみ（設計図22
-§6）。`relax/`・`sp/`・`sp_trackv/` は読むだけ。
+Writing is limited to `11_dft/output/<gen_id>/post_dft_novelty*.csv`.
+`relax/`, `sp/` and `sp_trackv/` are only read.
 """
 from __future__ import annotations
 
@@ -56,18 +56,18 @@ from pymatgen.io.ase import AseAtomsAdaptor
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# F-N2（必ず落ちる側）の「行識別ラベル」。config.dft.post_novelty から読む
-# 値（f_n1_id 等）と違い、これは較正CSVの行を指す固定ラベルであり
-# パラメータではないためモジュール定数とする（設計図22 §3.3 の表見出しと
-# 同一文字列）。
+# "Row-identification labels" of F-N2 (the side that must fail). Unlike the values read from config.dft.post_novelty
+# (f_n1_id etc.), these are fixed labels that point at the rows of the calibration CSV and are
+# not parameters, so they are module constants (the same strings as the
+# table headings of the design).
 _CHECK_F_N1 = "F-N1"
 _CHECK_F_N2 = "F-N2"
 
 
 def _import_novelty_pipeline():
-    """`10_evaluate/scripts` を sys.path に足して既存モジュールを import する
-    （設計図22 §3.1・§6・LESSONS C7。物理コピーを作らない。
-    `11_dft/scripts/make_inputs.py:224-225` の cut_topn import と同じ形）。
+    """Add `10_evaluate/scripts` to sys.path and import the existing modules
+    (no physical copy is made.
+    The same form as the cut_topn import of `11_dft/scripts/make_inputs.py:224-225`).
     """
     sys.path.insert(0, str(PROJECT_ROOT / "10_evaluate" / "scripts"))
     import cut_topn  # noqa: E402
@@ -110,7 +110,7 @@ def _dft_output_dir(gen_id: str) -> Path:
     return out_dir
 
 
-# --- mode: calibrate (F-N1 / F-N2, 設計図22 §3.3) ---------------------------
+# --- mode: calibrate (F-N1 / F-N2) ---------------------------
 
 
 def run_calibrate(config: dict[str, Any]) -> None:
@@ -191,23 +191,23 @@ def run_calibrate(config: dict[str, Any]) -> None:
         f"{'PASS' if a_n2_pass else 'FAIL'} "
         f"(novel={fn2_row['novel']}, matched_ref_material_id={fn2_row['matched_ref_material_id']!r})"
     )
-    print(f"[post-novelty][calibrate] A-N3 (A-N1 かつ A-N2): {'PASS' if a_n3_pass else 'FAIL'}")
+    print(f"[post-novelty][calibrate] A-N3 (A-N1 and A-N2): {'PASS' if a_n3_pass else 'FAIL'}")
     print(f"[post-novelty][calibrate] wrote {out_csv}")
 
     if not a_n3_pass:
         sys.exit(
             "ERROR: A-N3 FAIL (F-N1/F-N2 calibration did not both PASS). "
-            "§3.2 の本適用 (--mode apply) を実行してはならない（設計図18 `:101`／設計図22 §4/§8）。"
+            "The actual application of section 3.2 (--mode apply) must not be run (see the design)."
         )
 
 
-# --- mode: regress (A-N4, 設計図22 §3.1・§4) --------------------------------
+# --- mode: regress (A-N4) --------------------------------
 
 
 def run_regress(config: dict[str, Any]) -> None:
     gen_id = _require_gen_id(config)
     novelty_cfg = _require_novelty_cfg(config)
-    _dft_output_dir(gen_id)  # 存在確認のみ（本モードはファイルを書かない）
+    _dft_output_dir(gen_id)  # existence check only (this mode writes no files)
 
     novelty_unique, struct_utils, _cut_topn = _import_novelty_pipeline()
 
@@ -275,18 +275,18 @@ def run_regress(config: dict[str, Any]) -> None:
     if n_mismatch > 0:
         sys.exit(
             f"ERROR: A-N4 FAIL: {n_mismatch} mismatch(es) vs {existing_csv} "
-            "(既存CSV側を疑う前にコードを疑うこと。設計図22 §4-2)。"
+            "(suspect the code before suspecting the existing CSV)."
         )
-    print("[post-novelty][regress] A-N4: PASS (全件一致)")
+    print("[post-novelty][regress] A-N4: PASS (all rows agree)")
 
 
-# --- mode: apply (§3.2 本適用. A-N5〜A-N9) -----------------------------------
+# --- mode: apply (section 3.2 actual application. A-N5 to A-N9) -----------------------------------
 
 
 def _relax_converged(outcar_path: Path) -> bool:
-    """VASP OUTCAR の標準収束メッセージで判定する（実体検査・LESSONS C2）。
-    2026-08-13 実測: 19件全 relax OUTCAR に1回出現することを確認済み
-    （親の delegation prompt「親が実測で確定させた事実」節参照）。"""
+    """Decide by the standard convergence message of the VASP OUTCAR (check of the actual contents).
+    Measured: it was confirmed that it appears exactly once in all 19 relax OUTCARs
+    (the facts fixed by measurement)."""
     if not outcar_path.exists():
         return False
     text = outcar_path.read_text(errors="replace")
@@ -302,25 +302,25 @@ def _rejudge_dft_relaxed_structure(
     struct_utils,
     cut_topn,
 ) -> dict[str, Any]:
-    """DFT緩和後 CONTCAR 1件を cut_topn -> unwrap_z -> vac_normalize ->
-    AseAtomsAdaptor -> matcher.fit の同一経路で判定する共有ロジック
-    （設計図22 §3.2 手順そのもの）。
+    """Decide one CONTCAR after DFT relaxation by the same path of cut_topn -> unwrap_z -> vac_normalize ->
+    AseAtomsAdaptor -> matcher.fit; shared logic
+    (exactly the procedure of the actual decision).
 
-    `run_apply`（トラックD 18件の本判定）と、陰性対照プローブ
-    （`run_c13_probe`、2026-08-13 レビュー
-    `docs/reviews/2026-08-13_post-dft-novelty-negative-control-gap.md`）の
-    両方から呼ばれる唯一の実体。判定ロジックを複製しない（LESSONS C7）。
+    The only implementation called by both `run_apply` (the actual decision of the 18 Track D structures) and the negative-control probe
+    (`run_c13_probe`), from the review of the missing negative control.
+    
+    The decision logic is not duplicated.
 
-    A-N5（cut後原子数が post_relax_epa.csv の N_top と一致するかの assert）
-    はここでは行わない（呼び出し側が比較対象の N_top を持っているため）。
-    ここで返す `N_top_dft` を呼び出し側が比較する。
+    A-N5 (assert that the number of atoms after cut equals N_top of post_relax_epa.csv)
+    is not done here (because the caller holds the N_top to compare with).
+    The caller compares the `N_top_dft` returned here.
 
     Returns:
         status: "missing_contcar" | "not_converged" | "judged"
-        N_top_dft: int | None（judged のときのみ int）
-        novel_postdft: bool | None（judged のときのみ bool）
-        matched_ref_material_id_dft: str（judged 以外は ""）
-        bucket_size: int | None（judged のときのみ、使用した参照バケットの要素数）
+        N_top_dft: int | None (int only when judged)
+        novel_postdft: bool | None (bool only when judged)
+        matched_ref_material_id_dft: str ("" unless judged)
+        bucket_size: int | None (only when judged, the number of elements of the reference bucket used)
     """
     contcar = relax_dir / "CONTCAR"
     outcar = relax_dir / "OUTCAR"
@@ -364,10 +364,10 @@ def _rejudge_dft_relaxed_structure(
 def _a_n7_selfcheck(
     track_rows: list[dict[str, str]], out_dir: Path, ref_buckets: dict[int, list[tuple[str, Any]]]
 ) -> bool:
-    """A-N7（LESSONS C12・「必ず落ちる側」の検算）: 意図的に存在しない原子数
-    （cut_topn を適用しないフル構造 CONTCAR）を1件判定にかけ、A-N6のバケット
-    空検査が実際に FAIL することを実測する（設計図22 §4 A-N7）。
-    結果は破棄用の診断であり post_dft_novelty.csv を上書きしない。
+    """A-N7 (check of the side that must fail): put one deliberately nonexistent atom count
+    (the full-structure CONTCAR without cut_topn) to the decision, and measure that the bucket-empty
+    check of A-N6 really FAILs.
+    The result is a diagnostic to be discarded and does not overwrite post_dft_novelty.csv.
     """
     if not track_rows:
         sys.exit("ERROR: A-N7 selfcheck: track_rows is empty.")
@@ -376,7 +376,7 @@ def _a_n7_selfcheck(
     if not contcar.exists():
         sys.exit(f"ERROR: A-N7 selfcheck: {contcar} not found.")
     atoms = read(str(contcar), format="vasp")
-    struct = AseAtomsAdaptor.get_structure(atoms)  # cut_topn を意図的に適用しないフル構造
+    struct = AseAtomsAdaptor.get_structure(atoms)  # the full structure, to which cut_topn is intentionally not applied
     n_atoms_full = len(struct)
     bucket = ref_buckets.get(n_atoms_full, [])
     a_n6_would_fail = len(bucket) == 0
@@ -387,11 +387,11 @@ def _a_n7_selfcheck(
     )
     if not a_n6_would_fail:
         sys.exit(
-            "ERROR: A-N7 FAIL: フル構造（cut_topn未適用）CONTCARが非空の参照バケットに一致した"
-            f"（n_atoms={n_atoms_full}, bucket_size={len(bucket)}）。"
-            "A-N6 がこの退化入力を検出できない＝機能していない（設計図22 §4 A-N7・LESSONS C12）。"
+            "ERROR: A-N7 FAIL: the full-structure CONTCAR (cut_topn not applied) matched a non-empty reference bucket"
+            f" (n_atoms={n_atoms_full}, bucket_size={len(bucket)})."
+            "A-N6 cannot detect this degenerate input = it is not working."
         )
-    print("[post-novelty][apply] A-N7 selfcheck: PASS (A-N6 は退化入力を正しく検出できる)")
+    print("[post-novelty][apply] A-N7 selfcheck: PASS (A-N6 correctly detects the degenerate input)")
     return a_n6_would_fail
 
 
@@ -400,8 +400,8 @@ def run_apply(config: dict[str, Any]) -> None:
     novelty_cfg = _require_novelty_cfg(config)
     out_dir = _dft_output_dir(gen_id)
 
-    # 設計図18 `:101`／設計図22 §3.3: calibrate が両方 PASS していることを
-    # post_dft_novelty_calibration.csv から確認してからでないと apply しない。
+    # Confirm from post_dft_novelty_calibration.csv that calibrate
+    # passed both before applying (do not apply otherwise).
     calib_csv = out_dir / "post_dft_novelty_calibration.csv"
     if not calib_csv.exists():
         sys.exit(
@@ -416,7 +416,7 @@ def run_apply(config: dict[str, Any]) -> None:
         if calib_by_check[check]["pass"] != "True":
             sys.exit(
                 f"ERROR: calibration check {check} did not PASS in {calib_csv}. "
-                "A-N3 が不成立のため本適用を実行しない（設計図18 `:101`／設計図22 §4/§8）。"
+                "The actual application is not run because A-N3 does not hold."
             )
 
     rg_cfg = config.get("evaluate", {}).get("relax_generated")
@@ -443,7 +443,7 @@ def run_apply(config: dict[str, Any]) -> None:
     matcher = struct_utils.build_matcher(novelty_cfg)
     ref_buckets = novelty_unique.load_reference_buckets(config)
 
-    # A-N7: A-N6 が壊れていないことを本適用のたびに検算する
+    # A-N7: verify at every actual application that A-N6 is not broken
     _a_n7_selfcheck(track_rows, out_dir, ref_buckets)
 
     rows_out: list[dict[str, Any]] = []
@@ -466,7 +466,7 @@ def run_apply(config: dict[str, Any]) -> None:
             "matched_ref_material_id_mace": mace_matched,
         }
 
-        # 共有ロジック（apply/probe 共用。LESSONS C7・判定ロジックを複製しない）。
+        # Shared logic (used by apply/probe; the decision logic is not duplicated).
         judged = _rejudge_dft_relaxed_structure(
             relax_dir, nfix, ref_buckets, matcher, novelty_unique, struct_utils, cut_topn
         )
@@ -480,7 +480,7 @@ def run_apply(config: dict[str, Any]) -> None:
             })
             continue
 
-        # A-N5: silent fallback 禁止（LESSONS C1）。不一致は即例外。
+        # A-N5: no silent fallback. A mismatch raises an exception immediately.
         if n_top_mace is None:
             sys.exit(
                 f"ERROR: id={cand_id} cond={cond} not found in {post_relax_epa_csv} "
@@ -515,23 +515,23 @@ def run_apply(config: dict[str, Any]) -> None:
     print(f"[post-novelty][apply] wrote {len(rows_out)} row(s) -> {out_csv}")
     print(f"[post-novelty][apply] status counts: {n_status}")
 
-    # A-N6（親指定・設計図22 §2-1/§4）: 全件判定してから集計してチェックする
-    # （逐次停止しない。0のバケットが1件でもあれば診断を全部出してから落とす）。
+    # A-N6: decide all, then aggregate and check
+    # (do not stop sequentially. If even one bucket is 0, output all diagnostics before failing).
     print(f"[post-novelty][apply] reference bucket sizes by n_atoms (judged targets only): {bucket_sizes}")
     zero_buckets = sorted(n for n, sz in bucket_sizes.items() if sz == 0)
     if zero_buckets:
         sys.exit(
             f"ERROR: A-N6 FAIL: reference bucket empty for n_atoms in {zero_buckets} "
-            "(比較相手ゼロで自動 novel。設計図22 §2-1/A-N6)."
+            "(automatically novel because there is nothing to compare with. A-N6)."
         )
-    print("[post-novelty][apply] A-N6: PASS (judged 対象に空バケットなし)")
+    print("[post-novelty][apply] A-N6: PASS (no empty bucket among the judged targets)")
 
     n_not_judged = n_status["not_converged"] + n_status["missing_contcar"]
     print(f"[post-novelty][apply] A-N8: status != 'judged' count = {n_not_judged}")
 
     n_novel_postdft = sum(1 for r in rows_out if r["status"] == "judged" and r["novel_postdft"] is True)
     print(
-        f"[post-novelty][apply] A-N9: DFT後も novel==True の件数 = {n_novel_postdft} / "
+        f"[post-novelty][apply] A-N9: number with novel==True even after DFT = {n_novel_postdft} / "
         f"{n_status['judged']} judged (track D total={len(track_rows)})"
     )
     for r in rows_out:
@@ -542,28 +542,28 @@ def run_apply(config: dict[str, Any]) -> None:
             )
 
 
-# --- mode: c13-probe（陰性対照プローブ・LESSONS C13/C15） --------------------
+# --- mode: c13-probe (negative-control probe) --------------------
 
 
 def run_c13_probe(config: dict[str, Any]) -> None:
-    """2026-08-13 レビュー
+    """Negative-control probe, from the review
     `docs/reviews/2026-08-13_post-dft-novelty-negative-control-gap.md` §3/§4
-    に基づく陰性対照プローブ。
+    of the missing negative control.
 
-    healed 群 `gen_37`（F-N2 と同一構造）の **DFT緩和後 CONTCAR** を、
-    `run_apply` と同一の判定経路（`_rejudge_dft_relaxed_structure`。ロジック
-    は複製せず共有関数を再利用する・LESSONS C7）に通し、`novel` /
-    `matched_ref_material_id` / `N_top_dft` / 使用した参照バケットサイズを
-    実測する。F-N2（MACE 幾何、`post_dft_novelty_calibration.csv`）の値を
-    そのまま読み出し並記する（再計算しない。既に確定した値の再利用）。
+    Decide the **CONTCAR after DFT relaxation** of gen_37 of the healed group (the same structure as F-N2) by
+    the same decision path as `run_apply` (`_rejudge_dft_relaxed_structure`; the logic
+    is not duplicated and the shared function is reused), and measure `novel` /
+    `matched_ref_material_id` / `N_top_dft` / the size of the reference bucket used.
+    The value of F-N2 (MACE geometry, `post_dft_novelty_calibration.csv`) is
+    read out as it is and shown side by side (not recomputed; reuse of an already fixed value).
 
-    `post_dft_novelty.csv`・`post_dft_novelty_calibration.csv` は一切読むだけ
-    で書き換えない。出力は `post_dft_novelty_c13_probe.csv`（1行）のみ。
-    A-N9 の判定母集団（トラックD 18件）はこの測定によって変更されない
-    （レビュー §4 補足）。
+    `post_dft_novelty.csv` and `post_dft_novelty_calibration.csv` are only read
+    and never rewritten. The output is only `post_dft_novelty_c13_probe.csv` (1 row).
+    The decision population of A-N9 (Track D, 18 structures) is not changed by this measurement
+    (see the review).
 
-    解釈（H1/H2 のいずれが支持されるか）はここでは判定しない（レビュー §4
-    の事前登録に基づく解釈は親／ユーザーの領分）。
+    The interpretation (which of H1/H2 is supported) is not decided here (the interpretation based on the
+    pre-registration of the review is the matter of the parent/user).
     """
     gen_id = _require_gen_id(config)
     out_dir = _dft_output_dir(gen_id)
@@ -577,8 +577,8 @@ def run_c13_probe(config: dict[str, Any]) -> None:
     probe_id = pn_cfg["f_n2_id"]
     probe_cond = pn_cfg["f_n2_cond"]
 
-    # F-N2（MACE幾何）の確定値は post_dft_novelty_calibration.csv から読み出す
-    # だけで再計算しない（読み取り専用・書き換えない）。
+    # The fixed value of F-N2 (MACE geometry) is only read out from post_dft_novelty_calibration.csv
+    # and not recomputed (read-only, not rewritten).
     calib_csv = out_dir / "post_dft_novelty_calibration.csv"
     if not calib_csv.exists():
         sys.exit(f"ERROR: {calib_csv} not found. Run --mode calibrate first.")
@@ -589,8 +589,8 @@ def run_c13_probe(config: dict[str, Any]) -> None:
     fn2_calib = calib_by_check[_CHECK_F_N2]
     if fn2_calib["id"] != probe_id or fn2_calib["cond"] != probe_cond:
         sys.exit(
-            f"ERROR: {calib_csv} の F-N2 行 (id={fn2_calib['id']}, cond={fn2_calib['cond']}) が "
-            f"config.dft.post_novelty (f_n2_id={probe_id}, f_n2_cond={probe_cond}) と一致しない。"
+            f"ERROR: {calib_csv}: the F-N2 row (id={fn2_calib['id']}, cond={fn2_calib['cond']}) "
+            f"does not match config.dft.post_novelty (f_n2_id={probe_id}, f_n2_cond={probe_cond})."
         )
 
     post_relax_epa_csv = PROJECT_ROOT / "10_evaluate" / "output" / gen_id / "post_relax_epa.csv"

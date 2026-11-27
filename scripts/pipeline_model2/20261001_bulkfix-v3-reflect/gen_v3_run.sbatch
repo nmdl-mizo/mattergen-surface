@@ -6,31 +6,31 @@
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=50000M
 #
-# 設計図71 §3-5（S5 smoke）・§3-7（S6 補助の腕）: gen_v3.py を1腕ぶん実行する包み。環境の転記元は SRC/scripts/c1_gen.sbatch（WT の venv・PYTHONPATH=WT・
-# mattergen.__file__ が WT 配下であることの検査）。**partition・gres・time は #SBATCH に書かない**。投入側が CLI で渡す
-#   （gpuix: --gres=shard:30 と --time 必須（D3）／gpuxx2: --gres=gpu:1・--time なし。tokyo・gpuyx には投入しない）。--job-name/--output/--error も投入側。
-# 引数: --arm {smoke_t1,smoke_tm,smoke_t3,aux_t1,aux_q01}
-#   （r3）目標は label_offset=gamma_top_asym の新定義。constants.json の targets_abs_top／aux_t1_top／aux_q01_top を読む。
-#   smoke_*: 目標 = constants.json targets_abs_top の t_1／t_m／t_3（絶対値）、64 件、原子数キー MIYAMOTO_SF_PT110_CELL24_V3
-#   aux_t1 : 目標 = aux_t1_top（= t_1 + label_offset）、128 件、キー MIYAMOTO_SF_PT110_CELL24_V3_N52AUX
-#   aux_q01: 目標 = aux_q01_top（csv_top の train の 1 パーセンタイル）、128 件、同上
-#   共通: seed 42、gs 2.0、batch-size 64、checkpoint WT/outputs/Pt_110_gammatop_cell24_v3reflect_seed42（環境変数 V3_CKPT で差し替え可）、
-#   --expect-step は constants.json の expected_global_step。出力 V3/gen/<arm>/。
-# 目印（V3/logs/）: gen_<arm>_DONE（中身 rc。既にあれば再投入禁止で停止）。完了マーカ V3/gen/<arm>/ALL_DONE は gen_v3.py が runner_guards で書く（n_cif>0 ガード）。
-# 環境変数 GEN_DRYRUN=1: gen_v3.py --dry-run（引数・パス・定数・足場・N の抽選・seed の表示まで。モデルは読まない）。
+# Wrapper that runs gen_v3.py for one arm (smoke run and auxiliary arms). Environment adapted from SRC/scripts/c1_gen.sbatch (WT venv, PYTHONPATH=WT,
+# check that mattergen.__file__ is under WT). **partition, gres and time are not written in #SBATCH**; the submitting side passes them on the CLI
+#   (gpuix: --gres=shard:30 and --time required / gpuxx2: --gres=gpu:1, no --time; never submit to tokyo or gpuyx). --job-name/--output/--error are also set by the submitting side.
+# Argument: --arm {smoke_t1,smoke_tm,smoke_t3,aux_t1,aux_q01}
+#   (r3) The target uses the new definition label_offset=gamma_top_asym. Reads targets_abs_top / aux_t1_top / aux_q01_top of constants.json.
+#   smoke_*: target = t_1 / t_m / t_3 (absolute values) of constants.json targets_abs_top, 64 samples, num-atoms key SURF_PT110_CELL24_V3
+#   aux_t1 : target = aux_t1_top (= t_1 + label_offset), 128 samples, key SURF_PT110_CELL24_V3_N52AUX
+#   aux_q01: target = aux_q01_top (1st percentile of the csv_top train set), 128 samples, same key
+#   Common: seed 42, gs 2.0, batch-size 64, checkpoint WT/outputs/Pt_110_gammatop_cell24_v3reflect_seed42 (can be replaced with the environment variable V3_CKPT),
+#   --expect-step is expected_global_step of constants.json. Output: V3/gen/<arm>/.
+# Markers (V3/logs/): gen_<arm>_DONE (content = rc; if it already exists, stop and do not resubmit). The completion marker V3/gen/<arm>/ALL_DONE is written by gen_v3.py via runner_guards (n_cif>0 guard).
+# Env var GEN_DRYRUN=1: gen_v3.py --dry-run (prints arguments, paths, constants, scaffold, the draw of N and the seed; the model is not loaded).
 set -uo pipefail
 
 ARM=""
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --arm) ARM="${2:?}"; shift 2 ;;
-    *) echo "ERROR: 未知の引数 $1" >&2; exit 2 ;;
+    *) echo "ERROR: unknown argument $1" >&2; exit 2 ;;
   esac
 done
-case "$ARM" in smoke_t1|smoke_tm|smoke_t3|aux_t1|aux_q01) : ;; *) echo "FATAL: --arm は smoke_t1/smoke_tm/smoke_t3/aux_t1/aux_q01: '$ARM'" >&2; exit 2 ;; esac
+case "$ARM" in smoke_t1|smoke_tm|smoke_t3|aux_t1|aux_q01) : ;; *) echo "FATAL: --arm must be smoke_t1/smoke_tm/smoke_t3/aux_t1/aux_q01: '$ARM'" >&2; exit 2 ;; esac
 
 NFS_ROOT=${PROJECT_ROOT}
-WT="$NFS_ROOT/mattergen/.claude/worktrees/bulkfix-cell23"
+WT="$NFS_ROOT/${MATTERGEN_MODEL2}"
 VENV="$NFS_ROOT/mattergen/.venv"
 SRC="$NFS_ROOT/fcc-surface/runs/20260929_bulkfix-p2-cell24"
 RUN="$NFS_ROOT/fcc-surface/runs/20261001_bulkfix-v3-reflect"
@@ -41,7 +41,7 @@ PY="$VENV/bin/python"
 read -r TARGET NS KEY EXPECT < <("$PY" - "$RUN/results/constants.json" "$ARM" <<'PYEOF'
 import json, sys
 c = json.load(open(sys.argv[1])); arm = sys.argv[2]
-tg = c["targets_abs_top"]; k = c["num_atoms_keys"]  # r3: label_offset=gamma_top_asym の新定義（キーが無ければ KeyError）
+tg = c["targets_abs_top"]; k = c["num_atoms_keys"]  # new definition label_offset=gamma_top_asym (a missing key raises KeyError)
 m = {"smoke_t1": (tg["t_1"], 64, k["V3"]), "smoke_tm": (tg["t_m"], 64, k["V3"]), "smoke_t3": (tg["t_3"], 64, k["V3"]),
      "aux_t1": (c["aux_t1_top"], 128, k["V3_N52AUX"]), "aux_q01": (c["aux_q01_top"], 128, k["V3_N52AUX"])}
 t, n, key = m[arm]
@@ -49,7 +49,7 @@ print(repr(float(t)), n, key, int(c["expected_global_step"]))
 PYEOF
 )
 echo "Job started at: $(date)  JobID: ${SLURM_JOB_ID-none}  Node: ${SLURMD_NODENAME-none}  arm=$ARM target=$TARGET n=$NS key=$KEY expect_step=$EXPECT ckpt=$CKPT"
-[ -n "$TARGET" ] && [ -n "$NS" ] && [ -n "$KEY" ] && [ -n "$EXPECT" ] || { echo "FATAL: constants.json から目標・件数が解決できない" >&2; exit 2; }
+[ -n "$TARGET" ] && [ -n "$NS" ] && [ -n "$KEY" ] && [ -n "$EXPECT" ] || { echo "FATAL: cannot resolve the target and counts from constants.json" >&2; exit 2; }
 
 cd "$WT" || { echo "FATAL: cd WT failed"; exit 3; }
 source "$VENV/bin/activate"
@@ -63,7 +63,7 @@ MG_FILE=$("$PY" -c "import mattergen; print(mattergen.__file__)")
 echo "mattergen.__file__=$MG_FILE"
 case "$(readlink -f "$MG_FILE")" in
   "$(readlink -f "$WT")"/*) : ;;
-  *) echo "FATAL: mattergen.__file__ が WT 配下でない: $MG_FILE" >&2; exit 3 ;;
+  *) echo "FATAL: mattergen.__file__ is not under WT: $MG_FILE" >&2; exit 3 ;;
 esac
 
 if [ "${GEN_DRYRUN-0}" = "1" ]; then
@@ -74,7 +74,7 @@ fi
 
 mkdir -p "$RUN/logs"
 if [ -e "$DONE" ]; then
-  echo "FATAL: $DONE が既にある（同じ腕の再投入禁止。既存の DONE を上書きしない）" >&2
+  echo "FATAL: $DONE already exists (resubmitting the same arm is forbidden; the existing DONE is not overwritten)" >&2
   exit 2
 fi
 "$PY" "$RUN/scripts/gen_v3.py" --ckpt "$CKPT" --target-gamma-abs "$TARGET" --n-samples "$NS" --seed 42 --gs 2.0 --batch-size 64 \

@@ -1,11 +1,11 @@
 #!/usr/bin/env python
-"""設計図71 §5 AC-S6-3: 行の空孔数の陽性対照（SRC/scripts/rowvac.py の定義）。
+"""Positive control for the row vacancy count (definition of SRC/scripts/rowvac.py).
 
-清浄スラブ SRC/templates/N56.cif の最上層の理想 8 サイトを基準に、N56.cif・N52_MR.cif・N52_nonMR.cif の行ごとの空孔数を数える。
-期待（D65 AC-A15。緩和前の値で、テンプレートは緩和後なので、ずれたら値を報告して止まる）: N56=(0,0)、N52_MR=(4,0)、N52_nonMR=(2,2)。
-行の並び（行 id は x 昇順）が違うだけで多重集合が同じ場合は、並びの違いとして別に表示する（一致の判定は厳密なタプルで行い、
-多重集合の一致は参考値）。CPU で実行する（ase・numpy のみ）。
-使い方（mace-mh の python）: python s6_rowvac_control.py --src <SRC> --out <V3>/results/aux_rowvac_control.json
+Using the ideal 8 sites of the top layer of the clean slab SRC/templates/N56.cif as the reference, count the vacancies per row of N56.cif, N52_MR.cif and N52_nonMR.cif.
+Expected (values before relaxation; the templates are relaxed, so if they deviate, report the values and stop): N56=(0,0), N52_MR=(4,0), N52_nonMR=(2,2).
+If only the order of the rows (row id in ascending x) differs and the multisets agree, this is shown separately as an ordering difference (the match is judged with exact tuples;
+agreement of the multisets is for reference). Runs on CPU (only ase and numpy).
+Usage (python of mace-mh): python s6_rowvac_control.py --src <SRC> --out <V3>/results/aux_rowvac_control.json
 """
 from __future__ import annotations
 
@@ -40,12 +40,12 @@ def main() -> int:
         exact = counts == e
         multiset = sorted(counts) == sorted(e)
         res[name] = dict(N=len(a), counts=list(counts), expected=list(e), exact=exact, multiset_equal=multiset)
-        print(f"{name:16s} N={len(a)} row_vac_counts={counts} expected={e} -> {'OK' if exact else ('NG（並びのみ違う）' if multiset else 'NG')}")
+        print(f"{name:16s} N={len(a)} row_vac_counts={counts} expected={e} -> {'OK' if exact else ('NG (order differs only)' if multiset else 'NG')}")
         ok_all &= exact
         report_stop |= not multiset
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(res, indent=1))
-    print(f"AC-S6-3 {'PASS' if ok_all else 'FAIL（ずれ。値を報告して止まる）'} -> {args.out}")
+    print(f"control {'PASS' if ok_all else 'FAIL (mismatch; report the values and stop)'} -> {args.out}")
     return 0 if ok_all else 1
 
 

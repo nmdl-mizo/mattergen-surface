@@ -10,7 +10,7 @@ Usage:
     python run.py --config config/pipeline.yaml
 
 Design reference: docs/design/13_stage1_enumerate_stage2_dedup.md (Stage 2, 3.),
-docs/design/04_stage2_dedup_multikey_v2.md (G2 FAIL対応: multi-key + exact SM)
+Design: multi-key fingerprint + exact StructureMatcher check (fix for the rough-mode false merges)
 
 NOTE: running this script performs the full pre-relax dedup over the
 Stage 1 enumeration output (CPU, potentially hours for tens of thousands
@@ -33,12 +33,12 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 
 
 def resolve_nproc(cli_nproc: int | None, config_path: Path) -> int:
-    """--nproc の解決。CLI指定があればそれを優先し、無ければ
-    config/pipeline.yaml の dedup.nproc を読む（CLAUDE.md「パラメータ管理」節:
-    スクリプトのCLIデフォルト値は持たない・yaml注入のみ）。
+    """Resolve --nproc. A CLI value takes precedence; otherwise read
+    dedup.nproc from config/pipeline.yaml (parameter management rule:
+    scripts hold no CLI defaults, values are injected from yaml only).
 
-    dedup.nproc が yaml に無い場合は KeyError で即停止する
-    （LESSONS C1: silent fallback禁止、既定値へのフォールバック禁止）。
+    If dedup.nproc is missing from the yaml, stop immediately with a KeyError
+    (no silent fallback; no fallback to a default value).
     """
     if cli_nproc is not None:
         print(f"[02_dedup] nproc={cli_nproc} (source: --nproc CLI override)")

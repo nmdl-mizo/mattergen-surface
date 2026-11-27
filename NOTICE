@@ -1,21 +1,85 @@
 NOTICE
 
-This repository is a preview of the data and scripts that accompany a manuscript on
-energy-conditioned generation of Pt surface structures. It is designed to contain, once
-their provenance is settled, source code derived from MatterGen (Microsoft Corporation,
-MIT licence). The derived MatterGen code is NOT included in this preview (see mattergen/README.md);
-the licence notices that must accompany it are reproduced here in advance:
+This repository contains modified versions of MatterGen (https://github.com/microsoft/mattergen; Microsoft Corporation, MIT License) in mattergen/model1/ and mattergen/model2/.
+It is NOT affiliated with, endorsed by, or supported by Microsoft Corporation. Microsoft's contributor license agreement, security reporting process and trademark
+permissions do not apply to this repository. Modifications: Copyright (c) 2026 nmdl-mizo, MIT License (see LICENSE).
 
-1. MatterGen licence (verbatim copy of the upstream LICENSE file)
-2. MatterGen third-party notices (copy of the upstream NOTICE file; see the remark at its start)
+1. Origin of the modified work
+   - Upstream: microsoft/mattergen, MIT License, Copyright (c) Microsoft Corporation. The upstream snapshot was imported into the laboratory's internal development repository
+     (not public) on 2025-09-02 as a single commit ("original mattergen commits"); the exact upstream commit is not recorded. The upstream README is kept as UPSTREAM_README.md in each tree.
+   - mattergen/model2/ (Model 2 = bulk-fixed model): the training-time code of Model 2, taken from the internal commit
+     bfd80a4079b5048b1d64a9510c337fd3c2c6d6bb (tag jjap-model2-train of the internal repository; commit time 2026-10-02 03:22 JST). The training run was started on 2026-10-01 and its checkpoint was written on 2026-10-02 (file times),
+     so the commit is the committed state closest to the run, not the state at its start; the authors judged on 2026-11-17 that it corresponds to the checkpoint (an internal check against the validation loss recorded for the checkpoint).
+   - mattergen/model1/ (Model 1 = fragment-cell model): the training-time code of Model 1, taken from the internal commit
+     80ff7cf0e7f05dbe47b0a16c7e703c4b1c641af9 (committed 2026-08-04) plus the working-tree difference that the training job recorded (patch sha256 e55fccd4b5af972d0a905a5a565968cb00d89ba0be27d917f7ab1b66188e3e8b; the training run was on 2026-08-08).
+     The patch is not distributed: it has 11 files, most of which belong to an unrelated, unfinished extension in the working tree. The 11 files are: docs/gb/model_registry.md, mattergen/common/loss.py, mattergen/conf/lightning_module/diffusion_module/gb.yaml, mattergen/conf/lightning_module/diffusion_module/gb_v5_stateinm3.yaml, mattergen/diffusion/sampling/pc_sampler.py, mattergen/gb/commit_sampler.py, mattergen/gb/constraints.py, mattergen/gb/diffusion.py, mattergen/scripts/generate_gb.py, mattergen/tests/test_gb_manifest.py, runs/20260725_v5_planf_eval/scripts/sbatch_eval_gb_v5_planf_product.sh.
+     Of these, the following are in mattergen/model1/ (with the patch applied): mattergen/common/loss.py, mattergen/diffusion/sampling/pc_sampler.py.
+     The patched state was committed in the internal repository as 4b17702f6d9ea9e1b4464e1351fd675148060876 (tag jjap-model1-train, branch jjap/model1-train); its parent is the commit above.
+     data/model1/finetune/mattergen_state.json records the commit, the changed files and the patch sha256.
+   - The two checkpoints (sha256 values in README.md) are not in this repository (see MANIFEST.tsv).
+   File selection (the same rules for both trees; the list with the reason of each file is results/code_selection_model{1,2}.tsv of the run that produced this repository):
+   S1 top level: LICENSE, NOTICE and pyproject.toml of the upstream tree, and its README.md stored as UPSTREAM_README.md. No other top-level file (documents, notes, run records, benchmark, assets,
+      egg-info, upstream governance files) is included.
+   S2 Python: the static import closure (import and from-import, relative imports resolved, also those inside functions) inside the package `mattergen` of the entry modules, which are
+      (a) the modules and console scripts that the paper's pipeline scripts name (scripts/pipeline_model1, scripts/pipeline_model2), (b) the `_target_` strings of the selected configuration files, and
+      (c) the `_target_` strings stored in the checkpoint. Package __init__.py files of every selected module are included.
+   S3 Hydra configuration: the configuration files that were actually read (recorded while composing the training configuration with Hydra) for the training configuration of the model, and the sampling
+      configuration file used for generation where it is part of the code tree.
+   S4 other files in the package whose file name appears in a selected file.
+   Result: mattergen/model1/ has 96 files (83 Python, 8 configuration); mattergen/model2/ has 100 files (86 Python, 9 configuration).
+   Code that the paper's pipeline does not reach (for example the grain-boundary and other-element scripts and configurations of the internal repository) is not included. Included files are otherwise unchanged,
+   except for the renames of section 2 and the translation of section 3. Unused functions and dictionary entries inside the included files were not removed.
+   Not tested: `pip install -e mattergen/model1` or `mattergen/model2`. pyproject.toml is the upstream file and names README.md as the readme, which is stored here as UPSTREAM_README.md;
+   its console-script entries include modules that are not in these trees.
+   The sampling configuration that Model 2's generation script reads (surface_inpainting_rolekept.yaml) lives in the run directory of the authors' generation run, not in the MatterGen tree, and is not part of mattergen/model2/.
 
-Fine-tuned model checkpoints derived from the MatterGen base model will be distributed under
-the same MIT licence, together with these notices.
+2. Renames
+   Identifiers that contain the first author's surname were renamed for this release; the tags of the internal repository keep the original names. The same table was applied to the code trees,
+   to the recorded files of the data record and the scripts (so that they match the code), and to file names. Rules (applied in this order; case-sensitive):
+   R8  a value that contains the author's account name of the experiment-tracking service (configuration values only): value replaced by null, key kept
+   R1  MIYAMOTO_SF_ -> SURF_          R2  MIYAMOTO_GB_ -> GB_          R3  miyamoto_sf_ -> surf_ (also in file names)
+   R4  miyamoto_gb_ -> gb_            R5  miyamoto_sf (whole word) -> surf
+   R5u MIYAMOTO_SF (whole word) -> SURF    R7u MIYAMOTO_GB (whole word) -> GB   (R5u and R7u: the two upper-case keys without suffix of the table of the number-of-atoms distributions)
+   R6  mattergen-miyamoto -> mattergen-surface (experiment-tracking project name)
+   R9  the path of the internal working tree of Model 2 (with or without the project-root placeholder in front) -> ${MATTERGEN_MODEL2}  (in PATHMAP.tsv this placeholder is mapped to mattergen/model2)
+   R10 the name of that working tree where it is left after R9 -> mattergen/model2
+   R7  miyamoto_gb (whole word) -> jjap/model1-train, only in the "branch" field of data/model1/finetune/mattergen_state.json (the branch that holds the patched state)
+   Number of replacements: R1: 65, R2: 12, R3: 6, R5u: 2, R6: 2, R7: 1, R7u: 2, R8: 2, R9: 93 (in 65 files or names).
+   Recorded files whose contents were also renamed with the same table (the values are the names that the code now uses, not the names that were written at the time): PATHMAP.tsv, data/model1/finetune/mattergen_state.json, data/model1/generation/generation_params.json, data/model2/eval_seed42/results/ckpt_meta.json, data/model2/finetune/.hydra/config.yaml, data/model2/finetune/.hydra/hydra.yaml, data/model2/finetune/.hydra/overrides.yaml, data/model2/finetune/config.yaml, data/model2/training/constants.json, ledgers/numbers.yaml, scripts/pipeline_model1/config/pipeline.yaml, scripts/pipeline_model1/docs/model-specs/pt3facet-epasurf-trainseed.md, scripts/pipeline_model1/docs/model-specs/pt3facet-epasurf.yaml, scripts/pipeline_model1/gates.py, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/a6_csv2ds.sbatch, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/a6_csv2ds_top.sbatch, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/b_ft_v3.sh, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/dryrun_gpu_r3.sbatch, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/gen_v3.py, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/gen_v3_run.sbatch, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s1_build.py, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s1_build.sbatch, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s1_build_top.sbatch, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/s2_tests.sbatch, scripts/pipeline_model2/20261001_bulkfix-v3-reflect/wiring_test_gen.sbatch, scripts/pipeline_model2/20261002_bulkfix-v3-eval/ckpt_probe.py, scripts/pipeline_model2/20261002_bulkfix-v3-eval/e1_gen_5arms.sbatch, scripts/pipeline_model2/20261002_bulkfix-v3-eval/e1_priorsha_wiring.sbatch, scripts/pipeline_model2/20261002_bulkfix-v3-eval/e5_e1_wiring.sbatch, scripts/pipeline_model2/20261002_bulkfix-v3-eval/e5_split_loss.py, scripts/pipeline_model2/20261002_bulkfix-v3-eval/e5_split_loss.sbatch, scripts/pipeline_model2/20261002_bulkfix-v3-eval/e_common.py, scripts/pipeline_model2/20261002_bulkfix-v3-eval/specgate_cause.sbatch, scripts/pipeline_model2/20261002_bulkfix-v3-eval/specgate_witness.sbatch, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/a_nseq.sbatch, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/ac5_witness.py, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/b_ft_v3.sh, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/b_ft_v3_gpuix.sbatch, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/b_sel.sh, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/b_sel_ckpt.py, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/ckpt_probe.py, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e1_gen_5arms.sbatch, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e1_priorsha_wiring.sbatch, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e5_e1_wiring.sbatch, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e5_split_loss.py, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e5_split_loss.sbatch, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/e_common.py, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/g_gen.sbatch, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/specgate_cause.sbatch, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/specgate_witness.sbatch, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/submit_chain.sh, scripts/pipeline_model2/20261031_v3-nontrain-confirm/a_nseq.sbatch, scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_accept.py, scripts/pipeline_model2/20261031_v3-nontrain-confirm/d105_nseq.py, scripts/pipeline_model2/20261031_v3-nontrain-confirm/e_common.py, scripts/pipeline_model2/20261031_v3-nontrain-confirm/g_gen.sbatch, scripts/pipeline_model2/20261031_v3-nontrain-confirm/submit_d105.sh, scripts/pipeline_model2/model-spec/bulkfix-v3-pt110.md, scripts/pipeline_model2/model-spec/bulkfix-v3-pt110.yaml.
+   The checkpoints were not modified. The names in the checkpoints' stored configuration do not contain the renamed strings (checked by loading; see section 4).
+   No compatibility layer for the earlier names is included.
 
-==================================================================================
-1. MatterGen LICENSE (upstream, verbatim)
-==================================================================================
+3. English translation
+   Japanese comments, docstrings, messages, strings in data files and documents were translated into English for this release (meaning unchanged; wording may be shortened; identifiers of internal documents, job numbers and host names
+   were dropped where they carry no meaning outside the laboratory; references to internal documents (note and design-document numbers) inside comments and docstrings were removed; the few inside program output strings and recorded data values were left unchanged). Column names of csv files and numbers were not changed.
+   (i) The key names of json files were also translated where they were Japanese (8 distinct keys in 4 data files). The correspondence of every translated key is in docs/json_key_map.tsv;
+       the Japanese keys are written there as \uXXXX escapes, so that the repository contains no Japanese characters. No other key was changed.
+   (ii) Some scripts compare Japanese text with input files that are outside this repository (internal documents and result files of the authors' working tree, whose text is still Japanese). Translating these string constants would break
+       the comparison, so they were kept and written with \uXXXX escapes: scripts/reanalysis/audit/r5_facet_failure_sensitivity.py, scripts/reanalysis/audit/r6_novelty_tiers.py, scripts/reanalysis/numbers/n77_audit_numbers.py.
+   (iii) In two shell scripts, 4 lines compare against the output of an internal tool (a job pre-flight check) that is printed in Japanese; they were kept as byte strings ($'\x..'): scripts/pipeline_model2/20261026_bulkfix-v3-robustness/submit_chain.sh:75, scripts/pipeline_model2/20261026_bulkfix-v3-robustness/submit_chain.sh:89, scripts/pipeline_model2/20261031_v3-nontrain-confirm/submit_d105.sh:82, scripts/pipeline_model2/20261031_v3-nontrain-confirm/submit_d105.sh:98.
+   (iv) Check: for every file the structure before and after the translation was compared (Python: syntax tree with all string constants masked; json: keys after the key map, array lengths, types and all non-string values; csv: shape and header;
+       other text: line count, and only lines that contained Japanese may differ; yaml: also the key part of every changed line that has the form of a key). 546 of 546 files passed, and no Japanese character remains.
+       This check looks at structure only. It does not judge whether a translation is correct, and the translations were not reviewed for meaning.
 
+4. Equivalence of the renamed code with the training-time code
+   Generated structures are not reproducible even with a fixed seed, so the code was compared through fixed-input checks: (E1) the forward pass of the score network on a fixed input batch (CPU, deterministic algorithms, 1 thread,
+   fixed noise) must be bit-identical between the original export of the training-time code and this repository's tree (and between two runs of the original); (E2) the number-of-atoms tables and the composed training configurations
+   must be identical after mapping the old names with the table of section 2, and every `_target_` stored in the checkpoint must be importable from this tree; (E3) every Python file compiles and the entry modules and every `_target_` of the included
+   configurations import. Not compared: the training loss and data transforms (E2 and E3 only check the configuration and that the code imports), and generated structures.
+   Result for the released state (after the English translation; the full record is `equiv_summary.json` of the run that produced this repository):
+   Model 1: E1 PASS: 26 tensors compared (inputs, outputs, metrics, time and loss); two runs of the original tree are identical (noise floor epsilon = 0) and the original and this tree are identical (maximum absolute difference 0.0); control: moving one weight of the loaded checkpoint by one ulp changes 1 of 26 tensors, so the check can fail.
+      E2 PASS: number-of-atoms tables: 21 keys (18 renamed), values equal; composed training configuration: 101 leaves and 15 config-group choices equal after the renames; 33 `_target_` strings of the checkpoint import from this tree.
+      E3 PASS: 83 Python files compile; 32 `_target_` strings of the included configuration files and 28 entry modules import.
+   Model 2: E1 PASS: 24 tensors compared (inputs, outputs, metrics, time and loss); two runs of the original tree are identical (noise floor epsilon = 0) and the original and this tree are identical (maximum absolute difference 0.0); control: moving one weight of the loaded checkpoint by one ulp changes 5 of 24 tensors, so the check can fail.
+      E2 PASS: number-of-atoms tables: 33 keys (29 renamed), values equal; composed training configuration: 151 leaves and 17 config-group choices equal after the renames; 29 `_target_` strings of the checkpoint import from this tree.
+      E3 PASS: 86 Python files compile; 30 `_target_` strings of the included configuration files and 28 entry modules import.
+   All E1 runs set PYTHONHASHSEED=0 (original and renamed tree alike). Reason: the order in which the conditioning fields enter the dropout draw depends on the Python string hash. In a diagnostic run (job 785556 of the authors' cluster)
+   PYTHONHASHSEED=0, 1 and 2 gave identical tensors, whereas a run with the variable unset differed from the others in the record of which samples were treated as unconditional, so two runs of the same original tree need not agree. Fixing the variable is treated like fixing a seed.
+
+5. Third-party notices
+   5.1 MatterGen LICENSE (upstream, verbatim)
+
+--------------- begin verbatim: MatterGen LICENSE ---------------
     MIT License
 
     Copyright (c) Microsoft Corporation.
@@ -37,14 +101,11 @@ the same MIT licence, together with these notices.
     LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE
+--------------- end verbatim: MatterGen LICENSE ---------------
 
-==================================================================================
-2. MatterGen NOTICE (upstream third-party notices)
-==================================================================================
-Remark: this is a copy of the upstream NOTICE file with one change: the e-mail addresses of the
-third-party copyright holders were removed (the names and copyright lines are unchanged).
-The unmodified file is part of the upstream MatterGen distribution.
+   5.2 MatterGen NOTICE (upstream, verbatim; the file lists the third-party components of the upstream distribution and is not about this repository's contents)
 
+--------------- begin verbatim: MatterGen NOTICE ---------------
 NOTICES AND INFORMATION
 Do Not Translate or Localize
 
@@ -1599,7 +1660,7 @@ msgpack 1.1.0 - Apache-2.0
 
 Copyright (c) 2009 Naoki INADA
 Copyright (c) 2008-2010 FURUHASHI Sadayuki
-Copyright (c) 2008-2011 INADA Naoki 
+Copyright (c) 2008-2011 INADA Naoki <songofacandy@gmail.com>
 
 Apache License
 
@@ -2036,9 +2097,9 @@ limitations under the License.
 petname 2.6 - Apache-2.0
 
 
-Copyright 2014 Dustin Kirkland 
-Copyright (c) 2013 Casey Marshall 
-Copyright (c) 2019 Dustin Kirkland 
+Copyright 2014 Dustin Kirkland <dustin.kirkland@gmail.com>
+Copyright (c) 2013 Casey Marshall <casey.marshall@gmail.com>
+Copyright (c) 2019 Dustin Kirkland <dustin.kirkland@gmail.com>
 
 Apache License
 
@@ -2378,18 +2439,18 @@ Copyright (c) Microsoft Corporation
 (c) gr Halfwidth and Fullwidth Forms
 Copyright 2022 Foursquare Labs, Inc.
 Copyright (c) Uber Technologies, Inc.
-(c) 2013 Daniel Wirtz 
+(c) 2013 Daniel Wirtz <dcode@dcode.io>
 Copyright (c) Jupyter Development Team
 (c) 2015 Adam Krebs, Jimmy Yuen Ho Wong
-(c) Dean McNamee  , 2012
+(c) Dean McNamee <dean@gmail.com> , 2012
 Copyright (c) 2018-2019 HERE Europe B.V.
 Copyright (c) 2015 Uber Technologies, Inc.
 Copyright (c) 2017 Uber Technologies, Inc.
 Copyright (c) 2019 Uber Technologies, Inc.
 Copyright 2009 The Closure Library Authors
-Copyright (c) 2016, AJ ONeal 
+Copyright (c) 2016, AJ ONeal <aj@daplie.com>
 Copyright (c) 2017, Jupyter Development Team
-Copyright 2013 Daniel Wirtz 
+Copyright 2013 Daniel Wirtz <dcode@dcode.io>
 Copyright (c) 2015-2017 Uber Technologies, Inc.
 Copyright (c) 2014-2016, Jupyter Development Team
 Copyright (c) 2014-2017, Jupyter Development Team
@@ -2403,8 +2464,8 @@ Copyright (c) 2013 Stephen Oney, http://jsep.from.so
 Copyright (c) 2010-2015 Jeremy Ashkenas, DocumentCloud
 Copyright (c) 2019, Michael Fogleman, Vladimir Agafonkin
 Copyright (c) 2016-2017 Mohamad Moneimne and Contributors
-Copyright (c) 2012-2016, Jon Atkins 
-Copyright (c) 2016-2021, by Arseny Kapoulkine 
+Copyright (c) 2012-2016, Jon Atkins <github@jonatkins.com>
+Copyright (c) 2016-2021, by Arseny Kapoulkine (arseny.kapoulkine@gmail.com)
 (c) 2010-2015 Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors Backbone
 (c) 2009-2022 Jeremy Ashkenas, Julian Gonggrijp, and DocumentCloud and Investigative Reporters & Editors Underscore
 
@@ -2662,15 +2723,15 @@ Copyright (c) 2013-2021 Frank Denis
 Copyright (c) 2013-2019 The libsodium
 Copyright 2012,2013 Alexander Peslyak
 Copyright 2005,2007,2009 Colin Percival
-Copyright (c) 2019 Reini Urban 
+Copyright (c) 2019 Reini Urban <rurban@cpan.org>
 Copyright (c) 2011 Free Software Foundation, Inc.
 Copyright (c) 2014 Free Software Foundation, Inc.
 Copyright (c) 2021 Free Software Foundation, Inc.
-Copyright (c) 2017 David Seifert 
+Copyright (c) 2017 David Seifert <soap@gentoo.org>
 Copyright 1992-2021 Free Software Foundation, Inc.
-Copyright (c) 2008 Alan Woodland 
-Copyright (c) 2008 Guido U. Draheim 
-Copyright (c) 2019 Marc Stevens 
+Copyright (c) 2008 Alan Woodland <ajw05@aber.ac.uk>
+Copyright (c) 2008 Guido U. Draheim <guidod@gmx.de>
+Copyright (c) 2019 Marc Stevens <marc.stevens@cwi.nl>
 Copyright (c) 1994-2020 Free Software Foundation, Inc.
 Copyright (c) 1996-2013 Free Software Foundation, Inc.
 Copyright (c) 1996-2015 Free Software Foundation, Inc.
@@ -2688,8 +2749,8 @@ Copyright (c) 2008-2013 Free Software Foundation, Inc.
 Copyright (c) 2009-2020 Free Software Foundation, Inc.
 Copyright (c) 2010-2015 Free Software Foundation, Inc.
 Copyright (c) 2011-2020 Free Software Foundation, Inc.
-Copyright (c) 2011 Daniel Richard G. 
-Copyright (c) 2011 Maarten Bosmans 
+Copyright (c) 2011 Daniel Richard G. <skunk@iSKUNK.ORG>
+Copyright (c) 2011 Maarten Bosmans <mkbosmans@gmail.com>
 Copyright 2013 Donald Stufft and individual contributors
 Copyright 2014 Donald Stufft and individual contributors
 Copyright 2016 Donald Stufft and individual contributors
@@ -2697,21 +2758,21 @@ Copyright 2017 Donald Stufft and individual contributors
 Copyright 2018 Donald Stufft and individual contributors
 Copyright 2020 Donald Stufft and individual contributors
 copyright 2013, Donald Stufft and Individual Contributors
-Copyright (c) 2008 Steven G. Johnson 
-Copyright (c) 2010 Diego Elio Petteno 
+Copyright (c) 2008 Steven G. Johnson <stevenj@alum.mit.edu>
+Copyright (c) 2010 Diego Elio Petteno <flameeyes@gmail.com>
 Copyright (c) 2004, 2011-2015 Free Software Foundation, Inc.
 Copyright 2013-2017 Donald Stufft and individual contributors
 Copyright 2013-2018 Donald Stufft and individual contributors
 Copyright 2013-2019 Donald Stufft and individual contributors
 Copyright 2016-2019 Donald Stufft and individual contributors
 Copyright (c) 1996-2001, 2003-2015 Free Software Foundation, Inc.
-Copyright (c) 2008 John Darrington 
-Copyright (c) 2015 Enrico M. Crisostomo 
+Copyright (c) 2008 John Darrington <j.darrington@elvis.murdoch.edu.au>
+Copyright (c) 2015 Enrico M. Crisostomo <enrico.m.crisostomo@gmail.com>
 Copyright (c) 1992-1996, 1998-2017, 2020-2021 Free Software Foundation, Inc.
 Copyright (c) 2004-2005, 2007-2008, 2011-2015 Free Software Foundation, Inc.
 Copyright (c) 2004-2005, 2007-2009, 2011-2015 Free Software Foundation, Inc.
 Copyright (c) 2004-2005, 2007, 2009, 2011-2015 Free Software Foundation, Inc.
-Copyright (c) 2014, 2015, 2016 Philip Withnall 
+Copyright (c) 2014, 2015, 2016 Philip Withnall <philip.withnall@collabora.co.uk>
 
 Apache License
 
@@ -2821,11 +2882,11 @@ python-dateutil 2.9.0.post0 - Apache-2.0
 copyright 2019, dateutil
 Copyright 2017- dateutil contributors
 Copyright (c) 2015- - dateutil contributors
-Copyright 2017- Paul Ganssle 
-Copyright (c) 2015- - Paul Ganssle 
-Copyright (c) 2014-2016 - Yaron de Leeuw 
-Copyright (c) 2003-2011 - Gustavo Niemeyer 
-Copyright (c) 2012-2014 - Tomi Pievilainen 
+Copyright 2017- Paul Ganssle <paul@ganssle.io>
+Copyright (c) 2015- - Paul Ganssle <paul@ganssle.io>
+Copyright (c) 2014-2016 - Yaron de Leeuw <me@jarondl.net>
+Copyright (c) 2003-2011 - Gustavo Niemeyer <gustavo@niemeyer.net>
+Copyright (c) 2012-2014 - Tomi Pievilainen <tomi.pievilainen@iki.fi>
 
 Apache License
 
@@ -3399,7 +3460,7 @@ Steven Levithan (c) 2012-2017
 Copyright (c) 2016 Jorik Tangelder
 Copyright 2018 John Madhavan-Reese
 Copyright (c) Microsoft Corporation
-(c) 2013 Daniel Wirtz 
+(c) 2013 Daniel Wirtz <dcode@dcode.io>
 Copyright (c) 2014-2015, Jon Schlinkert
 Copyright (c) 2009-2010 Design Science, Inc.
 Copyright (c) Facebook, Inc. and its affiliates
@@ -3407,20 +3468,20 @@ Copyright (c) JS Foundation and other contributors
 Copyright OpenJS Foundation and other contributors
 Copyright jQuery Foundation and other contributors
 Copyright (c) 2016 Federico Zivolo and contributors
-Copyright (c) 2001, Janko Hauser 
+Copyright (c) 2001, Janko Hauser <jhauser@zscout.de>
 Copyright (c) 2008-Present, IPython Development Team
 (c) 2009-2010, Design Science, Inc. <www.mathjax.org>
 Copyright (c) 2002-2022 - ProphICy Semiconductor, Inc.
 Copyright (c) 2012-2017 Kirollos Risk (http://kiro.me)
-Copyright (c) 2001, Nathaniel Gray 
+Copyright (c) 2001, Nathaniel Gray <n8gray@caltech.edu>
 Copyright (c) Streamlit Inc. (2018-2022) Snowflake Inc.
 Copyright (c) 2014-2018 Khan Academy <www.khanacademy.org>
 copyright 2016 Sean Connelly (@voidqk), http://syntheti.cc
 (c) 2019 Josh Johnson https://github.com/jshjohnson/Choices
 Copyright (c) 2010 Three Dub Media - http://threedubmedia.com
 Copyright (c) 2012 - 2022, Anaconda, Inc., and Bokeh Contributors
-Copyright (c) 2017 Benjamin Van Ryseghem 
-Copyright (c) 2001-2007, Fernando Perez 
+Copyright (c) 2017 Benjamin Van Ryseghem <benjamin@vanryseghem.com>
+Copyright (c) 2001-2007, Fernando Perez <fernando.perez@colorado.edu>
 (c) http://www.esri.com> ESRI ,'ortoInstaMaps type:raster,'tiles' https://tilemaps.icgc.cat/mapfactory/wmts/orto_8_12/CAT3857
 
 Apache License
@@ -4076,7 +4137,7 @@ limitations under the License.
 packaging 24.2 - Apache-2.0 AND BSD-2-Clause
 
 
-Copyright (c) 2017-present Ofek Lev 
+Copyright (c) 2017-present Ofek Lev <oss@ofek.dev>
 Copyright (c) Donald Stufft and individual contributors
 
 Apache-2.0 AND BSD-2-Clause
@@ -4149,19 +4210,19 @@ copyright 2020, Just van Rossum, Behdad Esfahbod
 Copyright 2002-2019 Adobe (http://www.adobe.com/)
 Copyright 2014-2021 Adobe (http://www.adobe.com/)
 Copyright 2015-2021 The Aref Ruqaa Project Authors
-Copyright 1998, Just van Rossum 
+Copyright 1998, Just van Rossum <just@letterror.com>
 Portions copyright (c) 1998-2003 by MicroPress, Inc.
 (c) Copyright 1994-1997 Summer Institute of Linguistics
 Copyright (c) 2010 by Pablo Impallari. www.impallari.com
-Copyright (c) 2015-2020 Belleve Invis 
+Copyright (c) 2015-2020 Belleve Invis (belleve@typeof.net)
 Copyright c 1997, 2009, 2011 American Mathematical Society
-(c) 2010, Pablo Impallari (www.impallari.com 
+(c) 2010, Pablo Impallari (www.impallari.com impallari@gmail.com)
 Copyright (c) 1991-1995 Stichting Mathematisch Centrum, Amsterdam
 (c) 2010 - 2012 Adobe Systems Incorporated (http://www.adobe.com/)
 Copyright (c) 1995-2001 Corporation for National Research Initiatives
-Copyright (c) 1999-2004 Just van Rossum, LettError 
+Copyright (c) 1999-2004 Just van Rossum, LettError (just@letterror.com)
 Copyright 2014, 2015 Adobe Systems Incorporated (http://www.adobe.com/)
-Copyright (c) 2010, Pablo Impallari (www.impallari.com 
+Copyright (c) 2010, Pablo Impallari (www.impallari.com impallari@gmail.com)
 Copyright (c) 2014, 2015 Adobe Systems Incorporated (http://www.adobe.com/)
 Copyright 2014, 2015, 2016 Adobe Systems Incorporated (http://www.adobe.com/)
 Copyright (c) 1997, 2009, 2011 American Mathematical Society http://www.ams.org
@@ -4346,7 +4407,7 @@ Copyright (c) 1995-2011, 2016 Mark Adler
 Copyright (c) 1995-2017 Jean-loup Gailly
 Copyright (c) 1995-2018 Jean-loup Gailly
 Copyright (c) 1995-2021 Jean-loup Gailly
-holder is Tim Hudson 
+holder is Tim Hudson (tjh@cryptsoft.com)
 Copyright (c) 2002 by Lucent Technologies
 Copyright (c) 2003, 2012, 2013 Mark Adler
 Copyright (c) 2004, 2005, 2012 Mark Adler
@@ -4407,10 +4468,10 @@ Copyright 2013-2016 The OpenSSL Project Authors
 Copyright 2014-2016 The OpenSSL Project Authors
 Copyright 2014-2020 The OpenSSL Project Authors
 Copyright 2015-2016 The OpenSSL Project Authors
-Copyright (c) 2010 Jeremy Lal 
-Copyright (c) 2012 Marko Kreen 
+Copyright (c) 2010 Jeremy Lal <kapouer@melix.org>
+Copyright (c) 2012 Marko Kreen <markokr@gmail.com>
 Copyright (c) 2018 The Android Open Source Project
-Copyright 2020 by 
+Copyright 2020 by <danny.sonnenschein@platynum.ch>
 Copyright 1995-2023 Jean-loup Gailly and Mark Adler
 Copyright (c) 1995-2006, 2011, 2016 Jean-loup Gailly
 Copyright (c) 1995-2016 Jean-loup Gailly, Mark Adler
@@ -4418,20 +4479,20 @@ Copyright (c) 1995-2022 Jean-loup Gailly, Mark Adler
 Copyright (c) 1995, 1996, 1997, and 1998 WIDE Project
 Copyright (c) 2003, 2005, 2008, 2010, 2012 Mark Adler
 Copyright (c) 2004, 2008, 2012, 2016, 2019 Mark Adler
-Copyright (c) 1995-1997 Eric Young 
-Copyright (c) 1995-1998 Eric Young 
+Copyright (c) 1995-1997 Eric Young (eay@cryptsoft.com)
+Copyright (c) 1995-1998 Eric Young (eay@cryptsoft.com)
 (c) 2006 Entrust, Inc. Label Entrust Root Certification
 Copyright (c) 1995-2023 Jean-loup Gailly and Mark Adler
 Copyright (c) 1996,1999 by Internet Software Consortium
 Copyright (c) 1996-1999 by Internet Software Consortium
 Copyright (c) 2004 by Internet Systems Consortium, Inc.
-Copyright (c) 2009 by Jakub Hrozek 
-Copyright (c) 2022, Robert Nagy 
+Copyright (c) 2009 by Jakub Hrozek <jhrozek@redhat.com>
+Copyright (c) 2022, Robert Nagy <robert.nagy@gmail.com>
 (c) MaxCasefoldGroup raise unicode.Error 'casefold group
-Copyright (c) 2012 by Gilles Chehade 
+Copyright (c) 2012 by Gilles Chehade <gilles@openbsd.org>
 Copyright (c) 1995-2006, 2010, 2011, 2016 Jean-loup Gailly
-Copyright (c) 2017 by John Schember 
-Copyright (c) 2018 by John Schember 
+Copyright (c) 2017 by John Schember <john@nachtimwald.com>
+Copyright (c) 2018 by John Schember <john@nachtimwald.com>
 Copyright 1998 by the Massachusetts Institute of Technology
 Copyright 2000 by the Massachusetts Institute of Technology
 Copyright (c) 2009-2010 Mathias Svensson http://result42.com
@@ -4501,10 +4562,10 @@ Copyright 2012-2014 Google, Inc.
 Copyright 2012-2018 Google, Inc.
 Copyright 2011-2012 Yesudeep Mangalapilly
 Copyright 2014-2018 Thomas Amland & contributors
-Copyright 2010-2011 Malthe Borch 
+Copyright 2010-2011 Malthe Borch <mborch@gmail.com>
 copyright COPYRIGHT The version info for the project
 Copyright 2018-2024 Mickael Schoentgen & contributors
-Copyright 2011-2012 Yesudeep Mangalapilly 
+Copyright 2011-2012 Yesudeep Mangalapilly <yesudeep@gmail.com>
 Copyright 2011-2024 Yesudeep Mangalapilly, Mickael Schoentgen & contributors
 
 Apache-2.0 AND Python-2.0
@@ -4611,7 +4672,7 @@ copyright 2015, SymPy Development Team
 Copyright (c) 2006-2014 SymPy developers
 Copyright (c) 2001, 2002 Vasil Yaroshevich
 Copyright (c) 2006-2023 SymPy Development Team
-Copyright (c) 2008 Jens Rasch 
+Copyright (c) 2008 Jens Rasch <jyr2000@gmail.com>
 Copyright (c) 2006-2018 SymPy Development Team, 2013-2023 Sergey B Kirpichev
 (c) Copyright 2000-2003 Symbolic Computation Laboratory, University of Western Ontario, London, Canada N6A
 
@@ -4636,7 +4697,7 @@ copyright 2014, Thomas Kluyver
 Copyright (c) Jupyter Development Team
 Copyright (c) 2012-2013, Christopher Jeffrey
 Copyright (c) 2014-, Jupyter development team
-Copyright (c) 2014, Ramalingam Saravanan 
+Copyright (c) 2014, Ramalingam Saravanan <sarava@sarava.net>
 
 Copyright (c) <year> <owner> . All rights reserved.
 
@@ -4782,9 +4843,9 @@ dill 0.3.9 - BSD-2-Clause AND BSD-3-Clause
 
 Copyright (c) 2011 by science+computing
 copyright d, The Uncertainty Quantification Foundation
-Copyright (c) 2008-2010 Marius Gedminas 
+Copyright (c) 2008-2010 Marius Gedminas <marius@pov.lt>
 Copyright (c) 2009 PiCloud, Inc. <http://www.picloud.com>
-Copyright (c) 2010 Stefano Rivera 
+Copyright (c) 2010 Stefano Rivera <stefano@rivera.za.net>
 Copyright (c) 2004-2016 California Institute of Technology
 Copyright (c) 2008-2015 California Institute of Technology
 Copyright (c) 2008-2016 California Institute of Technology
@@ -4833,8 +4894,8 @@ Copyright 2008-2013 Andrew Collette and contributors
 Copyright 2008-2019 Andrew Collette and contributors
 Copyright 2008-2020 Andrew Collette and contributors
 Copyright (c) 2008-2009 Andrew Collette http://h5py.org
-Copyright (c) 2000-2007 Marc Alexander Lehmann 
-Copyright (c) 2000-2008 Marc Alexander Lehmann 
+Copyright (c) 2000-2007 Marc Alexander Lehmann <schmorp@schmorp.de>
+Copyright (c) 2000-2008 Marc Alexander Lehmann <schmorp@schmorp.de>
 Copyright 1998-2006 by the Board of Trustees of the University of Illinois
 Copyright (c) 2008-2013 Andrew Collette and contributors http://www.h5py.org
 
@@ -4942,7 +5003,7 @@ BSD-2-Clause AND BSD-3-Clause
 jsonpointer 3.0.0 - BSD-2-Clause AND BSD-3-Clause
 
 
-Copyright (c) 2011 Stefan Kogl 
+Copyright (c) 2011 Stefan Kogl <stefan@skoegl.net>
 
 BSD-2-Clause AND BSD-3-Clause
 
@@ -4979,7 +5040,7 @@ Copyright (c) 2021-2024, Nucleic Development Team
 Copyright (c) 2023-2024, Nucleic Development Team
 Copyright (c) 2014-2024,, Nucleic Development Team
 Copyright 2000, 2004, 2005Adobe Systems Incorporated
-Copyright (c) 2019-2021 Martin Ankerl 
+Copyright (c) 2019-2021 Martin Ankerl <martin.ankerl@gmail.com>
 
 BSD-2-Clause AND BSD-3-Clause
 
@@ -5102,11 +5163,11 @@ networkx 3.4.2 - BSD-2-Clause AND BSD-3-Clause
 
 (c) Fcc Bcc
 Copyright (c) 2015 - Thomson Licensing, SAS
-Copyright 2011 Alex Levenson 
+Copyright 2011 Alex Levenson <alex@isnotinvain.com>
 Copyright 2011 Reya Group <http://www.reyagroup.com>
-Copyright 2011 Diederik van Liere 
-Copyright (c) 2004-2024 NetworkX Developers Aric Hagberg  Dan Schult 
-Copyright (c) 2004-2024, NetworkX Developers Aric Hagberg  Dan Schult 
+Copyright 2011 Diederik van Liere <diederik.vanliere@rotman.utoronto.ca>
+Copyright (c) 2004-2024 NetworkX Developers Aric Hagberg <hagberg@lanl.gov> Dan Schult <dschult@colgate.edu>
+Copyright (c) 2004-2024, NetworkX Developers Aric Hagberg <hagberg@lanl.gov> Dan Schult <dschult@colgate.edu>
 
 BSD-2-Clause AND BSD-3-Clause
 
@@ -5228,32 +5289,32 @@ Copyright 2016-2022 The Meson development team
 Copyright 2017-2021 The Meson development team
 Copyright 2019-2022 The meson development team
 Copyright 2021 The Meson development team from
-Copyright 2022 Mark Bolhuis 
+Copyright 2022 Mark Bolhuis <mark@bolhuis.dev>
 Copyright (c) 2008 Ian Bicking and Contributors
 Copyright 2017, 2019 The Meson development team
 Copyright (c) 2005-2018 NVIDIA Corporation Built
 Copyright (c) 2010 The Android Open Source Project
 Copyright (c) 2021 2022, Scientific Python project
-Copyright 2015 Robert Kern 
+Copyright 2015 Robert Kern <robert.kern@gmail.com>
 Copyright (c) 2002-2017 Free Software Foundation, Inc.
 Copyright (c) 2010-2019 Free Software Foundation, Inc.
-Copyright 2014 Melissa O'Neill 
+Copyright 2014 Melissa O'Neill <oneill@pcg-random.org>
 Copyright (c) Donald Stufft and individual contributors
-Copyright (c) 2007, 2011 David Schultz 
+Copyright (c) 2007, 2011 David Schultz <das@FreeBSD.ORG>
 Copyright (c) 2006-2013 The University of Colorado Denver
 Copyright Absoft Corporation 1994-2002 Absoft Pro FORTRAN
-Copyright (c) 1995, 1996, 1997 Jim Hugunin, 
-Copyright (c) 2003-2005, Jean-Sebastien Roy 
+Copyright (c) 1995, 1996, 1997 Jim Hugunin, hugunin@mit.edu
+Copyright (c) 2003-2005, Jean-Sebastien Roy (js@jeannot.org)
 Copyright (c) 2000-2013 The University of California Berkeley
-Copyright (c) 2019 Takao Fujiwara 
-Copyright (c) 2013 Gabriele Svelto 
-Copyright (c) 2016 - 2019 Kim Walisch, 
+Copyright (c) 2019 Takao Fujiwara <takao.fujiwara1@gmail.com>
+Copyright (c) 2013 Gabriele Svelto <gabriele.svelto@gmail.com>
+Copyright (c) 2016 - 2019 Kim Walisch, <kim.walisch@gmail.com>
 Copyright (c) 2021 Intel Corporation project 'existing project
 Copyright 2016-2021 Matthew Brett, Isuru Fernando, Matti Picus
-Copyright (c) 2015-2021 Matthias Klumpp 
+Copyright (c) 2015-2021 Matthias Klumpp <matthias@tenstral.net>
 Copyright (c) 1997 - 2002, Makoto Matsumoto and Takuji Nishimura
 Copyright (c) 2004-2018 Max-Planck-Society author Martin Reinecke
-Copyright (c) 2012 Stephen Montgomery-Smith 
+Copyright (c) 2012 Stephen Montgomery-Smith <stephen@FreeBSD.ORG>
 Copyright 2021 The Meson development team SPDX-license-identifier
 Copyright (c) 2004, 2006 The Linux Foundation and its contributors
 Copyright 1999, 2000, 2001 Regents of the University of California
@@ -5262,15 +5323,15 @@ Copyright (c) 2009 Free Software Foundation, Inc. <http://fsf.org/>
 Copyright (c) 2006, University of Georgia and Pierre G.F. Gerard-Marchant
 Copyright Absoft Corporation 1994-1998 mV2 Cray Research, Inc. 1994-1996 CF90
 Copyright 2011 present NumPy Developers. https://numpy.org/doc/stable/f2py/index.html
-Copyright (c) 2010 by Mark Wiebe  The University of British Columbia
-Copyright (c) 2011 by Mark Wiebe  The University of British Columbia
-Copyright (c) 2010-2011 by Mark Wiebe  The University of British Columbia
+Copyright (c) 2010 by Mark Wiebe (mwwiebe@gmail.com) The University of British Columbia
+Copyright (c) 2011 by Mark Wiebe (mwwiebe@gmail.com) The University of British Columbia
+Copyright (c) 2010-2011 by Mark Wiebe (mwwiebe@gmail.com) The University of British Columbia
 Copyright (c) 2009-2019 Jeff Bezanson, Stefan Karpinski, Viral B. Shah, and other contributors
 Copyright (c) 1992-2013 The University of Tennessee and The University of Tennessee Research Foundation
-Copyright (c) 2022 Intel Corporation SPDX-License-Identifier BSD-3-Clause Authors Raghuveer Devulapalli 
-Copyright (c) 2022 Intel Corporation SPDX-License-Identifier BSD-3-Clause Authors Liu Zhuan  Tang Xi 
-Copyright (c) 2021 Serge Sans Paille SPDX-License-Identifier BSD-3-Clause Authors Raghuveer Devulapalli  Serge Sans Paille 
-Copyright (c) 2021 Serge Sans Paille SPDX-License-Identifier BSD-3-Clause Authors Raghuveer Devulapalli  Serge Sans Paille  Liu Zhuan 
+Copyright (c) 2022 Intel Corporation SPDX-License-Identifier BSD-3-Clause Authors Raghuveer Devulapalli <raghuveer.devulapalli@intel.com>
+Copyright (c) 2022 Intel Corporation SPDX-License-Identifier BSD-3-Clause Authors Liu Zhuan <zhuan.liu@intel.com> Tang Xi <xi.tang@intel.com>
+Copyright (c) 2021 Serge Sans Paille SPDX-License-Identifier BSD-3-Clause Authors Raghuveer Devulapalli <raghuveer.devulapalli@intel.com> Serge Sans Paille <serge.guelton@telecom-bretagne.eu>
+Copyright (c) 2021 Serge Sans Paille SPDX-License-Identifier BSD-3-Clause Authors Raghuveer Devulapalli <raghuveer.devulapalli@intel.com> Serge Sans Paille <serge.guelton@telecom-bretagne.eu> Liu Zhuan <zhuan.liu@intel.com>
 
 BSD-2-Clause AND BSD-3-Clause
 
@@ -5323,22 +5384,22 @@ Copyright (c) 2016, PyData Development Team
 Copyright (c) 2020, PyData Development Team
 Copyright (c) 2023, PyData Development Team
 Copyright (c) 2011-2012, Lambda Foundry, Inc.
-Copyright 2017- Paul Ganssle 
+Copyright 2017- Paul Ganssle <paul@ganssle.io>
 Copyright (c) 2011-2012, PyData Development Team
 Copyright (c) 2011-2023, Open source contributors
 Copyright (c) 2008 The Android Open Source Project
 Copyright (c) 2008-2011 AQR Capital Management, LLC
-Copyright (c) 2015- - Paul Ganssle 
+Copyright (c) 2015- - Paul Ganssle <paul@ganssle.io>
 Copyright (c) 2007 Nick Galbreath nickg at modp dot com
 Copyright (c) Donald Stufft and individual contributors
-Copyright (c) 2014-2016 - Yaron de Leeuw 
+Copyright (c) 2014-2016 - Yaron de Leeuw <me@jarondl.net>
 Copyright (c) 2019 Hadley Wickham RStudio and Evan Miller
-Copyright (c) 2008- Attractive Chaos 
+Copyright (c) 2008- Attractive Chaos <attractor@live.co.uk>
 Copyright 2005, 2006, 2007 Nick Galbreath nickg at modp dot com
-Copyright (c) 2003-2011 - Gustavo Niemeyer 
+Copyright (c) 2003-2011 - Gustavo Niemeyer <gustavo@niemeyer.net>
 Copyright (c) 1988-1993 The Regents of the University of California
 Copyright (c) 2011-2013, ESN Social Software AB and Jonas Tarnstrom
-Copyright (c) 2012-2014 - Tomi Pievilainen 
+Copyright (c) 2012-2014 - Tomi Pievilainen <tomi.pievilainen@iki.fi>
 Copyright (c) 1995-2001 Corporation for National Research Initiatives
 Copyright (c) 1991 - 1995, Stichting Mathematisch Centrum Amsterdam, The Netherlands
 Copyright (c) 2008-2011, AQR Capital Management, LLC, Lambda Foundry, Inc. and PyData Development Team
@@ -5482,7 +5543,7 @@ Copyright (c) 2012 Godefroid Chapelle
 Copyright (c) 2007-2010 iMatix Corporation
 Copyright (c) 2010 Brian Granger, Fernando Perez
 Copyright (c) 2010-2011 IPython Development Team
-Copyright 2010, Nikolaus Rath 
+Copyright 2010, Nikolaus Rath <Nikolaus@rath.org>
 Copyright (c) 2010 Brian Granger, Min Ragan-Kelley
 copyright Brian E. Granger & Min Ragan-Kelley. OMQ
 Copyright (c) 2010 Brian E. Granger & Min Ragan-Kelley
@@ -5490,10 +5551,10 @@ Copyright (c) 2010-2012 Brian Granger, Min Ragan-Kelley
 Copyright 2010, Brian E. Granger 2010, Min Ragan-Kelley
 Copyright (c) 2009-2012, Brian Granger, Min Ragan-Kelley
 Copyright (c) 2017-2019 SUSE LINUX GmbH, Nuernberg, Germany
-Copyright (c) 2003-2007 Robey Pointer 
+Copyright (c) 2003-2007 Robey Pointer <robeypointer@gmail.com>
 Copyright 2007-2010, iMatix Corporation 2013 Brian Granger, Min Ragan-Kelley
-Copyright 2010-2011, Miguel Landaeta  2011-2014, Julian Taylor
-Copyright 2003-2007, Robey Pointer  , 2010-2011, IPython Development Team
+Copyright 2010-2011, Miguel Landaeta <miguel@miguel.cc> 2011-2014, Julian Taylor
+Copyright 2003-2007, Robey Pointer <robeypointer@gmail.com> , 2010-2011, IPython Development Team
 Copyright 2010-2012, Brian Granger 2010-2013, Min Ragan-Kelley 2013 Felipe Cruz 2014 PyZMQ Developers
 Copyright 2010-2011, Brian E. Granger 2010, Andrew Gwozdziewycz 2010, Fernando Perez 2011, 2013, Min Ragan-Kelley
 
@@ -5516,7 +5577,7 @@ Copyright (c) 2005-2010 ActiveState Software Inc.
 Copyright , https://mwaskom.github.io/' Michael Waskom
 Copyright (c) Donald Stufft and individual contributors
 Copyright (c) 2001-2002 Enthought, Inc. 2003-2019, SciPy Developers
-Copyright (c) 2008 Stefan van der Walt  , Pauli Virtanen 
+Copyright (c) 2008 Stefan van der Walt <stefan@mentat.za.net> , Pauli Virtanen <pav@iki.fi>
 Copyright (c) 2015 Min RK, Florian Rathgeber, Michael McNeil Forbes 2019 Casper da Costa-Luis
 
 BSD-2-Clause AND BSD-3-Clause
@@ -5541,7 +5602,7 @@ BSD-2-Clause AND BSD-3-Clause
 shapely 2.0.6 - BSD-2-Clause AND BSD-3-Clause
 
 
-Copyright (c) 2008, by Attractive Chaos 
+Copyright (c) 2008, by Attractive Chaos <attractor@live.co.uk>
 Copyright (c) 2007, Sean C. Gillies. 2019, Casper van der Wel. 2007-2022, Shapely Contributors
 
 BSD-2-Clause AND BSD-3-Clause
@@ -5563,8 +5624,8 @@ Copyright (c) 2016 Atsushi Togo
 Copyright (c) 2017 Atsushi Togo
 Copyright (c) 2023 Atsushi Togo
 Copyright (c) 2024, Spglib team
-Copyright (c) 2005 Atsushi Togo 
-Copyright (c) 2008 Atsushi Togo 
+Copyright (c) 2005 Atsushi Togo togo.atsushi@gmail.com
+Copyright (c) 2008 Atsushi Togo togo.atsushi@gmail.com
 
 BSD-2-Clause AND BSD-3-Clause
 
@@ -5674,7 +5735,7 @@ gitdb 4.0.12 - BSD-2-Clause AND BSD-3-Clause AND GPL-1.0-or-later
 
 
 Copyright (c) 2010, 2011 Sebastian Thiel and contributors
-Copyright (c) 2010, 2011 Sebastian Thiel  and contributors
+Copyright (c) 2010, 2011 Sebastian Thiel (byronimo@gmail.com) and contributors
 
 BSD-2-Clause AND BSD-3-Clause AND GPL-1.0-or-later
 
@@ -5763,7 +5824,7 @@ gitpython 3.1.44 - BSD-3-Clause
 
 
 Copyright (c) 2008, 2009 Michael Trier and contributors
-Copyright (c) 2008, 2009 Michael Trier  and contributors
+Copyright (c) 2008, 2009 Michael Trier (mtrier@gmail.com) and contributors
 Copyright (c) 2008, 2009 Michael Trier and contributors, 2010-2015 Sebastian Thiel
 
 Copyright (c) <year> <owner> . All rights reserved.
@@ -5840,7 +5901,7 @@ Copyright (c) 2012 IPython Development Team
 Copyright (c) 2008, IPython Development Team
 Copyright (c) 2011, IPython Development Team
 Copyright (c) 2012, IPython Development Team
-Copyright (c) 2008 Pauli Virtanen 
+Copyright (c) 2008 Pauli Virtanen <pav@iki.fi>
 Copyright (c) 2008 The IPython Development Team
 Copyright (c) 2011 The IPython Development Team
 Copyright (c) 2012 The IPython Development Team
@@ -5853,31 +5914,31 @@ Copyright (c) 2012- The IPython Development Team
 Copyright (c) 2013, the IPython Development Team
 Copyright (c) 2008-2011, IPython Development Team
 Copyright (c) 2010-2011, IPython Development Team
-Copyright (c) 2001 Janko Hauser 
-Copyright (c) 2001, Janko Hauser 
+Copyright (c) 2001 Janko Hauser <jhauser@zscout.de>
+Copyright (c) 2001, Janko Hauser <jhauser@zscout.de>
 Copyright (c) 2008-2011 The IPython Development Team
 Copyright (c) 2008-2012 The IPython Development Team
 Copyright (c) 2008-Present, IPython Development Team
 Copyright (c) 2009-2011 The IPython Development Team
 Copyright (c) 2010-2011 The IPython Development Team
-Copyright (c) 2001 Nathaniel Gray 
-Copyright (c) 2001 Fernando Perez 
-Copyright (c) 2001, Nathaniel Gray 
-Copyright (c) 2005 Fernando Perez. 
-Copyright (c) 2016 The IPython Team 
-Copyright (c) 2001-2004 Fernando Perez 
-Copyright (c) 2001-2005 Fernando Perez 
-Copyright (c) 2001-2006 Fernando Perez 
-Copyright (c) 2005-2006 Fernando Perez 
+Copyright (c) 2001 Nathaniel Gray <n8gray@caltech.edu>
+Copyright (c) 2001 Fernando Perez <fperez@colorado.edu>
+Copyright (c) 2001, Nathaniel Gray <n8gray@caltech.edu>
+Copyright (c) 2005 Fernando Perez. <fperez@colorado.edu>
+Copyright (c) 2016 The IPython Team <ipython-dev@scipy.org>
+Copyright (c) 2001-2004 Fernando Perez <fperez@colorado.edu>
+Copyright (c) 2001-2005 Fernando Perez <fperez@colorado.edu>
+Copyright (c) 2001-2006 Fernando Perez <fperez@colorado.edu>
+Copyright (c) 2005-2006 Fernando Perez <fperez@colorado.edu>
 Copyright (c) 2001 Python Software Foundation, www.python.org
-Copyright (c) 2001-2007 Fernando Perez. 
-Copyright (c) 2002-2006 Fernando Perez. 
-Copyright (c) 2005-2006 Fernando Perez. 
-Copyright (c) 2001, Fernando Perez 
-Copyright (c) 2005 Jorgen Stenarson 
-Copyright (c) 2001-2007, Fernando Perez 
-Copyright (c) 2005-2006 Fernando Perez. 
-Copyright (c) 2005 Fernando Perez  Brian E Granger  Benjamin Ragan-Kelley 
+Copyright (c) 2001-2007 Fernando Perez. <fperez@colorado.edu>
+Copyright (c) 2002-2006 Fernando Perez. <fperez@colorado.edu>
+Copyright (c) 2005-2006 Fernando Perez. <fperez@colorado.edu>
+Copyright (c) 2001, Fernando Perez <fernando.perez@colorado.edu>
+Copyright (c) 2005 Jorgen Stenarson <jorgen.stenarson@bostream.nu>
+Copyright (c) 2001-2007, Fernando Perez <fernando.perez@colorado.edu>
+Copyright (c) 2005-2006 Fernando Perez. <Fernando.Perez@colorado.edu>
+Copyright (c) 2005 Fernando Perez <fperez@colorado.edu> Brian E Granger <ellisonbg@gmail.com> Benjamin Ragan-Kelley <benjaminrk@gmail.com>
 
 Copyright (c) <year> <owner> . All rights reserved.
 
@@ -5906,7 +5967,7 @@ Copyright (c) The Jupyter Development Team
 Copyright (c) 2015-, Jupyter Development Team
 Copyright (c) 2010-2011 IPython Development Team
 Copyright (c) 2001-2015, IPython Development Team
-Copyright (c) 2003-2007 Robey Pointer 
+Copyright (c) 2003-2007 Robey Pointer <robeypointer@gmail.com>
 
 Copyright (c) <year> <owner> . All rights reserved.
 
@@ -6082,7 +6143,7 @@ Copyright (c) 2016, the IPython Development Team
 Copyright (c) 2001-2015, IPython Development Team
 Copyright (c) 2014-2016, Jupyter Development Team
 Copyright (c) 2014-2017, Jupyter Development Team
-(c) Ivan Sagalaev  Adapted from GitHub
+(c) Ivan Sagalaev <Maniac@SoftwareManiacs.Org> Adapted from GitHub
 
 Copyright (c) <year> <owner> . All rights reserved.
 
@@ -6162,8 +6223,8 @@ Copyright (c) 2018 Tamino Martinius
 Copyright (c) Microsoft Corporation
 Copyright 2012-2019 Michael Bostock
 (c) 2016-present Alexander Kuznetsov
-Athan Reines. . 2014
-Athan Reines. . 2015
+Athan Reines. kgryte@gmail.com. 2014
+Athan Reines. kgryte@gmail.com. 2015
 Copyright (c) 2014-2015 Athan Reines
 Copyright (c) 2017 Evgeny Poberezkin
 Copyright (c) 2020 Evgeny Poberezkin
@@ -6198,8 +6259,8 @@ Copyright (c) 2017 Kiel University and others.
 Copyright JS Foundation and other contributors
 Copyright (c) 2013, 2014, 2015 P'unk Avenue LLC
 Copyright (c) Facebook, Inc. and its affiliates
-Copyright 2013 Andrey Sitnik 
-Copyright 2017 Andrey Sitnik 
+Copyright 2013 Andrey Sitnik <andrey@sitnik.ru>
+Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
 Copyright 2023 Dr.-Ing. Mario Heiderich, Cure53
 Copyright (c) 2014-2017, PhosphorJS Contributors
 Copyright (c) 2014-2019, PhosphorJS Contributors
@@ -6209,68 +6270,68 @@ Copyright (c) 2016-2018, The Cytoscape Consortium
 Copyright (c) 2016-2023, The Cytoscape Consortium
 Copyright (c) Isaac Z. Schlueter and Contributors
 Copyright Joyent, Inc. and other Node contributors
-Copyright (c) 2012 Mathias Bynens 
-Copyright (c) 2013 Mathias Bynens 
-Copyright (c) 2015, Dan Flettre 
-Copyright (c) 2012 Kris Kowal 
+Copyright (c) 2012 Mathias Bynens <mathias@qiwi.be>
+Copyright (c) 2013 Mathias Bynens <mathias@qiwi.be>
+Copyright (c) 2015, Dan Flettre <fletd01@yahoo.com>
+Copyright (c) 2012 Kris Kowal <kris.kowal@cixar.com>
 Copyright 2016 Interactive Data Lab and contributors
-Copyright (c) 2013 Roman Shtylman 
-Copyright (c) 2013 Thaddee Tyl 
+Copyright (c) 2013 Roman Shtylman <shtylman@gmail.com>
+Copyright (c) 2013 Thaddee Tyl <thaddee.tyl@gmail.com>
 Copyright (c) 2019 - present, iVis@Bilkent. Permission
-Copyright (c) 2014 Blake Embrey 
+Copyright (c) 2014 Blake Embrey (hello@blakeembrey.com)
 Copyright (c) 2014, 2016, 2017, 2019, 2021 Simon Lydell
-Copyright (c) 2015 Titus Wormer 
-Copyright (c) 2016 Titus Wormer 
-Copyright (c) 2020 Titus Wormer 
-Copyright (c) 2021 Titus Wormer 
-Copyright (c) 2011 Heather Arthur 
-Copyright (c) 2012 Yusuke Suzuki 
+Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com>
+Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>
+Copyright (c) 2020 Titus Wormer <tituswormer@gmail.com>
+Copyright (c) 2021 Titus Wormer <tituswormer@gmail.com>
+Copyright (c) 2011 Heather Arthur <fayearthur@gmail.com>
+Copyright (c) 2012 Yusuke Suzuki <utatane.tea@gmail.com>
 Copyright i-Vis Research Group, Bilkent University, 2007
 Copyright (c) 2004, John Gruber http://daringfireball.net
 Copyright (c) 2019-present Fabio Spampinato, Andrew Maney
-Copyright 2010, 2011, Chris Winberry 
-Copyright (c) 2011 Ariya Hidayat 
-Copyright (c) 2012 Ariya Hidayat 
-Copyright (c) 2013 Ariya Hidayat 
-Copyright (c) 2019 Kevin Jahns 
+Copyright 2010, 2011, Chris Winberry <chris@winberry.net>
+Copyright (c) 2011 Ariya Hidayat <ariya.hidayat@gmail.com>
+Copyright (c) 2012 Ariya Hidayat <ariya.hidayat@gmail.com>
+Copyright (c) 2013 Ariya Hidayat <ariya.hidayat@gmail.com>
+Copyright (c) 2019 Kevin Jahns <kevin.jahns@protonmail.com>
 Copyright (c) 2018-2022 TypeFox GmbH (http://www.typefox.io)
 Copyright (c) 2010-2020 Robert Kieffer and other contributors
-Copyright (c) 2011-2016 Heather Arthur 
-Copyright (c) 2012 Arpad Borsos 
+Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>
+Copyright (c) 2012 Arpad Borsos <arpad.borsos@googlemail.com>
 Copyright (c) 2015, University of Washington Interactive Data Lab
 Copyright (c) 2016, University of Washington Interactive Data Lab
-Copyright (c) Luke Edwards  (lukeed.com)
-Copyright (c) 2012 Joost-Wim Boekesteijn 
+Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)
+Copyright (c) 2012 Joost-Wim Boekesteijn <joost-wim@boekesteijn.nl>
 Marked Copyright (c) 2018+, MarkedJS (https://github.com/markedjs/)
 Copyright (c) 2012 James Halliday, Josh Duff, and other contributors
 Copyright (c) 2013-2014 Ralf S. Engelschall (http://engelschall.com)
 Copyright (c) 2014-present Sebastian McKenzie and other contributors
-Copyright (c) 2018 by Marijn Haverbeke  and others
+Copyright (c) 2018 by Marijn Haverbeke <marijnh@gmail.com> and others
 Copyright (c) 2021 Alexey Raspopov, Kostiantyn Denysov, Anton Verinov
 Copyright (c) 2015-2023, University of Washington Interactive Data Lab
 Copyright (c) Julien Crouzet and Florian Schwingenschlogl. Distributed
 Copyright (c) 2011-2018, Christopher Jeffrey (https://github.com/chjj/)
 Copyright (c) 2012-2013, Christopher Jeffrey (https://github.com/chjj/)
-Copyright (c) 2017-present Dmitry Soshnikov 
+Copyright (c) 2017-present Dmitry Soshnikov <dmitry.soshnikov@gmail.com>
 Copyright jQuery Foundation and other contributors <https://jquery.org/>
 Copyright OpenJS Foundation and other contributors <https://openjsf.org/>
-Copyright (c) 2018-2021 by Marijn Haverbeke  and others
-Copyright (c) 2016 by Marijn Haverbeke  and others
-Copyright (c) 2018 by Marijn Haverbeke  and others
-Copyright (c) 2020 by Marijn Haverbeke  and others
+Copyright (c) 2018-2021 by Marijn Haverbeke <marijnh@gmail.com> and others
+Copyright (c) 2016 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+Copyright (c) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+Copyright (c) 2020 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 Copyright (c) 2017, The xterm.js authors (https://github.com/xtermjs/xterm.js)
 Copyright (c) 2018, The xterm.js authors (https://github.com/xtermjs/xterm.js)
 Copyright (c) 2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
 Copyright Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors
-Copyright (c) Sindre Sorhus  (https://sindresorhus.com)
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 Copyright (c) 2014-2016, SourceLair Private Company (https://www.sourcelair.com)
-Copyright (c) 2018-2021 by Marijn Haverbeke  and others
+Copyright (c) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 Copyright (c) 2017-2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
 Copyright 2002 Cynthia Brewer, Mark Harrower, and The Pennsylvania State University
-Copyright (c) 2014 - Kevin Jahns  - Chair of Computer Science
+Copyright (c) 2014 - Kevin Jahns <kevin.jahns@rwth-aachen.de> - Chair of Computer Science
 Copyright (c) 2012-2013, Christopher Jeffrey (MIT License) https://github.com/chjj/term.js
 Copyright (c) 2011-2023, Christopher Jeffrey. (MIT Licensed) https://github.com/markedjs/marked
-Copyright (c) 2011-2015 Jan Lehnardt  & Marc Bachmann <https://github.com/marcbachmann>
+Copyright (c) 2011-2015 Jan Lehnardt <jan@apache.org> & Marc Bachmann <https://github.com/marcbachmann>
 copyright Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors <http://underscorejs.org/>
 
 Copyright (c) <year> <owner> . All rights reserved.
@@ -6855,11 +6916,11 @@ Copyright (c) 2013-2017 The MathJax Consortium
 Copyright (c) 2014-2017 The MathJax Consortium
 Copyright (c) 2015-2017 The MathJax Consortium
 Copyright (c) 2016-2017 The MathJax Consortium
-Copyright J.S. Roy , 2002-2005
+Copyright J.S. Roy (js@jeannot.org), 2002-2005
 (c) Copyright Christopher Kormanyos 1999 - 2021
 Copyright (c) 2008 Ian Bicking and Contributors
-Copyright (c) 2009, Pauli Virtanen 
-Copyright (c) 2015, Pauli Virtanen 
+Copyright (c) 2009, Pauli Virtanen <pav@iki.fi>
+Copyright (c) 2015, Pauli Virtanen <pav@iki.fi>
 Copyright 2005, 2013 Daryle Walker. Distributed
 Copyright 2006 John Maddock and Paul A. Bristow
 Copyright John Maddock and Paul A. Bristow 2007
@@ -6888,7 +6949,7 @@ Copyright 2013, 2013 John Maddock, Anton Bikineev
 Copyright 2019 - 2021 Alexander Grund Distributed
 Copyright (c) 2010 David Fong and Michael Saunders
 Copyright (c) 2006, Systems Optimization Laboratory
-Copyright (c) 2007, John Travers 
+Copyright (c) 2007, John Travers <jtravs@gmail.com>
 Copyright (c) 2010 - Jordi Gutierrez Hermoso Octave
 Copyright Christopher Kormanyos 2013-14, 2020, 2024
 Copyright Paul A. Bristow & John Maddock 2009, 2010
@@ -6903,14 +6964,14 @@ Copyright (C) 2022 Adam Lugowski. All rights reserved.
 Copyright (C) 2023 Adam Lugowski. All rights reserved.
 Copyright (c) 2002-2017 Free Software Foundation, Inc.
 Copyright (c) 2010-2019 Free Software Foundation, Inc.
-Copyright (c) 2016 Wenzel Jakob 
+Copyright (c) 2016 Wenzel Jakob <wenzel.jakob@epfl.ch>
 Copyright 1984, 1987, 1988, 2000 by Stephen L. Moshier
 Copyright 1984, 1987, 1989, 1995 by Stephen L. Moshier
 Copyright 1984, 1987, 1989, 2000 by Stephen L. Moshier
 Copyright 1984, 1987, 1992, 2000 by Stephen L. Moshier
 (c) Rasmus Munk Larsen, Stanford University, 1999, 2004
 (c) Rasmus Munk Larsen, Stanford University, 2000, 2004
-Copyright (c) 2021 Orson Peters 
+Copyright (c) 2021 Orson Peters <orsonpeters@gmail.com>
 Copyright (c) Donald Stufft and individual contributors
 Copyright 1984, 1987, 1988 by Stephen L. Moshier Direct
 Copyright 1984, 1987, 1989 by Stephen L. Moshier Direct
@@ -6921,11 +6982,11 @@ copyright f'2008- date.today .year, The SciPy community
 Copyright (c) 2012 Massachusetts Institute of Technology
 Copyright (c) John Maddock & Paul A. Bristow 2007 - 2012
 Copyright 2002 H Lohninger, TU Wein H.Lohninger Teach/Me
-Copyright 2014 Marco Guazzone 
+Copyright 2014 Marco Guazzone (marco.guazzone@gmail.com)
 (c) ACM, 2011. http://doi.acm.org/10.1145/1916461.1916469
 Copyright (c) 2006-2013 The University of Colorado Denver
 Copyright 2006 Hubert Holin and John Maddock. Distributed
-Copyright (c) 2006-2007, Robert Hetland 
+Copyright (c) 2006-2007, Robert Hetland <hetland@tamu.edu>
 Copyright (c) 2021-2024, Tom M. Ragonneau and Zaikun Zhang
 (c) 1995 Ernst Stadlober, Institut fuer Statistitk, TU Graz
 Copyright (C) 2022-2023 Adam Lugowski. All rights reserved.
@@ -6934,8 +6995,8 @@ Copyright (c) 2005, Rasmus Munk Larsen, Stanford University
 Copyright 2008, 2009 John Maddock, Paul A. Bristow and M.A.
 Copyright 2011 Paul A. Bristow and Thomas Mang. Distributed
 Copyright Daryle Walker, Hubert Holin and John Maddock 2006
-Copyright (c) 2002-2005, Jean-Sebastien Roy 
-Copyright (c) 2004-2005, Jean-Sebastien Roy 
+Copyright (c) 2002-2005, Jean-Sebastien Roy (js@jeannot.org)
+Copyright (c) 2004-2005, Jean-Sebastien Roy (js@jeannot.org)
 Copyright 1984, 1987, 1988, 1992, 2000 by Stephen L. Moshier
 Copyright 1984, 1987, 1989, 1992, 2000 by Stephen L. Moshier
 Copyright 2006 John Maddock and Paul A. Bristow. Distributed
@@ -6952,7 +7013,7 @@ Copyright (c) 1999, 2000, 2001 North Carolina State University
 Copyright (c) 2010 David Fong and Michael Saunders Distributed
 Copyright (c) Tyler Reddy, Richard Gowers, and Max Linke, 2016
 Copyright 2016-2021 Matthew Brett, Isuru Fernando, Matti Picus
-Copyright (c) 2004 David M. Cooke 
+Copyright (c) 2004 David M. Cooke <cookedm@physics.mcmaster.ca>
 Copyright (c) 2004 Joel de Guzman http://spirit.sourceforge.net
 Copyright (c) John Maddock and Paul A. Bristow 2009, 2010, 2012
 Copyright Daryle Walker, Hubert Holin, John Maddock 2006 - 2007
@@ -7006,7 +7067,7 @@ Copyright 2006, 2008, 2011 John Maddock, Johan Rade and Paul A. Bristow. Distrib
 Copyright 2016 John Maddock, Paul A. Bristow, Thomas Luu, Nicholas Thompson. Distributed
 Copyright 2013, 2014 Nikhar Agrawal, Christopher Kormanyos, John Maddock, Paul A. Bristow
 Copyright 2008, 2010, 2012, 2013, 2014, 2015 John Maddock and Paul A. Bristow. Distributed
-Copyright (c) 2018 Sylvain Gubian  , Yang Xiang 
+Copyright (c) 2018 Sylvain Gubian <sylvain.gubian@pmi.com> , Yang Xiang <yang.xiang@pmi.com>
 Copyright 2006, 2013 John Maddock, Paul A. Bristow, Xiaogang Zhang and Christopher Kormanyos
 Copyright (c) Tyler Reddy, Ross Hemsley, Edd Edmondson, Nikolai Nowaczyk, Joe Pitt-Francis, 2015
 Copyright 2013, 2014 Nikhar Agrawal, Christopher Kormanyos, John Maddock, Paul A. Bristow. Distributed
@@ -7050,7 +7111,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 sentinels 1.0.0 - BSD-3-Clause
 
 
-Copyright (c) 2011, Rotem Yaari 
+Copyright (c) 2011, Rotem Yaari <vmalloc@gmail.com>
 
 Copyright (c) <year> <owner> . All rights reserved.
 
@@ -7072,13 +7133,13 @@ setproctitle 1.3.4 - BSD-3-Clause
 
 
 Copyright (c) 2000-2009, PostgreSQL Global Development Group
-Copyright (c) 1998 Todd C. Miller 
-Copyright (c) 2009-2021 Daniele Varrazzo 
-Copyright (c) 2010-2021 Daniele Varrazzo 
-Copyright (c) 2011-2021 Daniele Varrazzo 
+Copyright (c) 1998 Todd C. Miller <Todd.Miller@courtesan.com>
+Copyright (c) 2009-2021 Daniele Varrazzo <daniele.varrazzo@gmail.com>
+Copyright (c) 2010-2021 Daniele Varrazzo <daniele.varrazzo@gmail.com>
+Copyright (c) 2011-2021 Daniele Varrazzo <daniele.varrazzo@gmail.com>
 Portions Copyright (c) 1996-2007, PostgreSQL Global Development Group
 Portions Copyright (c) 1996-2009, PostgreSQL Global Development Group
-Copyright (c) 2009-2021, Daniele Varrazzo 
+Copyright (c) 2009-2021, Daniele Varrazzo <daniele.varrazzo@gmail.com>
 Portions Copyright (c) 1994, The Regents of the University of California
 
 Copyright (c) <year> <owner> . All rights reserved.
@@ -7190,20 +7251,20 @@ Copyright JS Foundation and other contributors
 Copyright (c) 2013, 2014, 2015 P'unk Avenue LLC
 Copyright (c) 2015 Project Jupyter Contributors
 Copyright (c) 2019 Project Jupyter Contributors
-Copyright 2013 Andrey Sitnik 
-Copyright 2017 Andrey Sitnik 
+Copyright 2013 Andrey Sitnik <andrey@sitnik.ru>
+Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
 Copyright (c) 2014-2017, PhosphorJS Contributors
 Copyright (c) Isaac Z. Schlueter and Contributors
 Copyright OpenJS Foundation and other contributors
 Copyright (c) 2010-2019 Jeremy Ashkenas, DocumentCloud
-Copyright (c) 2013 Roman Shtylman 
-Copyright 2010, 2011, Chris Winberry 
+Copyright (c) 2013 Roman Shtylman <shtylman@gmail.com>
+Copyright 2010, 2011, Chris Winberry <chris@winberry.net>
 Copyright (c) 2012 James Halliday, Josh Duff, and other contributors
 Copyright (c) 2021 Alexey Raspopov, Kostiantyn Denysov, Anton Verinov
 Copyright JS Foundation and other contributors, https://js.foundation
 Copyright OpenJS Foundation and other contributors, https://openjsf.org
 Copyright OpenJS Foundation and other contributors <https://openjsf.org/>
-Copyright (c) Sindre Sorhus  (https://sindresorhus.com)
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 (c) 2010-2015 Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors Backbone
 Copyright (c) 2009-2018 Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors
 copyright Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors <http://underscorejs.org/>
@@ -7313,8 +7374,8 @@ Copyright JS Foundation and other contributors
 copyright year in About JupyterLab and LICENSE
 Copyright (c) 2013, 2014, 2015 P'unk Avenue LLC
 Copyright (c) Facebook, Inc. and its affiliates
-Copyright 2013 Andrey Sitnik 
-Copyright 2017 Andrey Sitnik 
+Copyright 2013 Andrey Sitnik <andrey@sitnik.ru>
+Copyright 2017 Andrey Sitnik <andrey@sitnik.ru>
 Copyright 2024 Dr.-Ing. Mario Heiderich, Cure53
 Copyright (c) 2014-2017, PhosphorJS Contributors
 Copyright (c) 2012-2018 Aseem Kishore, and others
@@ -7322,59 +7383,59 @@ Copyright (c) 2016-2018, The Cytoscape Consortium
 Copyright (c) 2016-2023, The Cytoscape Consortium
 Copyright (c) Isaac Z. Schlueter and Contributors
 Copyright Joyent, Inc. and other Node contributors
-Copyright (c) 2015, Dan Flettre 
-Copyright (c) 2011-2015 Paul Vorbach 
+Copyright (c) 2015, Dan Flettre <fletd01@yahoo.com>
+Copyright (c) 2011-2015 Paul Vorbach <paul@vorba.ch>
 Copyright (c) 2015-2024 Project Jupyter Contributors
 Copyright 2016 Interactive Data Lab and contributors
-Copyright (c) 2013 Roman Shtylman 
+Copyright (c) 2013 Roman Shtylman <shtylman@gmail.com>
 Copyright (c) 2019 - present, iVis@Bilkent. Permission
-Copyright (c) 2014 Blake Embrey 
+Copyright (c) 2014 Blake Embrey (hello@blakeembrey.com)
 Copyright (c) 2014, 2016, 2017, 2019, 2021 Simon Lydell
-Copyright (c) 2015 Titus Wormer 
-Copyright (c) 2016 Titus Wormer 
-Copyright (c) 2020 Titus Wormer 
-Copyright (c) 2021 Titus Wormer 
-Copyright (c) 2011 Heather Arthur 
+Copyright (c) 2015 Titus Wormer <tituswormer@gmail.com>
+Copyright (c) 2016 Titus Wormer <tituswormer@gmail.com>
+Copyright (c) 2020 Titus Wormer <tituswormer@gmail.com>
+Copyright (c) 2021 Titus Wormer <tituswormer@gmail.com>
+Copyright (c) 2011 Heather Arthur <fayearthur@gmail.com>
 Copyright (c) 2004, John Gruber http://daringfireball.net
 Copyright (c) 2019-present Fabio Spampinato, Andrew Maney
-Copyright 2010, 2011, Chris Winberry 
-Copyright (c) 2020 by Marijn Haverbeke 
-Copyright (c) 2019 Kevin Jahns 
-Copyright (c) 2020 Kevin Jahns 
+Copyright 2010, 2011, Chris Winberry <chris@winberry.net>
+Copyright (c) 2020 by Marijn Haverbeke <marijnh@gmail.com>
+Copyright (c) 2019 Kevin Jahns <kevin.jahns@protonmail.com>
+Copyright (c) 2020 Kevin Jahns <kevin.jahns@protonmail.com>
 Copyright (c) 2018-2022 TypeFox GmbH (http://www.typefox.io)
 Copyright (c) 2010-2020 Robert Kieffer and other contributors
-Copyright (c) 2011-2016 Heather Arthur 
+Copyright (c) 2011-2016 Heather Arthur <fayearthur@gmail.com>
 Copyright (c) 2015, University of Washington Interactive Data Lab
 Copyright (c) 2016, University of Washington Interactive Data Lab
-Copyright (c) Luke Edwards  (lukeed.com)
+Copyright (c) Luke Edwards <luke.edwards05@gmail.com> (lukeed.com)
 Marked Copyright (c) 2018+, MarkedJS (https://github.com/markedjs/)
 Copyright (c) 2012 James Halliday, Josh Duff, and other contributors
 Copyright (c) 2013-2014 Ralf S. Engelschall (http://engelschall.com)
 Copyright (c) 2014-present Sebastian McKenzie and other contributors
-Copyright (c) 2016 by Marijn Haverbeke  and others
-Copyright (c) 2018 by Marijn Haverbeke  and others
+Copyright (c) 2016 by Marijn Haverbeke <marijnh@gmail.com> and others
+Copyright (c) 2018 by Marijn Haverbeke <marijnh@gmail.com> and others
 Copyright (c) 2015-2023, University of Washington Interactive Data Lab
 Copyright (c) 2011-2018, Christopher Jeffrey (https://github.com/chjj/)
 Copyright (c) 2012-2013, Christopher Jeffrey (https://github.com/chjj/)
 Copyright jQuery Foundation and other contributors <https://jquery.org/>
 Copyright OpenJS Foundation and other contributors <https://openjsf.org/>
-Copyright (c) 2018-2021 by Marijn Haverbeke  and others
-Copyright (c) 2018 by Marijn Haverbeke  and others
-Copyright (c) 2020 by Marijn Haverbeke  and others
+Copyright (c) 2018-2021 by Marijn Haverbeke <marijnh@gmail.com> and others
+Copyright (c) 2018 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
+Copyright (c) 2020 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 Copyright (c) 2021-2024 Oleksii Raspopov, Kostiantyn Denysov, Anton Verinov
 Copyright (c) 2017, The xterm.js authors (https://github.com/xtermjs/xterm.js)
 Copyright (c) 2018, The xterm.js authors (https://github.com/xtermjs/xterm.js)
 Copyright (c) 2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
-Copyright (c) Sindre Sorhus  (https://sindresorhus.com)
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (https://sindresorhus.com)
 Copyright (c) 2014-2016, SourceLair Private Company (https://www.sourcelair.com)
-Copyright (c) 2018-2021 by Marijn Haverbeke  and others
+Copyright (c) 2018-2021 by Marijn Haverbeke <marijn@haverbeke.berlin> and others
 Copyright (c) 2017-2019, The xterm.js authors (https://github.com/xtermjs/xterm.js)
 Copyright 2002 Cynthia Brewer, Mark Harrower, and The Pennsylvania State University
-Copyright (c) 2014 - Kevin Jahns  - Chair of Computer Science
+Copyright (c) 2014 - Kevin Jahns <kevin.jahns@rwth-aachen.de> - Chair of Computer Science
 Copyright (c) 2012-2013, Christopher Jeffrey (MIT License) https://github.com/chjj/term.js
-Copyright (c) 2011-2015 Jan Lehnardt  & Marc Bachmann <https://github.com/marcbachmann>
+Copyright (c) 2011-2015 Jan Lehnardt <jan@apache.org> & Marc Bachmann <https://github.com/marcbachmann>
 copyright Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors <http://underscorejs.org/>
-Copyright (c) 2020 by Marijn Haverbeke  , Arun Srinivasan  , and others
+Copyright (c) 2020 by Marijn Haverbeke <marijnh@gmail.com> , Arun Srinivasan <rulfzid@gmail.com> , and others
 
 BSD-3-Clause AND MIT
 
@@ -7439,9 +7500,9 @@ Copyright (c) 2009-2011 Joerg Meyer (jm)
 Copyright by Oldenburg Wissenshaftverlag
 Copyright (c) 2018 TURBOMOLE GmbH, Karlsruhe
 Copyright (c) 2015 Henrique Pereira Coutada Miranda
-Copyright (c) 2018 Antti Karttunen 
-Copyright (c) 2016 Antti J. Karttunen 
-Copyright (c) 2019 Antti J. Karttunen 
+Copyright (c) 2018 Antti Karttunen (antti.j.karttunen@iki.fi)
+Copyright (c) 2016 Antti J. Karttunen (antti.j.karttunen@iki.fi)
+Copyright (c) 2019 Antti J. Karttunen (antti.j.karttunen@iki.fi)
 
 BSD-3-Clause AND MIT
 
@@ -7576,8 +7637,8 @@ Copyright (c) 2018 Jae Hwan Shim and JaeJun Yu
 Copyright (c) 2008 CSC - Scientific Computing Ltd.
 Copyright (c) 1989, 1991 Free Software Foundation, Inc.
 Copyright (c) 1991, 1999 Free Software Foundation, Inc.
-Copyright (c) 2009 - 2011 Joerg Meyer, 
-T. Demeyere,  (2023) https://onetep.org
+Copyright (c) 2009 - 2011 Joerg Meyer, joerg.meyer@ch.tum.de
+T. Demeyere, T.Demeyere@soton.ac.uk (2023) https://onetep.org
 Copyright (c) 2017 Charles Thomas Johnson, JaeHwan Shim and JaeJun Yu
 Copyright (c) 2017 Charles Thomas Johnson, Jae Hwan Shim and JaeJun Yu
 
@@ -7611,7 +7672,7 @@ Copyright (c) 2004-2007, 2009-2011 Nominum, Inc.
 Copyright (c) 2005-2007, 2009-2011 Nominum, Inc.
 Copyright (c) 2003-2007, 2009, 2011 Nominum, Inc.
 Copyright (c) 2006, 2007, 2009-2011 Nominum, Inc.
-(c) 2009 Dennis Kaarsemaker 
+(c) 2009 Dennis Kaarsemaker <dennis@kaarsemaker.net>
 Copyright (c) 2000, 2001 Internet Software Consortium
 Copyright (c) 2004-2007, 2009-2011, 2016 Nominum, Inc.
 
@@ -7632,7 +7693,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND ISC DISCLAIMS ALL WARRANTIES WITH REGARD TO
 isoduration 20.11.0 - ISC
 
 
-Copyright (c) 2020 Victor Munoz 
+Copyright (c) 2020 Victor Munoz <victorm@marshland.es>
 
 ISC License
 
@@ -7652,10 +7713,10 @@ pexpect 4.9.0 - ISC
 
 
 copyright u'2013, Noah Spurrier and contributors
-Copyright (c) 2012, Noah Spurrier 
+Copyright (c) 2012, Noah Spurrier <noah@noah.org>
 Copyright (c) 2013-2014, Pexpect development team
 Copyright (c) 2013-2016, Pexpect development team
-Copyright (c) 2016, Martin Packman 
+Copyright (c) 2016, Martin Packman <martin.packman@canonical.com>
 
 ISC License
 
@@ -7675,7 +7736,7 @@ ptyprocess 0.7.0 - ISC
 
 
 copyright u'2014, Thomas Kluyver
-Copyright (c) 2012, Noah Spurrier 
+Copyright (c) 2012, Noah Spurrier <noah@noah.org>
 Copyright (c) 2013-2014, Pexpect development team
 
 ISC License
@@ -7733,24 +7794,24 @@ Copyright 2007-2023 by the Sphinx team
 copyrighted by the Free Software Foundation
 Copyright (c) 2013-2014 science + computing ag
 Copyright JS Foundation and other contributors
-Copyright (c) 2010 Sofian Brabez 
-Copyright (c) 2012 Olle Lundberg 
-Copyright (c) 2012 Yipit, Inc 
-Copyright (c) 2022 Patrick Spendrin 
+Copyright (c) 2010 Sofian Brabez <sbz@6dev.net>
+Copyright (c) 2012 Olle Lundberg <geek@nerd.sh>
+Copyright (c) 2012 Yipit, Inc <coders@yipit.com>
+Copyright (c) 2022 Patrick Spendrin <ps_ml@gmx.de>
 copyright https://docs.python.org/3.6/copyright.html
-Copyright (c) 2021 Lew Gordon 
+Copyright (c) 2021 Lew Gordon <lew.gordon@genesys.com>
 Copyright (c) 1991, 1999 Free Software Foundation, Inc.
-Copyright (c) 2008 Robey Pointer 
-Copyright (c) 2013 Torsten Landschoff 
-Copyright (c) 2003-2007 John Rochester 
+Copyright (c) 2008 Robey Pointer <robeypointer@gmail.com>
+Copyright (c) 2013 Torsten Landschoff <torsten@debian.org>
+Copyright (c) 2003-2007 John Rochester <john@jrochester.org>
 Copyright (c) 2019 Edgar Sousa <https://github.com/edgsousa>
-Copyright (c) 2003-2006 Robey Pointer 
-Copyright (c) 2003-2007 Robey Pointer 
-Copyright (c) 2003-2008 Robey Pointer 
-Copyright (c) 2003-2009 Robey Pointer 
-Copyright (c) 2003-2011 Robey Pointer 
-Copyright (c) 2005 John Arbash-Meinel 
-Copyright (c) 2006-2007 Robey Pointer 
+Copyright (c) 2003-2006 Robey Pointer <robeypointer@gmail.com>
+Copyright (c) 2003-2007 Robey Pointer <robeypointer@gmail.com>
+Copyright (c) 2003-2008 Robey Pointer <robeypointer@gmail.com>
+Copyright (c) 2003-2009 Robey Pointer <robeypointer@gmail.com>
+Copyright (c) 2003-2011 Robey Pointer <robeypointer@gmail.com>
+Copyright (c) 2005 John Arbash-Meinel <john@arbash-meinel.com>
+Copyright (c) 2006-2007 Robey Pointer <robeypointer@gmail.com>
 (c) 2009-2021 Jeremy Ashkenas, Julian Gonggrijp, and DocumentCloud and Investigative Reporters & Editors Underscore
 
 GNU LESSER GENERAL PUBLIC LICENSE
@@ -8108,21 +8169,21 @@ Copyright International Color Consortium, 2009
 Portions Copyright 1988 Digital Equipment Corp
 Copyright (c) 1998-2000 by Scriptics Corporation
 Copyright (c) 2020 Free Software Foundation, Inc.
-Copyright (c) 2016 Marcin Kurczewski 
+Copyright (c) 2016 Marcin Kurczewski <rr-@sakuya.pl>
 Portions Copyright 1988 Digital Equipment Corporation
-Copyright (c) 2010 Oliver Tonnhofer 
+Copyright (c) 2010 Oliver Tonnhofer <olt@bogosoft.com>
 Copyright (c) 2010 by Jeffrey A. Clark and contributors
-Copyright (c) 2014 Dov Grobgeld 
+Copyright (c) 2014 Dov Grobgeld <dov.grobgeld@gmail.com>
 Copyright Contributors to the pythoncapi_compat project.
 Copyright (c) 1995-2011 by Fredrik Lundh and contributors
 Copyright (c) 2018 Roel Nieskens, https://pixelambacht.nl
-Copyright (c) 2016-2023 Khaled Hosny 
-copyright 2003  
-Portions copyright 2015, Khaled Hosny 
+Copyright (c) 2016-2023 Khaled Hosny <khaled@aliftype.com>
+copyright 2003 kevin_cazabon@hotmail.com kevin@cazabon.com
+Portions copyright 2015, Khaled Hosny <khaledhosny@eglug.org>
 Copyright (c) 1987-1994 The Regents of the University of California
 Copyright 2002, 2003, 2005, 2008, 2009, 2010, 2012 GNU Freefont contributors
 Copyright 2014, 2015 Adobe Systems Incorporated (http://www.adobe.com/).Noto
-Copyright (c) 2002-2003 Kevin Cazabon  https://www.cazabon.com
+Copyright (c) 2002-2003 Kevin Cazabon kevin@cazabon.com https://www.cazabon.com
 Portions copyright 1997, 2009, 2011 American Mathematical Society <http://www.ams.org>
 copyright 1995-2011 Fredrik Lundh and contributors, 2010 Jeffrey A. Clark and contributors
 Copyright 2002, 2003, 2005, 2008, 2009, 2010, 2012 GNU Freefont contributors. FreeMono FreeMono
@@ -8289,9 +8350,9 @@ autopep8 2.3.1 - MIT
 
 Copyright (c) 2010-2011 Hideo Hattori
 Copyright (c) 2011-2013 Hideo Hattori, Steven Myint
-Copyright (c) 2006-2009 Johann C. Rocholl 
+Copyright (c) 2006-2009 Johann C. Rocholl <johann@rocholl.net>
 Copyright (c) 2013-2016 Hideo Hattori, Steven Myint, Bill Wendling
-Copyright (c) 2009-2013 Florent Xicluna 
+Copyright (c) 2009-2013 Florent Xicluna <florent.xicluna@gmail.com>
 
 MIT License
 
@@ -8473,11 +8534,11 @@ Copyright (c) 2011 The IPython Development Team
 Copyright (c) 2012, the IPython Development Team
 Copyright (c) 2008-2010, IPython Development Team
 Copyright (c) 2006-2010 Python Software Foundation
-Copyright (c) 2001, Janko Hauser 
+Copyright (c) 2001, Janko Hauser <jhauser@zscout.de>
 Copyright (c) 2008-2011 The IPython Development Team
-Copyright (c) 2001, Nathaniel Gray 
+Copyright (c) 2001, Nathaniel Gray <n8gray@caltech.edu>
 Copyright (c) 1995-2001 Corporation for National Research Initiatives
-Copyright (c) 2001-2007, Fernando Perez. 
+Copyright (c) 2001-2007, Fernando Perez. <fernando.perez@colorado.edu>
 Copyright (c) 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017 Python Software Foundation
 
 MIT License
@@ -8597,11 +8658,11 @@ Copyright (c) 2002-2006 Python Software Foundation
 Copyright (c) 2002-2007 Python Software Foundation
 Copyright (c) 2004-2006 Python Software Foundation
 Copyright (c) 2013-2024 Python Charmers, Australia
-Copyright 2000 by Timothy O'Malley 
+Copyright 2000 by Timothy O'Malley <timo@alum.mit.edu>
 Copyright 2011 by Armin Ronacher. :license Flask Design
 copyright u'2013-2019, Python Charmers Pty Ltd, Australia
 (c) Copyright 2013-2019, Python Charmers Pty Ltd, Australia
-Copyright (c) 2000 Luke Kenneth Casson Leighton 
+Copyright (c) 2000 Luke Kenneth Casson Leighton <lkcl@samba.org>
 Copyright 2013-2024 Python Charmers (https://pythoncharmers.com)
 Copyright (c) 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013 Python Software Foundation
 
@@ -8626,8 +8687,8 @@ copyright 2016, Nathaniel J. Smith
 Copyright (c) 2006, Jonathan E. Taylor
 Copyright (c) 2006-2008 Scipy Developers
 Copyright (c) 2009-2012 Statsmodels Developers
-Copyright 2007, 2008 Chris Wanstrath 
-Copyright (c) 2016 Nathaniel J. Smith  and other contributors
+Copyright 2007, 2008 Chris Wanstrath chris@ozmm.org
+Copyright (c) 2016 Nathaniel J. Smith <njs@pobox.com> and other contributors
 
 MIT License
 
@@ -8857,8 +8918,8 @@ mccabe 0.7.0 - MIT
 
 
 Copyright (c) Ned Batchelder
-Copyright (c) 2011-2013 Tarek Ziade 
-Copyright (c) 2013 Florent Xicluna 
+Copyright (c) 2011-2013 Tarek Ziade <tarek@ziade.org>
+Copyright (c) 2013 Florent Xicluna <florent.xicluna@gmail.com>
 
 MIT License
 
@@ -8977,7 +9038,7 @@ copyright 2016, Alexander Rose, Hai Nguyen
 Copyright JS Foundation and other contributors
 Copyright OpenJS Foundation and other contributors
 Copyright (c) Ken Martin, Will Schroeder, Bill Lorensen
-Copyright (c) 2007-present, Alexandru Marasteanu 
+Copyright (c) 2007-present, Alexandru Marasteanu <hello@alexei.ro>
 Copyright OpenJS Foundation and other contributors, https://openjsf.org
 Copyright (c) 2002 Cynthia Brewer, Mark Harrower, and The Pennsylvania State University
 Copyright (c) CSCS - Swiss National Supercomputing Centre // EDF - Electricite de France
@@ -9069,11 +9130,11 @@ Copyright (c) <2013-2017> Permission
 Copyright David Halter and Contributors
 Copyright 2004-2005 Elemental Security, Inc.
 Copyright 2014 David Halter and Contributors
-Copyright (c) 2014-2016 Ian Lee 
+Copyright (c) 2014-2016 Ian Lee <IanLee1521@gmail.com>
 Copyright 2010 by Armin Ronacher. :license Flask Design
-Copyright (c) 2017-???? Dave Halter 
-Copyright (c) 2006-2009 Johann C. Rocholl 
-Copyright (c) 2009-2014 Florent Xicluna 
+Copyright (c) 2017-???? Dave Halter <davidhalter88@gmail.com>
+Copyright (c) 2006-2009 Johann C. Rocholl <johann@rocholl.net>
+Copyright (c) 2009-2014 Florent Xicluna <florent.xicluna@gmail.com>
 Copyright (c) 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015 Python Software Foundation
 
 MIT License
@@ -9123,10 +9184,10 @@ Copyright (c) 2016-2018 Plotly, Inc
 Copyright (c) Jupyter Development Team
 Copyright (c) 2014-2015, Jon Schlinkert
 Copyright JS Foundation and other contributors
-Portions Copyright (c) 2009 David Jones 
+Portions Copyright (c) 2009 David Jones <drj@pobox.com>
 copyright 2016 Sean Connelly (@voidqk), http://syntheti.cc
-Copyright (c) 2006 Johann C. Rocholl 
-portions Copyright (c) 2006 Nicko van Someren 
+Copyright (c) 2006 Johann C. Rocholl <johann@browsershots.org>
+portions Copyright (c) 2006 Nicko van Someren <nicko@nicko.org>
 Copyright OpenJS Foundation and other contributors <https://openjsf.org/>
 Copyright Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors
 copyright Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors <http://underscorejs.org/>
@@ -9234,10 +9295,10 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 pycodestyle 2.12.1 - MIT
 
 
-Copyright (c) 2014-2016 Ian Lee 
-Copyright (c) 2014-2020 Ian Lee 
-Copyright (c) 2006-2009 Johann C. Rocholl 
-Copyright (c) 2009-2014 Florent Xicluna 
+Copyright (c) 2014-2016 Ian Lee <ianlee1521@gmail.com>
+Copyright (c) 2014-2020 Ian Lee <IanLee1521@gmail.com>
+Copyright (c) 2006-2009 Johann C. Rocholl <johann@rocholl.net>
+Copyright (c) 2009-2014 Florent Xicluna <florent.xicluna@gmail.com>
 
 MIT License
 
@@ -9361,7 +9422,7 @@ Copyright 2019-2021, The Materials Project
 copyrighted by the Free Software Foundation
 Copyright (c) 1989, 1991 Free Software Foundation, Inc.
 Copyright (c) 2020 Florian Knoop, Thomas A.R.Purcell, Matthias Scheffler, Christian Carbogno
-Copyright (c) 2004-2022, NetworkX Developers Aric Hagberg  Dan Schult 
+Copyright (c) 2004-2022, NetworkX Developers Aric Hagberg <hagberg@lanl.gov> Dan Schult <dschult@colgate.edu>
 
 MIT License
 
@@ -9421,7 +9482,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 pytz 2024.2 - MIT
 
 
-Copyright (c) 2003-2019 Stuart Bishop 
+Copyright (c) 2003-2019 Stuart Bishop <stuart@stuartbishop.net>
 
 MIT License
 
@@ -9519,7 +9580,7 @@ rich 13.9.4 - MIT
 
 
 Copyright (c) 2020 Will McGugan
-Copyright (c) Sindre Sorhus  (sindresorhus.com)
+Copyright (c) Sindre Sorhus <sindresorhus@gmail.com> (sindresorhus.com)
 
 MIT License
 
@@ -9617,11 +9678,11 @@ smart-open 7.1.0 - MIT
 
 
 Copyright (c) 2015 Radim Rehurek
-Copyright (c) 2015 Radim Rehurek 
-Copyright (c) 2019 Radim Rehurek 
-Copyright (c) 2020 Radim Rehurek 
-Copyright (c) 2020 Nicolas Mitchell 
-Copyright (c) 2020 Radim Rehurek 
+Copyright (c) 2015 Radim Rehurek <me@radimrehurek.com>
+Copyright (c) 2019 Radim Rehurek <me@radimrehurek.com>
+Copyright (c) 2020 Radim Rehurek <me@radimrehurek.com>
+Copyright (c) 2020 Nicolas Mitchell <ncls.mitchell@gmail.com>
+Copyright (c) 2020 Radim Rehurek <radim@rare-technologies.com>
 Copyright (c) 2015-now Radim Rehurek <https://radimrehurek.com>
 
 MIT License
@@ -9642,7 +9703,7 @@ soupsieve 2.6 - MIT
 
 
 Copyright (c) 2018 Isaac Muse
-Copyright (c) 2018 - 2024 Isaac Muse 
+Copyright (c) 2018 - 2024 Isaac Muse <isaacmuse@gmail.com>
 Copyright (c) 2018 - 2024 a href https://github.com/facelessuser
 
 MIT License
@@ -9787,7 +9848,7 @@ tomlkit 0.13.2 - MIT
 Copyright (c) 2018 TOML authors
 copyright 2021, Sebastien Eustace
 Copyright (c) 2018 Sebastien Eustace
-Copyright Rebecca Turner 
+Copyright Rebecca Turner <me@re-becca.org>
 
 MIT License
 
@@ -9863,9 +9924,9 @@ urllib3 1.26.20 - MIT
 
 Copyright 2015 Google Inc.
 Copyright (c) 2010-2020 Benjamin Peterson
-Copyright (c) 2015-2016 Will Bond 
+Copyright (c) 2015-2016 Will Bond <will@wbond.net>
 Copyright (c) 2008-2020 Andrey Petrov and contributors
-Copyright (c) 2012 Senko Rasic 
+Copyright (c) 2012 Senko Rasic <senko.rasic@dobarkod.hr>
 
 MIT License
 
@@ -9886,7 +9947,7 @@ wcwidth 0.2.13 - MIT
 
 (c) 2023 Unicode(r), Inc.
 copyright 2017, Jeff Quast
-Copyright (c) 2014 Jeff Quast 
+Copyright (c) 2014 Jeff Quast <contact@jeffquast.com>
 
 MIT License
 
@@ -9978,7 +10039,7 @@ Copyright (c) 2004-2011 Paul T. McGuire
 Copyright (c) 2006, 2016, 2023, Paul McGuire
 Copyright (c) 2006, Estrate, the Netherlands
 Copyright 1989 by Carnegie Mellon University
-Copyright Petri Savolainen 
+Copyright Petri Savolainen <firstname.lastname@iki.fi>
 Copyright 2004, by Alberto Santini http://www.albertosantini.it/chess
 
 MIT AND Python-2.0
@@ -10341,8 +10402,8 @@ defusedxml 0.7.1 - PSF-2.0
 
 
 Copyright (c) 2013-2017 by Christian Heimes
-Copyright (c) 2013 by Christian Heimes 
-Copyright (c) 2013-2017 by Christian Heimes 
+Copyright (c) 2013 by Christian Heimes <christian@python.org>
+Copyright (c) 2013-2017 by Christian Heimes <christian@python.org>
 Copyright (c) 2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008 Python Software Foundation
 
 PSF-2.0
@@ -10399,7 +10460,7 @@ Copyright 1995, Trinity College Computing Center
 LCopyright (c) 2001-2010 by the STI Pub Companies
 Copyright (c) 1989, 1991 Adobe Systems Incorporated
 Copyright (c) 2010-2013 by tyPoland Lukasz Dziedzic
-Copyright (c) 2005 Tony Juricic 
+Copyright (c) 2005 Tony Juricic (tonygeek@yahoo.com)
 Portions copyright (c) 1998-2003 by MicroPress, Inc.
 Copyright (c) Jeremy O'Donoghue & John Hunter, 2003-4
 Copyright (c) 1997, 2009 American Mathematical Society
@@ -10487,4 +10548,8 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 For more information, please refer to <http://unlicense.org/>
 
 ---------------------------------------------------------
+--------------- end verbatim: MatterGen NOTICE ---------------
 
+6. Not distributed here
+   - The MACE-MH-1 model file and the base checkpoint `mattergen_base` (starting point of the fine-tuning): see THIRD_PARTY.md.
+   - VASP POTCAR files (VASP licence).

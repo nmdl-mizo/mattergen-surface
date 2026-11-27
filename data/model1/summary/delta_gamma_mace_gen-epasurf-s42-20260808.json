@@ -2,7 +2,7 @@
   "meta": {
     "gen_id": "gen-epasurf-s42-20260808",
     "design_ref": "docs/design/38_delta_gamma_and_110_dft_check.md",
-    "scope_note": "転記と算術のみ。MLIP・StructureMatcher は呼ばない"
+    "scope_note": "Transcription and arithmetic only. No MLIP or StructureMatcher is called"
   },
   "checks": {
     "I1": {
@@ -70,7 +70,7 @@
             0.0,
             0.005102613273599022
           ],
-          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+          "aux_label": "auxiliary (denominator = number of generated structures of that facet; does not override the verdict)"
         },
         "uncond": {
           "k": 0,
@@ -87,7 +87,7 @@
             -1.6999871429692237e-18,
             0.020024132657813925
           ],
-          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+          "aux_label": "auxiliary (denominator = number of generated structures of that facet; does not override the verdict)"
         }
       },
       "fisher_one_sided_p": 1.0,
@@ -112,7 +112,7 @@
             8.556230215479947e-19,
             0.013533818620629409
           ],
-          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+          "aux_label": "auxiliary (denominator = number of generated structures of that facet; does not override the verdict)"
         },
         "uncond": {
           "k": 0,
@@ -129,7 +129,7 @@
             0.0,
             0.015753919941558815
           ],
-          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+          "aux_label": "auxiliary (denominator = number of generated structures of that facet; does not override the verdict)"
         }
       },
       "fisher_one_sided_p": 1.0,
@@ -154,7 +154,7 @@
             0.020380647097230822,
             0.04323158978175232
           ],
-          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+          "aux_label": "auxiliary (denominator = number of generated structures of that facet; does not override the verdict)"
         },
         "uncond": {
           "k": 26,
@@ -171,7 +171,7 @@
             0.030508074788561847,
             0.06432468194791346
           ],
-          "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+          "aux_label": "auxiliary (denominator = number of generated structures of that facet; does not override the verdict)"
         }
       },
       "fisher_one_sided_p": 0.9922581348234951,

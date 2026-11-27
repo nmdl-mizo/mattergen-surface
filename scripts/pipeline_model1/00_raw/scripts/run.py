@@ -51,7 +51,7 @@ def resolve_device(requested: str | None) -> str:
     back to cpu otherwise. If the user explicitly requested cuda but it is
     unavailable, fall back to cpu with a warning rather than hard-failing,
     so this script stays runnable for CPU-only smoke checks (design doc
-    §"注意事項": "GPUがなければcpuにフォールバック").
+    section "Notes": "fall back to cpu if no GPU").
     """
     try:
         import torch

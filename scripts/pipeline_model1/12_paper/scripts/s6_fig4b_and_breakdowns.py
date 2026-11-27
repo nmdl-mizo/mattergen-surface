@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Stage 12 (12_paper) substage s6: Fig.4(b) 代表構造指標とトラック別内訳の正本化。
+"""Stage 12 (12_paper) substage s6: canonicalization of the representative-structure indicators of Fig. 4(b) and the per-track breakdowns.
 
-`manuscript/draft_v4.md` の L174・L186・L188 が必要とする数値
-（トラックD代表3構造の指標・トラックD/healedの facet・target 内訳）を
-`12_paper` の出力として正本化する。転記と算術（差・絶対値・順位・分位点）のみを
-行い、EPA・RMSD の再計算はしない（設計図32 §7）。
+The numbers required by specific lines of the manuscript draft
+(the indicators of the 3 representative Track D structures, and the per-facet and per-target breakdowns of Track D/healed) are
+canonicalized as the output of `12_paper`. Only transcription and arithmetic (differences, absolute values, ranks, quantiles) are
+done; EPA and RMSD are not recomputed.
 
-同時に、本文（draft_v4.md）に既に書かれている内訳の数値を実測で検算する
-（整合検査 I7a〜I7d。不一致は FAIL として報告するのみで、yaml・スクリプト・
-本文のいずれも書き換えない。設計図32 §7 / 9-3）。
+At the same time, the numbers of the breakdowns already written in the manuscript draft are verified by measurement
+(consistency checks I7a-I7d. A mismatch is only reported as FAIL; none of the yaml, the script and
+the manuscript is rewritten).
 
-整合検査 I1〜I10（設計図32 §3.3・§9-1）を全実行し、1つでも FAIL なら出力を
-一切書かず exit code 1 にする（STEP 11）。
+All consistency checks I1-I10 are run, and if even one FAILs no output is written at all and the
+exit code is 1 (STEP 11).
 
 Design reference: docs/design/32_paper_s6_fig4b_and_breakdowns.md §3, §4, §5, §9
 """
@@ -31,12 +31,12 @@ KEY = ["id", "cond", "facet"]
 
 
 # ---------------------------------------------------------------------------
-# 入力パス構成（設計図32 §2の表のとおり。gen_id を埋め込んで構成）
+# composition of the input paths (as in the table of the design; gen_id is embedded)
 #
-# gen_id に絶対パス文字列を渡すと pathlib の `/` 演算子の仕様により
-# `project_root / "11_dft" / "output" / gen_id` は gen_id 側で完全に置き換わる
-# （C12 probe で tmp/s6_probe/ 配下の破壊コピーを指すために利用する。
-# 正常系では gen_id は常に相対的な識別子文字列であり本番挙動に影響しない）。
+# If an absolute path string is passed as gen_id, by the specification of the pathlib `/` operator
+# `project_root / "11_dft" / "output" / gen_id` is completely replaced by the gen_id side
+# (used to point at the destroyed copies under tmp/s6_probe/ in the C12 probe.
+# In the normal case gen_id is always a relative identifier string, so production behaviour is not affected).
 # ---------------------------------------------------------------------------
 
 
@@ -50,12 +50,12 @@ def data_paths(gen_id: str, project_root: Path = PROJECT_ROOT) -> dict[str, Path
 
 def _load_csv(path: Path) -> pd.DataFrame:
     if not path.exists():
-        sys.exit(f"ERROR: 入力が存在しない: {path}")
+        sys.exit(f"ERROR: input does not exist: {path}")
     return pd.read_csv(path, dtype={"facet": str})
 
 
 # ---------------------------------------------------------------------------
-# 型変換ヘルパ（numpy -> python native, NaN -> None。JSON化のため）
+# type-conversion helpers (numpy -> python native, NaN -> None; for JSON conversion)
 # ---------------------------------------------------------------------------
 
 
@@ -76,20 +76,20 @@ def _native(v: Any) -> Any:
 
 
 def _native_rank(v: Any) -> Any:
-    """rank列(float。NaNなしなら整数値)をJSON化する。NaNはNoneに落とす。"""
+    """Convert a rank column (float; integer values if there is no NaN) to JSON form. NaN is dropped to None."""
     if v is None or (isinstance(v, float) and pd.isna(v)):
         return None
     return int(round(float(v)))
 
 
 # ---------------------------------------------------------------------------
-# tie 検出（I8。同順位が発生した場合はFAILにせずtie_countとして記録する）
+# tie detection (I8. If a tie occurs it is not made a FAIL but recorded as tie_count)
 # ---------------------------------------------------------------------------
 
 
 def _tie_info(rank_series: pd.Series) -> dict[str, Any]:
     if rank_series.isna().any():
-        return {"n_tie_groups": None, "n_tied_rows": None, "note": "rank列にNaNを含む(上流欠損)"}
+        return {"n_tie_groups": None, "n_tied_rows": None, "note": "the rank column contains NaN (missing upstream)"}
     vc = rank_series.value_counts()
     tie_groups = vc[vc > 1]
     return {
@@ -106,9 +106,9 @@ def _rank_in_range(rank_series: pd.Series, n: int) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# on-target 誤差の算出関数（STEP 5 の指標算出とSTEP 10 の退化ケース検算が
-# 同一の関数を呼ぶ。C12 probe P9 で本関数の中身のみを改変し I10 が原理どおり
-# FAIL することを実証する対象。設計図32 §3.2 STEP10「同じ算出関数で再計算」）
+# function computing the on-target error (the indicator computation of STEP 5 and the degenerate check of STEP 10
+# call the same function. This is the target for which probe P9 demonstrates, by modifying only the body of this function, that I10
+# FAILs in principle: "recompute with the same computation function")
 # ---------------------------------------------------------------------------
 
 
@@ -135,14 +135,14 @@ def _write_summary_md(
 ) -> None:
     dec = int(cfg["report_decimals_ev"])
     lines: list[str] = []
-    lines.append(f"# Fig.4(b) 代表構造・トラック別内訳 summary（{gen_id}）")
+    lines.append(f"# Fig.4(b) representative structures / per-track breakdowns summary ({gen_id})")
     lines.append("")
     lines.append(
-        "設計図32（12_paper substage s6）。転記と算術（差・絶対値・順位・分位点）のみ。"
-        "EPA・RMSDの再計算は行わない。"
+        "Substage s6 of 12_paper. Only transcription and arithmetic (differences, absolute values, ranks, quantiles). "
+        "EPA and RMSD are not recomputed."
     )
     lines.append("")
-    lines.append("## 代表3構造（トラックD, n=18）")
+    lines.append("## 3 representative structures (Track D, n=18)")
     lines.append("")
     lines.append(
         "| role | id | epa_target | facet | EPA_dft | EPA_mace_post | delta_eV | "
@@ -160,9 +160,9 @@ def _write_summary_md(
             f"{r['rank_rmsd']} | {r['rank_ontarget']} | {r['status']} |"
         )
     lines.append("")
-    lines.append("## 18件の分位点（min/q25/median/q75/max）")
+    lines.append("## Quantiles of the 18 structures (min/q25/median/q75/max)")
     lines.append("")
-    lines.append("| 指標 | min | q25 | median | q75 | max |")
+    lines.append("| indicator | min | q25 | median | q75 | max |")
     lines.append("|---|---|---|---|---|---|")
     for label, key in (("rmsd_movable_A", "rmsd_movable_A"), ("ontarget_abs_err_eV", "ontarget_abs_err_eV")):
         vals = quantiles[key]
@@ -171,23 +171,23 @@ def _write_summary_md(
         )
         lines.append(f"| {label} | {cells} |")
     lines.append("")
-    lines.append("## トラック別内訳")
+    lines.append("## Per-track breakdown")
     lines.append("")
-    lines.append("### D (n=18) facet別")
+    lines.append("### D (n=18) by facet")
     lines.append("")
     lines.append("| facet | n |")
     lines.append("|---|---|")
     for f, n in sorted(d_facet.items()):
         lines.append(f"| {f} | {n} |")
     lines.append("")
-    lines.append("### D (n=18) target別")
+    lines.append("### D (n=18) by target")
     lines.append("")
     lines.append("| target | n |")
     lines.append("|---|---|")
     for t, n in sorted(d_target.items(), key=lambda kv: float(kv[0])):
         lines.append(f"| {t} | {n} |")
     lines.append("")
-    lines.append("### healed (n=19) facet別")
+    lines.append("### healed (n=19) by facet")
     lines.append("")
     lines.append("| facet | n |")
     lines.append("|---|---|")
@@ -195,11 +195,11 @@ def _write_summary_md(
         lines.append(f"| {f} | {n} |")
     lines.append("")
     lines.append(
-        f"### target={healed_all_at_target['target']} の全件healed: "
+        f"### target={healed_all_at_target['target']}: all healed: "
         f"n={healed_all_at_target['n']}, all_healed={healed_all_at_target['all_healed']}"
     )
     lines.append("")
-    lines.append("## 整合検査 I1〜I10")
+    lines.append("## Consistency checks I1-I10")
     lines.append("")
     lines.append("| check | ok |")
     lines.append("|---|---|")
@@ -207,8 +207,8 @@ def _write_summary_md(
         lines.append(f"| {k} | {checks[k]['ok']} |")
     lines.append("")
     lines.append(
-        "## 詳細数値は同ディレクトリの "
-        f"fig4b_representatives_{gen_id}.json / track_breakdowns_{gen_id}.json を参照。"
+        "## For the detailed numbers, see "
+        f"fig4b_representatives_{gen_id}.json / track_breakdowns_{gen_id}.json in the same directory."
     )
     lines.append("")
     with open(path, "w", encoding="utf-8") as f:
@@ -216,7 +216,7 @@ def _write_summary_md(
 
 
 # ---------------------------------------------------------------------------
-# エントリポイント
+# entry point
 # ---------------------------------------------------------------------------
 
 
@@ -268,7 +268,7 @@ def run(config: dict[str, Any]) -> None:
     n_not_converged = int((Dj["status"] != "converged").sum())
     checks["I5b"] = {"ok": bool(n_not_converged == 0), "n_not_converged": n_not_converged}
 
-    # STEP 5 (指標算出。転記と算術のみ)
+    # STEP 5 (indicator computation. Only transcription and arithmetic)
     Dj["ontarget_abs_err_eV"] = compute_ontarget_abs_err(Dj["EPA_dft"], Dj["epa_target"])
     rank_method = cfg["rank_method"]
     Dj["rank_rmsd"] = Dj["rmsd_movable_A"].rank(method=rank_method, ascending=True)
@@ -288,7 +288,7 @@ def run(config: dict[str, Any]) -> None:
         "tie_ontarget": _tie_info(Dj["rank_ontarget"]),
     }
 
-    # STEP 6 (代表3構造)
+    # STEP 6 (3 representative structures)
     representatives_out: list[dict[str, Any]] = []
     i4_per_rep: dict[str, Any] = {}
     for rep in cfg["representatives"]:
@@ -335,7 +335,7 @@ def run(config: dict[str, Any]) -> None:
     i4_ok = all(v["ok"] for v in i4_per_rep.values())
     checks["I4"] = {"ok": bool(i4_ok), "per_representative": i4_per_rep}
 
-    # STEP 7 (内訳算出)
+    # STEP 7 (breakdown computation)
     d_facet = {str(k): int(v) for k, v in D["facet"].value_counts().to_dict().items()}
     d_target = {f"{k:.1f}": int(v) for k, v in D["epa_target"].value_counts().to_dict().items()}
     healed_facet = {str(k): int(v) for k, v in HE["facet"].value_counts().to_dict().items()}
@@ -350,7 +350,7 @@ def run(config: dict[str, Any]) -> None:
         "all_healed": bool((at_t["track"] == "healed").all()) if len(at_t) else False,
     }
 
-    # STEP 8 (保存則)
+    # STEP 8 (conservation law)
     i2_ok = (sum(d_facet.values()) == len(D)) and (sum(healed_facet.values()) == len(HE))
     checks["I2"] = {
         "ok": bool(i2_ok),
@@ -362,7 +362,7 @@ def run(config: dict[str, Any]) -> None:
     i3_ok = sum(d_target.values()) == len(D)
     checks["I3"] = {"ok": bool(i3_ok), "sum_d_target": sum(d_target.values()), "len_D": int(len(D))}
 
-    # STEP 9 (本文突合)
+    # STEP 9 (cross-check with the manuscript text)
     mc = cfg["manuscript_check"]
     checks["I7a"] = {"ok": bool(d_facet == mc["d_facet"]), "observed": d_facet, "expected": mc["d_facet"]}
     checks["I7b"] = {"ok": bool(d_target == mc["d_target"]), "observed": d_target, "expected": mc["d_target"]}
@@ -380,8 +380,8 @@ def run(config: dict[str, Any]) -> None:
         },
     }
 
-    # STEP 10 (退化ケース検算。合成入力Dz(EPA_dft=epa_target厳密代入)で、
-    # STEP5と同じ算出関数 compute_ontarget_abs_err を呼び ontarget_abs_err_eV が全件厳密0.0)
+    # STEP 10 (degenerate-case check. With the synthetic input Dz (EPA_dft = epa_target exactly substituted),
+    # the same computation function compute_ontarget_abs_err as in STEP 5 is called and ontarget_abs_err_eV is exactly 0.0 for all)
     Dz = Dj.copy()
     Dz["EPA_dft"] = Dz["epa_target"]
     degenerate_err = compute_ontarget_abs_err(Dz["EPA_dft"], Dz["epa_target"])
@@ -392,13 +392,13 @@ def run(config: dict[str, Any]) -> None:
         "max_abs_err": float(degenerate_err.max()) if len(degenerate_err) else None,
     }
 
-    print("=== 入力実測確認 ===")
+    print("=== Measured confirmation of the inputs ===")
     print(f"  D(track=D): n={len(D)}  healed(track=healed): n={len(HE)}")
-    print("=== 整合検査 I1〜I10 ===")
+    print("=== Consistency checks I1-I10 ===")
     for k, v in checks.items():
         print(f"  {k}: ok={v['ok']}")
 
-    # STEP 11 (全PASSのときのみ出力を書く)
+    # STEP 11 (output is written only when all PASS)
     all_ok = all(v["ok"] for v in checks.values())
     if not all_ok:
         fails = [k for k, v in checks.items() if not v["ok"]]
@@ -416,13 +416,13 @@ def run(config: dict[str, Any]) -> None:
     meta = {
         "gen_id": gen_id,
         "design_ref": "docs/design/32_paper_s6_fig4b_and_breakdowns.md",
-        "scope_note": "転記と算術のみ。EPA・RMSDの再計算は行わない",
+        "scope_note": "Only transcription and arithmetic. EPA and RMSD are not recomputed",
     }
     sources = [
-        {"path": f"11_dft/output/{gen_id}/track_assignment.csv", "use": "トラック分割・facet/target内訳"},
+        {"path": f"11_dft/output/{gen_id}/track_assignment.csv", "use": "track split, per-facet/target breakdown"},
         {
             "path": f"11_dft/output/{gen_id}/dft_epa_D.csv",
-            "use": "EPA_dft・EPA_mace_post・delta_eV・status・max_force_eVA・n_ionic",
+            "use": "EPA_dft, EPA_mace_post, delta_eV, status, max_force_eVA, n_ionic",
         },
         {"path": f"10_evaluate/output/{gen_id}/relax_generated_summary.csv", "use": "rmsd_movable_A"},
     ]

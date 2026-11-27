@@ -1,0 +1,15 @@
+pretrained_name: mattergen_base
+model_path: null
+load_epoch: last
+full_finetuning: true
+
+adapter:
+  _target_: mattergen.adapter.GemNetTAdapter
+  property_embeddings: {}
+  property_embeddings_adapt: {}
+  site_property_embeddings: {}
+  site_property_embeddings_adapt: {}
+
+defaults:
+  - /lightning_module/diffusion_module/model/property_embeddings@adapter.property_embeddings_adapt.energy_per_atom_eV: energy_per_atom_eV
+  - /lightning_module/diffusion_module/model/site_property_embeddings@adapter.site_property_embeddings_adapt.surface: surface

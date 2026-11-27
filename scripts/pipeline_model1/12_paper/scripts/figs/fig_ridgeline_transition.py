@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""ridgeline_transition: 遷移域4ターゲットのEPA分布ridgeline（本文Fig.2(b)相当）。
+"""ridgeline_transition: EPA distribution ridgeline of the 4 targets of the transition region (corresponds to the main-text Fig. 2(b)).
 
-物理コピー元（読み取り専用の指示済み参照元。改修）:
+Physical copy source (a read-only designated reference source; adapted):
   make_F2main_3tgt_prerelax.py
   _f2main_common.py
 
-draft_v4 L144（設計図29 §3.2 r1で確定。transition_targets=[-4.9,-5.0,-5.1,-5.2]）の記述:
-  「上段は学習349構造の全体EPA分布（灰色）の上に、緩和前の生成構造の分布をfacetごとに
-  色分けして積み上げたもの…下段は同じターゲットについて緩和前の分布（単色）と緩和後の
-  分布を重ねたものである。下段の色分けは、視認性のため緩和後の分布についてのみ行っている。」
-  → 学習背景は「灰色」単色との明記に従い、旧スクリプトのfacet別muted色ではなく単色grey
-  （ridgeline_alltgtと同じ表現）を採用する（設計図29 §3.2の指示に基づく実装者判断）。
+Description of the manuscript draft (transition_targets=[-4.9,-5.0,-5.1,-5.2]):
+  "The upper panel stacks the distributions of the generated structures before relaxation, colour-coded by facet, on top of the overall EPA distribution of the 349 training structures (grey) ... the lower panel
+  overlays, for the same targets, the distribution before relaxation (single colour) and the distribution after relaxation. In the lower panel, for visibility, the colour coding is applied
+  only to the distribution after relaxation."
+  -> Following the statement that the training background is a single "grey" colour, the single grey is adopted instead of the per-facet muted colours of the old script
+  (the same representation as ridgeline_alltgt) (implementer's decision).
 
-データ:
-  緩和前 = UNCOND_PRE(epa_raw.csv) を cond∈遷移域4ターゲットで抽出。n_nonPt>0除外(旧スクリプト
-  踏襲)。facetはUNCOND_PRE自体には無いためPOSTと(id,cond)結合。
-  緩和後 = POST を同4ターゲットで抽出（facetは列に直接あり、結合不要）。
+Data:
+  before relaxation = UNCOND_PRE (epa_raw.csv) extracted at cond in the 4 transition-region targets. n_nonPt>0 is excluded (follows the old script).
+  The facet is not in UNCOND_PRE itself, so it is joined with POST by (id,cond).
+  after relaxation = POST extracted at the same 4 targets (the facet is directly in the columns; no join needed).
 
 Design reference: docs/design/29_paper_figures_graphs.md §3.1, §3.2
 """
@@ -95,9 +95,9 @@ def compute(dfs: dict[str, Any], transition_targets: list[float]) -> dict[str, A
         "content_name": CONTENT_NAME,
         "color_scheme": COLOR_SCHEME_NAME,
         "sources": {
-            "UNCOND_PRE": "08_epa_raw/output/<gen_id>/epa_raw.csv (cond in transition_targets, 緩和前)",
-            "POST": "10_evaluate/output/<gen_id>/post_relax_epa.csv (cond in transition_targets, 緩和後)",
-            "TRAIN": "04_dataset/output/dataset.csv (背景分布)",
+            "UNCOND_PRE": "08_epa_raw/output/<gen_id>/epa_raw.csv (cond in transition_targets, before relaxation)",
+            "POST": "10_evaluate/output/<gen_id>/post_relax_epa.csv (cond in transition_targets, after relaxation)",
+            "TRAIN": "04_dataset/output/dataset.csv (background distribution)",
         },
         "xlim": list(XLIM),
         "binwidth": BINWIDTH,
@@ -105,7 +105,7 @@ def compute(dfs: dict[str, Any], transition_targets: list[float]) -> dict[str, A
         "n_train": int(len(train)),
         "prerelax": pre_meta,
         "postrelax": post_meta,
-        "background_note": "学習分布はdraft_v4 L144の記述どおり単色灰色で表示(facet別muted色は不使用)。",
+        "background_note": "The training distribution is shown in a single grey colour as in the manuscript description (the per-facet muted colours are not used).",
     }
     checks = {
         "population_conservation": {"ok": pre_meta["conservation_ok"]},
@@ -129,7 +129,7 @@ def draw(plot_data: dict[str, Any]) -> plt.Figure:
     train_hist, _ = np.histogram(train_epa, bins=bins, density=True)
 
     n_tgt = len(transition_targets)
-    n_rows = 2 * n_tgt + 1  # 上段n_tgt行 + 区切り1行(非表示) + 下段n_tgt行
+    n_rows = 2 * n_tgt + 1  # upper n_tgt rows + 1 separator row (hidden) + lower n_tgt rows
     height_ratios = [1.0] * n_tgt + [0.15] + [1.0] * n_tgt
     fig, axes = plt.subplots(
         n_rows, 1, figsize=(COL_2 + 0.35, 0.62 * (2 * n_tgt) + 1.4), sharex=False,
@@ -146,7 +146,7 @@ def draw(plot_data: dict[str, Any]) -> plt.Figure:
         ax.bar(bins[:-1], train_hist, width=BINWIDTH, align="edge", color="0.55",
                alpha=0.30, lw=0, zorder=1)
 
-    # --- 上段: 緩和前 facet別積み上げ(density) ---
+    # --- upper panel: before relaxation, stacked per facet (density) ---
     for i, cond in enumerate(conds):
         ax = upper_axes[i]
         _draw_train_bg(ax)
@@ -174,7 +174,7 @@ def draw(plot_data: dict[str, Any]) -> plt.Figure:
     upper_axes[0].text(0.0, 1.35, "prerelax (facet-stacked, training background in grey)",
                         transform=upper_axes[0].transAxes, fontsize=7.5, ha="left")
 
-    # --- 下段: 緩和前(単色) + 緩和後(facet別積み上げ) ---
+    # --- lower panel: before relaxation (single colour) + after relaxation (stacked per facet) ---
     for i, cond in enumerate(conds):
         ax = lower_axes[i]
         _draw_train_bg(ax)

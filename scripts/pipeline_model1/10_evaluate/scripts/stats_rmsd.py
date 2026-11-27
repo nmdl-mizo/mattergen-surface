@@ -1,45 +1,45 @@
 #!/usr/bin/env python3
-"""Stage 10e: RMSD と統計（C1・C2 の 2 検定を事前登録。設計図13 §3-5）。
+"""Stage 10e: RMSD and statistics (the two tests C1 and C2 are pre-registered).
 
-RMSD の定義: 10a が算出した `rmsd_movable_A`（緩和前=Stage9再構成スラブ vs
-緩和後=10a出力、可動原子のfind_mic RMSD）をそのまま使う（再計算しない）。
+Definition of RMSD: use as it is the `rmsd_movable_A` computed by 10a (find_mic RMSD of the movable atoms,
+before relaxation = Stage 9 reconstructed slab vs after relaxation = 10a output) (not recomputed).
 
-比較する群（結果にかかわらず両方を報告する。2026-08-09 ユーザー裁定）:
-  C1 = uncond vs EPA条件付き(15条件プール)。converged=True のみ。
-  C2 = novel(prerelax判定) vs 非novel。converged=True のみ。uncond を含む
-       （novelty は uncond にも定義される）が、uncond 除外版
-       （subset=excl_uncond）も必ず併記する。
+Groups compared (both are reported regardless of the result):
+  C1 = uncond vs EPA-conditioned (pool of the 15 conditions). Only converged=True.
+  C2 = novel (prerelax decision) vs non-novel. Only converged=True. Includes uncond
+       (novelty is also defined for uncond), but the version excluding uncond
+       (subset=excl_uncond) is also always reported.
 
-入力: 10_evaluate/output/<gen_id>/relax_generated_summary.csv
-      （id, cond, converged, rmsd_movable_A）
-      + 10_evaluate/stats/novelty_unique_prerelax_<gen_id>.csv（novel、C2用）
-      + 08_epa_raw/output/<gen_id>/epa_raw.csv（n_nonPt、記述統計の注記用、r2追加）
-出力: 10_evaluate/stats/rmsd_stats_<gen_id>.csv
-      列: comparison_id, group, subset, n, n_excluded_nonconverged,
+Input: 10_evaluate/output/<gen_id>/relax_generated_summary.csv
+      (id, cond, converged, rmsd_movable_A)
+      + 10_evaluate/stats/novelty_unique_prerelax_<gen_id>.csv (novel, for C2)
+      + 08_epa_raw/output/<gen_id>/epa_raw.csv (n_nonPt, for the note of the descriptive statistics)
+Output: 10_evaluate/stats/rmsd_stats_<gen_id>.csv
+      columns: comparison_id, group, subset, n, n_excluded_nonconverged,
           n_nonpt_in_group, mean_A, median_A, q25_A, q75_A, min_A, max_A
       10_evaluate/stats/rmsd_test_<gen_id>.json
 
-p 値・効果量の解釈は書かない（数値のみ出す。設計図13 §3-5点9）。
+No interpretation of p values and effect sizes is written (only numbers are output).
 
-r2改訂（2026-08-09、設計図13 §12 r2-4）: Stage 8 全量実行で 2,944 構造中 23 構造
-に非 Pt が混入していたことが判明。**C1・C2 の群定義は変更しない**（全構造で行う。
-r1 で確定した事前登録を動かさないため）。ただし各群の非Pt件数を
-`n_nonpt_in_group` 列として記述統計に注記する。
+Revision: in the full Stage 8 run, 23 of 2,944 structures
+turned out to contain non-Pt atoms. **The group definitions of C1 and C2 are not changed** (done with all structures;
+so that the pre-registration fixed earlier is not moved). However, the number of non-Pt structures of each group is
+noted in the descriptive statistics as the column `n_nonpt_in_group`.
 
-実装者判断（委任報告に明記）:
-- `comparisons` 配列は3要素にした: id="C1_uncond_vs_cond"(subset=all),
-  id="C2_novel_vs_nonnovel"(subset=all), 同id(subset=excl_uncond)。
-  A16 は「C1_uncond_vs_cond と C2_novel_vs_nonnovel の2要素がともに存在」を
-  要求しており id の重複を禁じていないため、この形で「C2 は両方の subset を
-  必ず併記する」（設計図§3-5点2）を満たした。Holm 補正(k=2)は
-  C1(subset=all) と C2(subset=all) の2つの一次比較のみを対象とし、
-  C2(subset=excl_uncond) は事前登録された k=2 の検定族に含まれない
-  感度分析として p_value_holm=p_value（無補正）を記録し、note に明記した。
-- 効果量の符号: `effect_size_name` に、scipy.stats.mannwhitneyu(group_a,
-  group_b) が返す U は group_a に対応する統計量であり、
-  r = 1 - 2*U/(n_a*n_b) が正のとき group_a の値が group_b より小さい
-  傾向（rank が低い）であることを明記する（実測で符号を検算し確認済み。
-  最終報告参照）。
+Implementer's decisions:
+- The `comparisons` array has 3 elements: id="C1_uncond_vs_cond"(subset=all),
+  id="C2_novel_vs_nonnovel"(subset=all), and the same id (subset=excl_uncond).
+  The acceptance check requires "both C1_uncond_vs_cond and C2_novel_vs_nonnovel exist"
+  and does not prohibit duplicate ids, so in this form the requirement that "C2 is always reported with
+  both subsets" is satisfied. The Holm correction (k=2) targets only the two primary comparisons
+  C1(subset=all) and C2(subset=all);
+  C2(subset=excl_uncond) is a sensitivity analysis not included in the pre-registered family of k=2 tests,
+  and p_value_holm=p_value (uncorrected) is recorded and stated in the note.
+- Sign of the effect size: `effect_size_name` states that the U returned by scipy.stats.mannwhitneyu(group_a,
+  group_b) is the statistic corresponding to group_a, and that
+  when r = 1 - 2*U/(n_a*n_b) is positive, the values of group_a tend to be smaller than
+  those of group_b (lower rank) (the sign was checked by a measured
+  verification).
 """
 from __future__ import annotations
 
@@ -89,10 +89,10 @@ def load_novelty_prerelax_flags(gen_id: str) -> dict[tuple[str, str], bool]:
 
 
 def load_nonpt_lookup(gen_id: str) -> dict[tuple[str, str], int]:
-    """08_epa_raw/output/<gen_id>/epa_raw.csv の (id, cond) -> n_nonPt（r2追加）。
+    """(id, cond) -> n_nonPt of 08_epa_raw/output/<gen_id>/epa_raw.csv.
 
-    設計図13 §12 r2-4: C1・C2 の群定義は変更しない。非Pt件数は
-    rmsd_stats_<gen_id>.csv の記述統計に注記列として持たせるだけに使う。
+    The group definitions of C1 and C2 are not changed. The number of non-Pt structures is used only to give the
+    descriptive statistics of rmsd_stats_<gen_id>.csv a note column.
     """
     epa_raw_csv = PROJECT_ROOT / "08_epa_raw" / "output" / gen_id / "epa_raw.csv"
     if not epa_raw_csv.exists():
@@ -105,7 +105,7 @@ def load_nonpt_lookup(gen_id: str) -> dict[tuple[str, str], int]:
 
 
 def _n_nonpt_in_group(members: list[dict[str, str]], nonpt_lookup: dict[tuple[str, str], int]) -> int:
-    """群（converged 済み・values に対応するメンバー）のうち n_nonPt > 0 の件数（r2追加）。"""
+    """Number of members with n_nonPt > 0 in the group (converged and corresponding to values)."""
     n = 0
     for r in members:
         key = (r["id"], r["cond"])
@@ -263,7 +263,7 @@ def run_mwu_test(
 
 
 def _holm_pair(p_values: list[float | None]) -> list[float | None]:
-    """k=2 Holm 補正（片方でも None ならその要素は None のまま）。"""
+    """k=2 Holm correction (if either is None, that element stays None)."""
     if any(p is None for p in p_values):
         return p_values
     m = len(p_values)
@@ -292,7 +292,7 @@ def run(config: dict[str, Any]) -> None:
     bootstrap_seed = stats_cfg["bootstrap_seed"]
     min_group_n = stats_cfg["min_group_n"]
     n_comparisons = stats_cfg["n_comparisons"]
-    n_bootstrap = 10000  # evaluate.stats.ci == "bootstrap_10000"（設計図§2-5既存値）
+    n_bootstrap = 10000  # evaluate.stats.ci == "bootstrap_10000" (existing value of the design)
 
     STATS_DIR.mkdir(parents=True, exist_ok=True)
     rows = load_relax_summary(gen_id)
@@ -302,7 +302,7 @@ def run(config: dict[str, Any]) -> None:
     csv_rows: list[dict[str, Any]] = []
     comparisons: list[dict[str, Any]] = []
 
-    # --- C1 --- (群定義は変更しない。設計図13 §12 r2-4)
+    # --- C1 --- (the group definition is not changed)
     c1_groups = build_c1_groups(rows, nonpt_lookup)
     for group_name in ("uncond", "cond_pooled"):
         g = c1_groups[group_name]
@@ -321,7 +321,7 @@ def run(config: dict[str, Any]) -> None:
         }
     )
 
-    # --- C2 (subset=all, subset=excl_uncond) --- (群定義は変更しない。設計図13 §12 r2-4)
+    # --- C2 (subset=all, subset=excl_uncond) --- (the group definition is not changed)
     c2_subset_tests: dict[str, dict[str, Any]] = {}
     for subset in ("all", "excl_uncond"):
         c2_groups = build_c2_groups(rows, novelty_lookup, nonpt_lookup, subset)
@@ -335,9 +335,9 @@ def run(config: dict[str, Any]) -> None:
         )
         c2_subset_tests[subset] = c2_test
 
-    # Holm 補正 (k=2): C1(subset=all) と C2(subset=all) の一次比較のみを対象にする
-    # （設計図§3-5点6の事前登録 k=2。excl_uncond は感度分析として補正対象に含めない。
-    # 実装者判断、docstring 冒頭参照）。
+    # Holm correction (k=2): only the primary comparisons C1(subset=all) and C2(subset=all) are targeted
+    # (pre-registered k=2; excl_uncond is not included in the correction as a sensitivity analysis.
+    # Implementer's decision; see the top of the docstring).
     p_c1 = c1_test["p_value"]
     p_c2_all = c2_subset_tests["all"]["p_value"]
     p_c1_holm, p_c2_all_holm = _holm_pair([p_c1, p_c2_all])

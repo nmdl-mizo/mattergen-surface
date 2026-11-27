@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
-"""Stage 4 Step 1 (post-relax dedup) の StructureMatcher.fit 較正ベンチ。
+"""Calibration benchmark of StructureMatcher.fit for Stage 4 Step 1 (post-relax dedup).
 
-目的: 04_dataset/scripts/build_dataset.py の step1_postrelax_dedup（195-252行目）
-本実行前に、(a) SM.fit 1回あたりの単価と (b) 実クラスタリングでの実呼び出し回数を
-実測し、所要時間見積もりを確定させる。本スクリプトは build_dataset.py・
-run.py・runner.py・pipeline.yaml 等の既存ファイルを一切変更しない、新規追加の
-ベンチ専用ツールである。
+Purpose: before the full run of step1_postrelax_dedup (lines 195-252) of 04_dataset/scripts/build_dataset.py,
+measure (a) the unit cost of one SM.fit call and (b) the actual number of calls in the real clustering,
+and fix the estimate of the elapsed time. This script is a newly added benchmark-only tool
+that does not modify any existing file such as build_dataset.py,
+run.py, runner.py or pipeline.yaml.
 
-依存の取り込み: build_dataset.py から vac_normalize / build_provenance_index / PAD を
-importlib で再利用する。mace 等の重い依存は build_dataset.py のモジュール冒頭では
-importされない（関数内 deferred import）ため、importlib 経由でも問題なくロードできる
-ことを事前確認済み。importlib が失敗した場合のみ、当該3関数+定数を逐語コピーした
-フォールバック実装を使う（コメントに copied verbatim from build_dataset.py:<行> を明記）。
+Importing dependencies: vac_normalize / build_provenance_index / PAD are reused from build_dataset.py
+via importlib. Heavy dependencies such as mace are not imported at the top of the build_dataset.py module
+(deferred import inside functions), so it was confirmed beforehand that it can be loaded via importlib
+without problems. Only if importlib fails, a fallback implementation that copies the 3 functions + constants
+verbatim is used (with "copied verbatim from build_dataset.py:<line>" written in the comment).
 
-モードA: facet x N in {100,110,111}x{62,63,64} の9層で、層内ペアを
-  likely_match(|dE|<1e-3 eV) / certain_nonmatch(|dE|>0.05 eV) の2種類、各3組
-  (random.Random(42)で層ごとに独立抽選) 選び、SM.fit 1回ごとの所要時間を計測する。
-モードB: (100,62) -> (111,62) -> (110,65) の3層で、build_dataset.py:224-233 の
-  greedy leader clustering ループを逐語再現し、実際のSM.fit呼び出し回数を実測する。
+Mode A: in the 9 strata facet x N in {100,110,111}x{62,63,64}, pick 3 pairs each of two kinds within a stratum,
+  likely_match (|dE|<1e-3 eV) / certain_nonmatch (|dE|>0.05 eV)
+  (drawn independently per stratum with random.Random(42)), and measure the elapsed time of each SM.fit call.
+Mode B: in the 3 strata (100,62) -> (111,62) -> (110,65), reproduce the greedy leader clustering loop of build_dataset.py:224-233
+  verbatim and measure the actual number of SM.fit calls.
 
-書き込み先は tmp/bench_step1/ 配下のみ。04_dataset/output/・03_relax/・config/・
-gates/ には一切書かない。
+Output goes only under tmp/bench_step1/. Nothing is written to 04_dataset/output/, 03_relax/, config/ or
+gates/.
 
-使い方:
+Usage:
   python3 -u 04_dataset/scripts/bench_step1_sm.py --config config/pipeline.yaml --time-budget 900
 """
 from __future__ import annotations
@@ -63,7 +63,7 @@ CONVERSION_TIMING_K = 3
 
 
 # --------------------------------------------------------------------------
-# build_dataset.py からの関数取り込み（importlib優先、失敗時は逐語コピー）
+# Import functions from build_dataset.py (importlib first, verbatim copy on failure)
 # --------------------------------------------------------------------------
 
 
@@ -164,7 +164,7 @@ except Exception as _exc:  # pragma: no cover - fallback path, not expected to t
 
 
 # --------------------------------------------------------------------------
-# config / SM construction (build_dataset.py:204-207 と同一引数)
+# config / SM construction (same arguments as build_dataset.py:204-207)
 # --------------------------------------------------------------------------
 
 
@@ -198,7 +198,7 @@ def entry_to_structure(entry: dict[str, Any]):
 
 
 # --------------------------------------------------------------------------
-# stratification (build_dataset.py:209-214 と同一ロジック)
+# stratification (same logic as build_dataset.py:209-214)
 # --------------------------------------------------------------------------
 
 
@@ -208,8 +208,8 @@ def stratify(entries: list[dict[str, Any]]) -> dict[tuple[str, int], list[dict[s
         natom = len(ase_read(e["relaxed_cif"]))
         e["_natom"] = natom
         strata[(e["facet"], natom)].append(e)
-    # 層内順序を material_id でソートし、以降のペア列挙・サンプリングを
-    # CSV読み込み順(=非決定的になり得る辞書順)に依存させず再現可能にする（実装者判断）。
+    # sort the order within a stratum by material_id so that the subsequent pair enumeration and sampling
+    # do not depend on the CSV read order (= dictionary order, which can be non-deterministic) and are reproducible (implementer's decision).
     for key in strata:
         strata[key] = sorted(strata[key], key=lambda e: e["material_id"])
     return strata
@@ -225,7 +225,7 @@ def budget_exceeded(start_time: float, time_budget: float) -> bool:
 
 
 # --------------------------------------------------------------------------
-# Mode A: 層化サンプリングによる単価測定
+# Mode A: unit-cost measurement by stratified sampling
 # --------------------------------------------------------------------------
 
 
@@ -322,9 +322,9 @@ def mode_a(
 def measure_conversion_timing(
     entries: list[dict[str, Any]], seed: int = CONVERSION_TIMING_SEED, k: int = CONVERSION_TIMING_K
 ) -> list[dict[str, Any]]:
-    """1構造あたりの読み込み(ase_read)+vac_normalize+AseAtomsAdaptor変換の時間を計測する。
-    SM.fitの単価測定には含めない(事前変換済みの構造を使うため)ので、別途k件を計測。
-    対象entryは全体からrandom.Random(seed)でk件抽出する(層非依存, 実装者判断)。
+    """Measure the time per structure of reading (ase_read) + vac_normalize + AseAtomsAdaptor conversion.
+    It is not included in the SM.fit unit-cost measurement (pre-converted structures are used), so k structures are measured separately.
+    The k target entries are drawn from the whole set with random.Random(seed) (independent of strata; implementer's decision).
     """
     sorted_entries = sorted(entries, key=lambda e: e["material_id"])
     rng = random.Random(seed)
@@ -339,8 +339,8 @@ def measure_conversion_timing(
 
 
 # --------------------------------------------------------------------------
-# Mode B: 実クラスタリング(greedy leader)の実呼び出し回数測定
-# build_dataset.py:224-233 のループを逐語再現(挙動不変)。
+# Mode B: measurement of the actual number of calls in the real clustering (greedy leader)
+# Verbatim reproduction of the loop of build_dataset.py:224-233 (behaviour unchanged).
 # --------------------------------------------------------------------------
 
 
@@ -375,7 +375,7 @@ def mode_b(
 
         structs = [entry_to_structure(m) for m in members]
 
-        # --- 逐語再現: build_dataset.py:224-233 ---
+        # --- verbatim reproduction: build_dataset.py:224-233 ---
         clusters: list[dict[str, Any]] = []
         n_calls = 0
         partial = False
@@ -396,7 +396,7 @@ def mode_b(
             if not placed:
                 clusters.append({"rep_i": i, "members": [i]})
         elapsed = time.perf_counter() - t_layer_start
-        # --- 逐語再現ここまで ---
+        # --- end of the verbatim reproduction ---
 
         k = len(clusters)
         results.append(
@@ -419,7 +419,7 @@ def mode_b(
 
 
 # --------------------------------------------------------------------------
-# 要約表示ヘルパ
+# summary display helpers
 # --------------------------------------------------------------------------
 
 
@@ -437,7 +437,7 @@ def _stats(values: list[float]) -> dict[str, Any]:
 
 def print_mode_a_summary(mode_a_result: dict[str, Any]) -> None:
     records = mode_a_result["records"]
-    print("\n=== Mode A: SM.fit 単価 (pair_type別) ===")
+    print("\n=== Mode A: SM.fit unit cost (by pair_type) ===")
     for pair_type in ["likely_match", "certain_nonmatch"]:
         vals = [r["elapsed_s"] for r in records if r["pair_type"] == pair_type]
         s = _stats(vals)
@@ -445,17 +445,17 @@ def print_mode_a_summary(mode_a_result: dict[str, Any]) -> None:
             f"  {pair_type:16s} n={s['n']:2d} median={s['median']!s:>10} "
             f"mean={s['mean']!s:>10} min={s['min']!s:>10} max={s['max']!s:>10}"
         )
-    print("\n  facet別 (pair_type込み):")
+    print("\n  By facet (including pair_type):")
     for facet in MODE_A_FACETS:
         vals = [r["elapsed_s"] for r in records if r["facet"] == facet]
         s = _stats(vals)
         print(f"    facet={facet} n={s['n']:2d} median={s['median']!s:>10} mean={s['mean']!s:>10}")
     if mode_a_result["partial"]:
-        print("  [PARTIAL] time-budget超過によりモードA途中で打ち切り")
+        print("  [PARTIAL] stopped in the middle of mode A because the time budget was exceeded")
 
 
 def print_mode_b_summary(mode_b_results: list[dict[str, Any]]) -> None:
-    print("\n=== Mode B: 実クラスタリング (greedy leader) ===")
+    print("\n=== Mode B: real clustering (greedy leader) ===")
     for r in mode_b_results:
         unit = (r["elapsed_s"] / r["n_calls"]) if r["n_calls"] else None
         nk2 = (r["n"] * r["k"] / 2.0) if (r["k"] is not None and r["n"]) else None
@@ -510,7 +510,7 @@ def main() -> None:
     finished_at_utc = datetime.now(timezone.utc).isoformat()
     total_wallclock_s = time.perf_counter() - start_time
 
-    import pymatgen  # noqa: F401  (バージョン取得のみ)
+    import pymatgen  # noqa: F401  (only to obtain the version)
     from importlib.metadata import version as pkg_version
 
     output = {

@@ -83,12 +83,12 @@ data_module:
     val: 8
   properties:
   - surface_energy_J_m2
-  root_dir: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/datasets/cache/Pt_110_gammatop_cell24_v3
+  root_dir: ${MATTERGEN_MODEL2}/datasets/cache/Pt_110_gammatop_cell24_v3
   site_properties:
   - surface_role
   test_dataset:
     _target_: mattergen.common.data.dataset.CrystalDataset.from_cache_path
-    cache_path: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/datasets/cache/Pt_110_gammatop_cell24_v3/test
+    cache_path: ${MATTERGEN_MODEL2}/datasets/cache/Pt_110_gammatop_cell24_v3/test
     dataset_transforms:
     - _partial_: true
       _target_: mattergen.common.data.dataset_transform.filter_sparse_properties
@@ -103,7 +103,7 @@ data_module:
       _target_: mattergen.common.data.transform.set_chemical_system_string
   train_dataset:
     _target_: mattergen.common.data.dataset.CrystalDataset.from_cache_path
-    cache_path: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/datasets/cache/Pt_110_gammatop_cell24_v3/train
+    cache_path: ${MATTERGEN_MODEL2}/datasets/cache/Pt_110_gammatop_cell24_v3/train
     dataset_transforms:
     - _partial_: true
       _target_: mattergen.common.data.dataset_transform.filter_sparse_properties
@@ -123,7 +123,7 @@ data_module:
     _target_: mattergen.common.data.transform.set_chemical_system_string
   val_dataset:
     _target_: mattergen.common.data.dataset.CrystalDataset.from_cache_path
-    cache_path: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/datasets/cache/Pt_110_gammatop_cell24_v3/val
+    cache_path: ${MATTERGEN_MODEL2}/datasets/cache/Pt_110_gammatop_cell24_v3/val
     dataset_transforms:
     - _partial_: true
       _target_: mattergen.common.data.dataset_transform.filter_sparse_properties

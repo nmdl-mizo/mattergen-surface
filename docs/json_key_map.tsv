@@ -1,0 +1,17 @@
+file	key_ja_escaped	key_en
+data/model1/seed_replicates/gate127_gen-epasurf-ts1001-20261111_r1.json	facet_known_but_no_EPA_post(10a\u672a\u53ce\u675f\u30fb\u7bc4\u56f2\u5916\u9664\u5916\u30fb\u6b20\u640d)	facet_known_but_no_EPA_post_unconverged_out_of_range_or_missing
+data/model1/seed_replicates/gate127_gen-epasurf-ts1002-20261111_r1.json	facet_known_but_no_EPA_post(10a\u672a\u53ce\u675f\u30fb\u7bc4\u56f2\u5916\u9664\u5916\u30fb\u6b20\u640d)	facet_known_but_no_EPA_post_unconverged_out_of_range_or_missing
+data/model2/eval_seed42/results/e4_witness.json	T\u672a\u5b9a\u7fa9	T_undefined
+data/model2/eval_seed42/results/e4_witness.json	\u30a2\u30c8\u30e9\u30af\u30bf	attractor
+data/model2/eval_seed42/results/e4_witness.json	\u5065\u5168\u6027	soundness
+data/model2/eval_seed42/results/e4_witness.json	\u5f31\u3044\u8ffd\u5f93	weak_tracking
+data/model2/eval_seed42/results/e4_witness.json	\u6761\u4ef6\u7121\u8996	condition_ignored
+data/model2/eval_seed42/results/e4_witness.json	\u7247\u5074	one_sided
+data/model2/eval_seed42/results/e4_witness.json	\u672a\u8a55\u4fa1	not_evaluated
+data/model2/eval_seed42/results/e4_witness_r3.json	T\u672a\u5b9a\u7fa9	T_undefined
+data/model2/eval_seed42/results/e4_witness_r3.json	\u30a2\u30c8\u30e9\u30af\u30bf	attractor
+data/model2/eval_seed42/results/e4_witness_r3.json	\u5065\u5168\u6027	soundness
+data/model2/eval_seed42/results/e4_witness_r3.json	\u5f31\u3044\u8ffd\u5f93	weak_tracking
+data/model2/eval_seed42/results/e4_witness_r3.json	\u6761\u4ef6\u7121\u8996	condition_ignored
+data/model2/eval_seed42/results/e4_witness_r3.json	\u7247\u5074	one_sided
+data/model2/eval_seed42/results/e4_witness_r3.json	\u672a\u8a55\u4fa1	not_evaluated

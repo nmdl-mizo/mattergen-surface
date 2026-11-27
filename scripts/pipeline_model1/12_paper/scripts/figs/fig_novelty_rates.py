@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""novelty_rates: F3a(無条件生成novelty緩和前後) + F3b(条件付きターゲット別novel&unique率)。
+"""novelty_rates: F3a (novelty before/after relaxation of unconditional generation) + F3b (novel&unique rate per conditioned target).
 
-物理コピー元（読み取り専用の指示済み参照元。改修）:
-  make_figs_B.py（F3a・F3b部）
+Physical copy source (a read-only designated reference source; adapted):
+  make_figs_B.py (F3a, F3b parts)
 
-F3a: NOV_PRE/NOV_POST の cond=uncond で novel 率（緩和前後）。
-F3b: NOV_POST の条件付き cond 別 novel&unique 率。
-2パネル1ファイルとして実装（設計図29 §3.1「2パネルまたは2ファイル【実装者判断可】」の
-うち2パネルを選択。理由: 内容名が単一(novelty_rates)であり、出力ファイル命名規約
-(`<内容名>_<gen_id>.png` 等)が単一content名→単一ファイル三点セットを想定するため）。
+F3a: novel rate (before/after relaxation) at cond=uncond of NOV_PRE/NOV_POST.
+F3b: novel&unique rate per conditioned cond of NOV_POST.
+Implemented as 2 panels in 1 file (of the options "2 panels or 2 files, implementer's decision",
+the 2 panels were chosen. Reason: the content name is single (novelty_rates), and the output-file naming convention
+(`<content name>_<gen_id>.png` etc.) presupposes a single content name -> a single file triple).
 
-F3（設計図29 §3.4）: 分子(novel/novel&unique件数) ≤ 分母(母集団n)、かつ分母がnumbers.json
-記載の母集団定義行数と一致することを、独立な別CSV(UNCOND_PRE/POSTのcond別行数)との
-突合で検証する（単一ファイル内の恒等式だけでは行削除型破壊を検出できないため。LESSONS C12）。
+F3: numerator (number of novel / novel&unique) <= denominator (population n), and the denominator must agree with the number of rows of the population definition
+stated in numbers.json; this is verified by a cross-check with independent other CSVs (per-cond row counts of UNCOND_PRE/POST)
+(because an identity within a single file alone cannot detect destruction by deleting rows).
 
 Design reference: docs/design/29_paper_figures_graphs.md §3.1, §3.4 F3
 """
@@ -92,8 +92,8 @@ def compute(dfs: dict[str, Any]) -> dict[str, Any]:
         "color_scheme": COLOR_SCHEME_NAME,
         "sources": {
             "NOV_PRE": "10_evaluate/stats/novelty_unique_prerelax_<gen_id>.csv (cond=uncond)",
-            "NOV_POST": "10_evaluate/stats/novelty_unique_postrelax_<gen_id>.csv (cond=uncond, 条件付き15ターゲット)",
-            "UNCOND_PRE / POST": "cross-reference denominators (母集団行数の独立突合)",
+            "NOV_POST": "10_evaluate/stats/novelty_unique_postrelax_<gen_id>.csv (cond=uncond, 15 conditioned targets)",
+            "UNCOND_PRE / POST": "cross-reference denominators (independent cross-check of the population row counts)",
         },
         "f3a_uncond_pre_vs_post": {"prerelax": f3a_pre, "postrelax": f3a_post,
                                     "cross_ref_n": {"pre": cross_ref_pre_u, "post": cross_ref_post_u}},

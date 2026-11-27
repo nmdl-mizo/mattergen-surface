@@ -10,8 +10,8 @@ where available, a checksum is given.
   Obtain it from the upstream distribution. The upstream model card states that the weights are released under the MIT licence
   and were trained on Materials Project and Alexandria data (both CC BY 4.0).
   File size of the copy used: 461,370,350 bytes. (sha256 not recorded in this preview.)
-- Modified MatterGen source code: not yet included (provenance pending, see `mattergen/README.md`).
-  The upstream licence and notices are reproduced in `NOTICE`.
+- Modified MatterGen source code: included in `mattergen/model1/` and `mattergen/model2/` (provenance in `NOTICE`, section 1; see `mattergen/README.md`).
+  The upstream licence and notices are reproduced verbatim in `NOTICE` (section 5) and in each of the two trees.
 
 ## MACE-MH-1 (machine-learned interatomic potential)
 

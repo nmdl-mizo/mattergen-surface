@@ -153,7 +153,7 @@
     "n": 24,
     "b_sys_Jm2": 0.029097753540748575,
     "mad_Jm2": 0.008292312786520142,
-    "note": "既存 (110) DFT は Δγ と無関係な基準で選ばれている。ゲートには使わない"
+    "note": "The existing (110) DFT structures were selected by a criterion unrelated to the delta-gamma. Not used for the gate"
   },
   "dgamma_dft_table": [
     {
@@ -493,7 +493,7 @@
           0.020380647097230822,
           0.04323158978175232
         ],
-        "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+        "aux_label": "auxiliary (denominator = number of generated structures of that facet; does not override the verdict)"
       },
       "uncond": {
         "k": 26,
@@ -510,7 +510,7 @@
           0.030508074788561847,
           0.06432468194791346
         ],
-        "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）"
+        "aux_label": "auxiliary (denominator = number of generated structures of that facet; does not override the verdict)"
       }
     },
     "fisher_one_sided_p": 0.9922581348234951,

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""12_paper substage s5 共通ユーティリティ（入力ローダ・facet配色・ridgeline描画ヘルパ）。
+"""12_paper substage s5 common utilities (input loaders, facet colours, ridgeline drawing helpers).
 
-旧ワークスペース `_f2main_common.py`
+The facet colours and stacked-histogram logic of the old workspace `_f2main_common.py`
 (`_f2main_common.py`,
-読み取り専用の指示済み参照元) の facet配色・stacked-histogramロジックを、現行データ源
-（設計図29 §2の6 CSV、いずれも `id,cond,...` 形式で per-structure 1行）に合わせて
-物理コピー・改修したもの。旧環境パス・旧CSVスキーマは残していない。
+a read-only designated reference source) were physically copied and adapted to the current data sources
+(the 6 CSVs of the design, all in `id,cond,...` format with one row per structure).
+Old-environment paths and the old CSV schema are not kept.
 
-列名の不一致は即例外にする（silent fallback禁止・LESSONS C1）。
+A column-name mismatch raises an exception immediately (no silent fallback).
 
 Design reference: docs/design/29_paper_figures_graphs.md §2, §3
 """
@@ -27,8 +27,8 @@ from paperfig import OKABE_ITO, COL_1, COL_2, save_fig, setup_style  # noqa: F40
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
 # ---------------------------------------------------------------------------
-# facet配色（SPEC.md 2026-08-05改訂・新配色。設計図29 §3.1「新配色に全図統一」）
-# 出典: _f2main_common.py:44-61
+# facet colours (new colour scheme: "unify all figures to the new colours")
+# source: _f2main_common.py:44-61
 # ---------------------------------------------------------------------------
 
 COLOR_SCHEME_NAME = "okabe_ito_new_2026-08-05"
@@ -36,11 +36,11 @@ COLOR_SCHEME_NAME = "okabe_ito_new_2026-08-05"
 FACETS = ["111", "100", "110"]
 
 FACET_COLOR = {
-    "111": OKABE_ITO[5],  # 青 #0072B2
-    "100": OKABE_ITO[3],  # 緑 #009E73
-    "110": OKABE_ITO[1],  # 橙 #E69F00
+    "111": OKABE_ITO[5],  # blue #0072B2
+    "100": OKABE_ITO[3],  # green #009E73
+    "110": OKABE_ITO[1],  # orange #E69F00
 }
-# 学習(training)分布用の淡色パレット(白35%ブレンド。生成構造ヒストグラムと視覚的に区別)。
+# Light palette for the training distribution (35% blended with white; visually distinguishable from the histograms of generated structures).
 FACET_COLOR_TRAIN = {
     "111": "#A6CEE4",
     "100": "#A6DDCE",
@@ -51,11 +51,11 @@ GEN_ALPHA = 0.85
 
 
 class InputIntegrityError(Exception):
-    """C1: silent fallback禁止のための即例外（header不一致・facet不許容値・行数不一致）。"""
+    """Immediate exception for no silent fallback (header mismatch, disallowed facet values, row-count mismatch)."""
 
 
 # ---------------------------------------------------------------------------
-# 入力ローダ（設計図29 §2 の6 CSV。header・facet値集合を実測確認込みで検査）
+# input loaders (6 CSVs of the design. header and facet-value set are checked, including measured confirmation)
 # ---------------------------------------------------------------------------
 
 TRAIN_COLUMNS = [
@@ -86,22 +86,22 @@ EXPECTED_N = {
 def _check_columns(df: pd.DataFrame, expected: list[str], path: Path) -> None:
     if list(df.columns) != expected:
         raise InputIntegrityError(
-            f"{path}: header不一致。期待={expected} 実測={list(df.columns)}"
+            f"{path}: header mismatch. expected={expected} actual={list(df.columns)}"
         )
 
 
 def _check_facet_values(df: pd.DataFrame, path: Path, allow_null: bool = False) -> pd.Series:
-    """facet列をstr化して許容値集合({111,100,110}, allow_null時はNaNも許容)を検査する。"""
+    """Convert the facet column to str and check it against the set of allowed values ({111,100,110}; NaN is also allowed when allow_null)."""
     facet = df["facet"]
     is_null = facet.isna()
     if is_null.any() and not allow_null:
-        raise InputIntegrityError(f"{path}: facet列にNaNが存在(許容外)")
+        raise InputIntegrityError(f"{path}: NaN exists in the facet column (not allowed)")
     non_null = facet[~is_null].astype(int).astype(str)
     bad = set(non_null.unique()) - set(FACETS)
     if bad:
-        raise InputIntegrityError(f"{path}: facet列に許容外の値: {sorted(bad)} (許容={FACETS})")
-    # object dtype で確保してから代入する(int64のまま代入すると将来のpandasでエラーになる
-    # FutureWarning「Setting an item of incompatible dtype」を避けるため)。
+        raise InputIntegrityError(f"{path}: the facet column has disallowed values: {sorted(bad)} (allowed={FACETS})")
+    # Allocate with object dtype and then assign (assigning to int64 as it is would cause an error in future pandas;
+    # this avoids the FutureWarning "Setting an item of incompatible dtype").
     out = facet.astype(object).copy()
     out[~is_null] = non_null
     return out
@@ -120,7 +120,7 @@ def data_paths(gen_id: str, project_root: Path = PROJECT_ROOT) -> dict[str, Path
 
 def load_train(path: Path) -> pd.DataFrame:
     if not path.exists():
-        raise InputIntegrityError(f"入力が存在しない: {path}")
+        raise InputIntegrityError(f"input does not exist: {path}")
     df = pd.read_csv(path)
     _check_columns(df, TRAIN_COLUMNS, path)
     df = df.copy()
@@ -129,9 +129,9 @@ def load_train(path: Path) -> pd.DataFrame:
 
 
 def load_uncond_pre(path: Path) -> pd.DataFrame:
-    """epa_raw.csv（08_epa_raw出力）。全cond値(uncond + 15条件付き)を含む生データ。"""
+    """epa_raw.csv (output of 08_epa_raw). Raw data including all cond values (uncond + 15 conditioned)."""
     if not path.exists():
-        raise InputIntegrityError(f"入力が存在しない: {path}")
+        raise InputIntegrityError(f"input does not exist: {path}")
     df = pd.read_csv(path)
     _check_columns(df, UNCOND_PRE_COLUMNS, path)
     return df
@@ -139,7 +139,7 @@ def load_uncond_pre(path: Path) -> pd.DataFrame:
 
 def load_post(path: Path) -> pd.DataFrame:
     if not path.exists():
-        raise InputIntegrityError(f"入力が存在しない: {path}")
+        raise InputIntegrityError(f"input does not exist: {path}")
     df = pd.read_csv(path)
     _check_columns(df, POST_COLUMNS, path)
     df = df.copy()
@@ -149,7 +149,7 @@ def load_post(path: Path) -> pd.DataFrame:
 
 def load_novelty(path: Path, allow_null_facet: bool) -> pd.DataFrame:
     if not path.exists():
-        raise InputIntegrityError(f"入力が存在しない: {path}")
+        raise InputIntegrityError(f"input does not exist: {path}")
     df = pd.read_csv(path)
     _check_columns(df, NOVELTY_COLUMNS, path)
     df = df.copy()
@@ -158,14 +158,14 @@ def load_novelty(path: Path, allow_null_facet: bool) -> pd.DataFrame:
         as_str = df[col].astype(str)
         unexpected = set(as_str.unique()) - {"True", "False"}
         if unexpected:
-            raise InputIntegrityError(f"{path}: {col} に True/False 以外の値: {sorted(unexpected)}")
+            raise InputIntegrityError(f"{path}: {col} has values other than True/False: {sorted(unexpected)}")
         df[col] = as_str.map({"True": True, "False": False})
     return df
 
 
 def load_rmsd_raw(path: Path) -> pd.DataFrame:
     if not path.exists():
-        raise InputIntegrityError(f"入力が存在しない: {path}")
+        raise InputIntegrityError(f"input does not exist: {path}")
     df = pd.read_csv(path)
     _check_columns(df, RMSD_RAW_COLUMNS, path)
     df = df.copy()
@@ -179,8 +179,8 @@ def load_all(gen_id: str, project_root: Path = PROJECT_ROOT) -> dict[str, pd.Dat
         "TRAIN": load_train(paths["TRAIN"]),
         "UNCOND_PRE": load_uncond_pre(paths["UNCOND_PRE"]),
         "POST": load_post(paths["POST"]),
-        # NOV_PRE: facet列は実測上すべてNaN(reconstruct/relax未実行段階のnovelty判定のため。
-        # 設計図29 §2に登録されたファイルをそのまま読む。novel/unique列の判定には影響しない)。
+        # NOV_PRE: the facet column is all NaN in the measurement (because it is the novelty decision at a stage before reconstruct/relax was run.
+        # The registered file is read as it is. It does not affect the decision of the novel/unique columns).
         "NOV_PRE": load_novelty(paths["NOV_PRE"], allow_null_facet=True),
         "NOV_POST": load_novelty(paths["NOV_POST"], allow_null_facet=False),
         "RMSD_RAW": load_rmsd_raw(paths["RMSD_RAW"]),
@@ -188,7 +188,7 @@ def load_all(gen_id: str, project_root: Path = PROJECT_ROOT) -> dict[str, pd.Dat
 
 
 def check_f1_row_counts(dfs: dict[str, pd.DataFrame]) -> dict[str, Any]:
-    """F1: 実測済み既知値との一致（設計図29 §3.4）。"""
+    """F1: agreement with the measured known values."""
     n_train = int(len(dfs["TRAIN"]))
     n_uncond_pre = int((dfs["UNCOND_PRE"]["cond"] == "uncond").sum())
     n_post = int(len(dfs["POST"]))
@@ -207,12 +207,12 @@ def check_f1_row_counts(dfs: dict[str, pd.DataFrame]) -> dict[str, Any]:
 
 
 def all_conditional_targets(post_df: pd.DataFrame) -> list[float]:
-    """POSTのcond列(uncond除く)から条件付きターゲット一覧をデータ駆動で復元する(15点想定)。"""
+    """Recover the list of conditioned targets from the cond column of POST (excluding uncond), driven by data (15 expected)."""
     cond_values = sorted(c for c in post_df["cond"].unique() if c != "uncond")
     targets = sorted(float(c.replace("epa_", "")) for c in cond_values)
     if len(targets) != 15:
         raise InputIntegrityError(
-            f"POSTのcond列から復元した条件付きターゲット数が15でない: {len(targets)} 件 {targets}"
+            f"the number of conditioned targets recovered from the cond column of POST is not 15: {len(targets)} items {targets}"
         )
     return targets
 
@@ -222,12 +222,12 @@ def target_to_cond(target: float) -> str:
 
 
 def join_facet_from_post(df_pre: pd.DataFrame, post_df: pd.DataFrame) -> tuple[pd.DataFrame, int]:
-    """prerelaxのDataFrame(id,cond列を持つ)にPOSTのfacetを(id,cond)キーで結合する。
+    """Join the facet of POST to the DataFrame of prerelax (with id and cond columns) by the (id,cond) key.
 
-    idは cond内でのみ一意（生成バッチのローカル連番）なため、(id,cond) の複合キーで
-    結合する（id単独結合は異なるcond間でのファンアウトを招くため使わない）。
-    validate="m:1": prerelax側は多、POST側は(id,cond)で一意という前提を機械的に保証する。
-    戻り値: (facet列が追加されたDataFrame, facet結合に失敗した行数)
+    The id is unique only within a cond (a local serial number of the generation batch), so the join is done
+    with the composite key (id,cond) (a join on the id alone is not used because it would cause fan-out between different conds).
+    validate="m:1": mechanically guarantees the premise that prerelax is many and POST is unique per (id,cond).
+    Returns: (the DataFrame with the facet column added, the number of rows whose facet join failed)
     """
     post_facet = post_df[["id", "cond", "facet"]].drop_duplicates()
     merged = df_pre.merge(post_facet, on=["id", "cond"], how="left", validate="m:1")
@@ -236,8 +236,8 @@ def join_facet_from_post(df_pre: pd.DataFrame, post_df: pd.DataFrame) -> tuple[p
 
 
 # ---------------------------------------------------------------------------
-# facet別積み上げヒストグラム描画ヘルパ
-# 出典: _f2main_common.py:113-151（物理コピー・改修）
+# stacked histogram drawing helper per facet
+# source: _f2main_common.py:113-151 (physical copy, adapted)
 # ---------------------------------------------------------------------------
 
 
@@ -287,9 +287,9 @@ def by_facet_dict(df: pd.DataFrame, value_col: str) -> dict[str, np.ndarray]:
 
 
 # ---------------------------------------------------------------------------
-# DFT検証用ローダ（設計図29 §3.2b r2追補。dft_parity / dft_novel_validation）
-# 11_dft/scripts/collect.py 由来の17列（12_paper/scripts/s4_dft_validation_stats.py
-# EXPECTED_CSV_COLUMNS と同一定義。F5/F6と同趣旨の独立再検査のため物理的に別定義を保つ）
+# Loader for DFT validation (dft_parity / dft_novel_validation)
+# 17 columns originating from 11_dft/scripts/collect.py (12_paper/scripts/s4_dft_validation_stats.py
+# EXPECTED_CSV_COLUMNS has the same definition. A separate definition is deliberately kept, for an independent re-check)
 # ---------------------------------------------------------------------------
 
 DFT_EPA_COLUMNS = [
@@ -322,16 +322,16 @@ def dft_data_paths(gen_id: str, tracks: list[str], project_root: Path = PROJECT_
 
 
 def load_dft_epa(path: Path) -> pd.DataFrame:
-    """dft_epa_{track}.csv（設計図29 §3.2b。11_dft/scripts/collect.py 由来の17列）。"""
+    """dft_epa_{track}.csv (17 columns originating from 11_dft/scripts/collect.py)."""
     if not path.exists():
-        raise InputIntegrityError(f"入力が存在しない: {path}")
+        raise InputIntegrityError(f"input does not exist: {path}")
     df = pd.read_csv(path)
     _check_columns(df, DFT_EPA_COLUMNS, path)
     observed_status = set(df["status"].astype(str).unique().tolist())
     unexpected = observed_status - DFT_ALLOWED_STATUS
     if unexpected:
         raise InputIntegrityError(
-            f"{path}: status列に想定外の値: {sorted(unexpected)} (許容={sorted(DFT_ALLOWED_STATUS)})"
+            f"{path}: unexpected values in the status column: {sorted(unexpected)} (allowed={sorted(DFT_ALLOWED_STATUS)})"
         )
     df = df.copy()
     df["facet"] = _check_facet_values(df, path, allow_null=False)
@@ -339,13 +339,13 @@ def load_dft_epa(path: Path) -> pd.DataFrame:
 
 
 def load_dft_validation_json(path: Path) -> dict[str, Any]:
-    """12_paper/output/dft_validation_<gen_id>.json（s4出力。transcription値の転記元）。"""
+    """12_paper/output/dft_validation_<gen_id>.json (output of s4. The source of the transcribed values)."""
     if not path.exists():
-        raise InputIntegrityError(f"入力が存在しない: {path}")
+        raise InputIntegrityError(f"input does not exist: {path}")
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     if "tracks" not in data or "structures_D" not in data:
-        raise InputIntegrityError(f"{path}: 期待キー'tracks'/'structures_D'が無い")
+        raise InputIntegrityError(f"{path}: the expected keys 'tracks'/'structures_D' are missing")
     return data
 
 

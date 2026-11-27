@@ -10,9 +10,9 @@
 #SBATCH --time=00:30:00
 #SBATCH --output=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/logs/dryrun_gpu_job_%j.out
 #SBATCH --error=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/logs/dryrun_gpu_job_%j.err
-# 設計図71 §5・依頼の「後段のスクリプトを作るだけ」: 後段スクリプトのドライラン（torch が要るので gpuix の計算ノードで。生成・学習はしない）。
-#   gen_v3_run.sbatch（GEN_DRYRUN=1）を5腕、cx_gen.sbatch（CX_DRYRUN=1）を ctrl・hi22 で実行し、生出力を
-#   V3/logs/dryrun_gen_v3.txt と CX/logs/dryrun_c1x_band.txt に保存する。--time=00:30:00（D3。ドライランは数分）。
+# Dry run of the downstream scripts (torch is needed, so run on a gpuix compute node; nothing is generated or trained).
+#   Runs gen_v3_run.sbatch (GEN_DRYRUN=1) for the five arms and cx_gen.sbatch (CX_DRYRUN=1) for ctrl and hi22, and saves the raw output to
+#   V3/logs/dryrun_gen_v3.txt and CX/logs/dryrun_c1x_band.txt. --time=00:30:00 (a dry run takes a few minutes).
 set -uo pipefail
 RUN=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect
 CX=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-bandhi-causal

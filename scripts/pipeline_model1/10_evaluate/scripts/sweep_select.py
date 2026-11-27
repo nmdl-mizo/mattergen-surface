@@ -1,53 +1,53 @@
 #!/usr/bin/env python3
-"""Stage 10d: 閾値掃引と DFT 候補選別（sweep_select.py）。
+"""Stage 10d: threshold sweep and DFT candidate selection (sweep_select.py).
 
-正本: docs/design/01_pipeline_redesign_strategy.md:514-541（§10）。
-本モジュールはその実装であり、規則の再定義・言い換えはしない。
+Reference: the Stage 10 section of the pipeline redesign document.
+This module is its implementation; the rules are not redefined or reworded.
 
-入力: condfollow.py の点構築ロジックを再利用（raw/postrelax の
-      id/cond/facet/achieved/target/delta。uncond は除外済み）
-      + 10_evaluate/stats/novelty_unique_prerelax_<gen_id>.csv（novel/unique）
-      + 04_dataset/output/sigma_train.json（sigma_train_eV）
+Input: reuses the point construction logic of condfollow.py (raw/postrelax
+      id/cond/facet/achieved/target/delta. uncond is already excluded)
+      + 10_evaluate/stats/novelty_unique_prerelax_<gen_id>.csv (novel/unique)
+      + 04_dataset/output/sigma_train.json (sigma_train_eV)
 
-出力: 10_evaluate/stats/ontarget_sweep_<gen_id>.csv
-      列: evalpoint, scope, scope_value, tol_eV, n, n_ontarget, rate, ci_low, ci_high
-      （掃引は r2 でも変更なし。全構造で行う。フィルタは選別のみに掛かる）
+Output: 10_evaluate/stats/ontarget_sweep_<gen_id>.csv
+      columns: evalpoint, scope, scope_value, tol_eV, n, n_ontarget, rate, ci_low, ci_high
+      (the sweep is unchanged; it is done with all structures. The filter applies only to the selection)
       10_evaluate/stats/dft_candidates_<gen_id>.csv
-      列: id, cond, facet, epa_target, epa_raw, delta_eV, novel, unique, n_atoms,
-      cif_path, n_nonPt（n_nonPt は r2 追加。DFT候補は pure_pt フィルタ後なので
-      全行 0 になるはずだが、G10-10(b) の直接検算用に列として持たせる）
+      columns: id, cond, facet, epa_target, epa_raw, delta_eV, novel, unique, n_atoms,
+      cif_path, n_nonPt (n_nonPt is an added column. The DFT candidates are after the pure_pt filter, so
+      it should be 0 in all rows, but it is kept as a column for the direct check)
       10_evaluate/stats/dft_selection_manifest_<gen_id>.json
-      （filter_counts に pure_pt キーを追加。r2、設計図13 §12 r2-2）
+      (the pure_pt key is added to filter_counts)
 
-r2改訂（2026-08-09、設計図13 §12 r2-2、§3-4点6）: Stage 8 全量実行で 2,944 構造中
-23 構造（31 原子）に非 Pt 混入が判明したため、DFT候補 = pure_pt ∩ novel ∩ unique
-∩ (|Delta|<=tol_select) とした（pure_pt を必須条件に追加）。本条項は Stage 10 を
-一度も実行していない時点で事前登録されている（結果を見てから追加した規則ではない）。
+Revision: because 23 of 2,944 structures (31 atoms) in the full Stage 8 run
+turned out to contain non-Pt atoms, DFT candidates = pure_pt AND novel AND unique
+AND (|Delta|<=tol_select) (pure_pt was added as a required condition). This clause was pre-registered
+at a time when Stage 10 had never been run (it is not a rule added after seeing the results).
 
-実装者判断（委任報告に明記）:
-- dft_candidates.csv に n_nonPt 列を追加した（末尾）。設計図13 §9-1 G10-10(b) の
-  測定手順が「dft_candidates_<GEN>.csv の全行が n_nonPt==0」を awk で検算すると
-  明記しており、これは dft_candidates.csv 自体に n_nonPt 列がある前提の記述
-  （§3-4点8 の列挙にはこの列が無いため、G10-10(b) を文字通り実装するための
-  最小限の追加。pure_pt フィルタにより値は常に0になるはずの自己検証用）。
-- ontarget_sweep の scope は condfollow.py と同じ4種（overall/cond/facet/
-  facet_cond）にした。設計図13 §9-1 G10-4 が「scopeが4種」と明記しており、
-  §3-4 の「cond別×facet別」という記述をこの4種構成で満たすと解釈した。
-- dft_candidates.csv の cif_path は Stage 9 再構成後 CIF
-  （09_reconstruct/output/<gen_id>/<cond>/<id>_recon7L.cif）にした。選別基準
-  (novel/unique/delta) は raw（Stage 7直後構造・Stage 8 raw EPA）で計算するが、
-  Stage 11 のDFT検証が使う構造は「物理的に妥当な7層スラブ」であるべきで、
-  Stage 9 再構成後の構造がそれにあたるため（設計図§3-4点6には cif_path の
-  由来が明記されていない）。
-- ナイフエッジ発火時のプラトー中心探索は、tol_select 近傍だけでなく sweep_grid_eV
-  全域(60点)で候補数曲線を評価し、候補数が一定となる最長の連続区間（tol幅で比較）
-  の中心を採用した（設計図は「プラトー中心」というアルゴリズムの詳細を規定して
-  いないため、実装者判断。移動の有無・測定値は manifest に必ず記録する）。
-- ロバストネス判定（設計図§3-4点4、G10-9）は本モジュールでは計算しない。
-  設計図13 §9-1 G10-9 の「測定手順」列が
-  「ontarget_sweep_<GEN>.csv から3点を抜き...spearmanr を算出」と、
-  gates.py 側での直接算出を明記しているため、dft_selection_manifest.json
-  （設計図§3-4点8で列挙されたキーのみ）には含めない。
+Implementer's decisions:
+- The n_nonPt column was added (at the end) to dft_candidates.csv. The measurement procedure of the
+  gate states that "all rows of dft_candidates_<GEN>.csv have n_nonPt==0" is checked with awk,
+  which presupposes that dft_candidates.csv itself has an n_nonPt column
+  (the listing of the output columns does not have this column, so this is the
+  minimal addition to implement the gate literally; for self-verification, the value should always be 0 because of the pure_pt filter).
+- The scope of ontarget_sweep has the same 4 kinds as condfollow.py (overall/cond/facet/
+  facet_cond). The design states "4 kinds of scope", and
+  the "by cond x by facet" description was interpreted as being satisfied by this 4-kind composition.
+- The cif_path of dft_candidates.csv is the CIF after Stage 9 reconstruction
+  (09_reconstruct/output/<gen_id>/<cond>/<id>_recon7L.cif). The selection criteria
+  (novel/unique/delta) are computed on raw (structures right after Stage 7, Stage 8 raw EPA), but
+  the structures used by the Stage 11 DFT verification should be "physically valid 7-layer slabs", and
+  the structures after Stage 9 reconstruction are those (the design does not state the origin of cif_path).
+- The plateau-centre search when the knife-edge fires evaluates the candidate-count curve over the whole of sweep_grid_eV
+  (60 points), not only near tol_select, and adopts the centre of the longest contiguous interval
+  over which the candidate count is constant (compared by tol width)
+  (the design does not specify the details of the "plateau centre" algorithm, so this is the
+  implementer's decision. Whether it moved and the measured values are always recorded in the manifest).
+- The robustness decision is not computed in this module.
+  The measurement-procedure column of the design states that the 3 points are taken from
+  ontarget_sweep_<GEN>.csv and spearmanr is computed, i.e. a direct computation on the gates.py side, so it is
+  not included in dft_selection_manifest.json
+  (only the keys listed in the design).
 """
 from __future__ import annotations
 
@@ -94,7 +94,7 @@ def sweep_grid(config: dict[str, Any]) -> list[float]:
 
 
 def _scope_groups(points: list[dict[str, Any]]) -> dict[tuple[str, str], list[float]]:
-    """points -> {(scope, scope_value): [delta, ...]}（overall/cond/facet/facet_cond）。"""
+    """points -> {(scope, scope_value): [delta, ...]} (overall/cond/facet/facet_cond)."""
     groups: dict[tuple[str, str], list[float]] = defaultdict(list)
     for p in points:
         groups[("overall", "overall")].append(p["delta"])
@@ -157,16 +157,16 @@ def load_novelty_prerelax(gen_id: str) -> dict[tuple[str, str], dict[str, Any]]:
 def build_dft_candidates(
     gen_id: str, tol_select: float
 ) -> tuple[list[dict[str, Any]], dict[str, int], list[tuple[str, str, float]]]:
-    """DFT候補（pure_pt ∩ novel ∩ unique ∩ |Delta|<=tol_select、評価点raw）を構築する。
+    """Build the DFT candidates (pure_pt AND novel AND unique AND |Delta|<=tol_select, evaluation point raw).
 
-    r2改訂（設計図13 §12 r2-2、§3-4点6）: Stage 8 全量実行で 2,944 構造中 23 構造
-    （31 原子）に非 Pt 混入が判明したため、`pure_pt`（n_nonPt==0）を必須条件に
-    追加した。本条項は Stage 10 を一度も実行していない時点で事前登録されている。
+    Revision: because 23 of 2,944 structures
+    (31 atoms) in the full Stage 8 run turned out to contain non-Pt atoms, `pure_pt` (n_nonPt==0) was added
+    as a required condition. This clause was pre-registered at a time when Stage 10 had never been run.
 
     Returns:
         (candidates, filter_counts, pure_pt_novel_unique_deltas)
-        pure_pt_novel_unique_deltas: (id, cond, delta) の全 pure_pt & novel & unique 行
-        （tol_select 以外の tol でのナイフエッジ/プラトー再計算に使う）。
+        pure_pt_novel_unique_deltas: (id, cond, delta) of all pure_pt & novel & unique rows
+        (used for the knife-edge/plateau recomputation at tols other than tol_select).
     """
     epa_raw_csv = PROJECT_ROOT / "08_epa_raw" / "output" / gen_id / "epa_raw.csv"
     if not epa_raw_csv.exists():
@@ -230,7 +230,7 @@ def build_dft_candidates(
                     "unique": True,
                     "n_atoms": nv["n_atoms"],
                     "cif_path": str(recon_cif),
-                    "n_nonPt": n_nonpt,  # ==0 always (pure_pt filter); r2追加、G10-10(b)の直接検算用
+                    "n_nonPt": n_nonpt,  # ==0 always (pure_pt filter); for the direct check of the gate
                 }
             )
 
@@ -287,8 +287,8 @@ def knife_edge_and_plateau(
 
     plateau_center_eV = None
     if triggered:
-        # 候補数曲線 n_candidates(tol) を sweep_grid_eV 全域で評価し、
-        # 値が一定となる最長の連続区間(tol幅で比較)の中心を採用する。
+        # Evaluate the candidate-count curve n_candidates(tol) over the whole of sweep_grid_eV
+        # and adopt the centre of the longest contiguous interval over which the value is constant (compared by tol width).
         counts = [(tol, _count_at(tol)) for tol in tols_full_grid]
         best_start = best_end = 0
         i = 0
@@ -336,10 +336,10 @@ def run(config: dict[str, Any]) -> None:
     write_sweep_csv(sweep_rows, STATS_DIR / f"ontarget_sweep_{gen_id}.csv")
     print(f"[10d] sweep rows: {len(sweep_rows)} (tol points={len(tols)})")
 
-    # ロバストネス判定(G10-9)は gates.py が ontarget_sweep_<gen_id>.csv から
-    # 直接算出する（設計図13 §9-1 G10-9 の測定手順どおり）。sweep_select.py 側
-    # では計算しない（dft_selection_manifest のスキーマは設計図§3-4点8の
-    # 列挙を厳守し、余分なキーを追加しない）。
+    # The robustness decision is computed directly by gates.py from ontarget_sweep_<gen_id>.csv
+    # (as in the measurement procedure of the design). It is not computed on the
+    # sweep_select.py side (the schema of dft_selection_manifest follows the
+    # listing in the design strictly, and no extra keys are added).
 
     o_cfg = config["evaluate"]["ontarget"]
     tol_select_sigma = o_cfg["tol_select_sigma"]

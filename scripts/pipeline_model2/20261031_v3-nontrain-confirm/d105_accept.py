@@ -1,13 +1,13 @@
 #!/usr/bin/python3 -I
-"""d105_accept.py — 設計図105 AC-3・AC-4 の機械検査（標準ライブラリのみ。統括機で /usr/bin/python3 -I。読み取り専用）。
-  ac3: 生成 30 ジョブ（seed 45〜54 × L3・L4・U）の samples.csv が 128 行・N 列が n_seq.csv の先頭 128 行と一致・gen_meta の ckpt.path が v3 学習 seed 42 の出力下で epoch 664 / global_step 8645・
-       seed/gs/target/n_samples が腕の設定どおり・ALL_DONE と gen_*_DONE=0・spec_card_gate ログの最終行が `SPEC_CARD: PASS`。
-  ac4: R105/results/eval_samples.csv が 3,840 行、broken_post 偽の行は match_split が 7 値のいずれか（空なし）、真の行は空。
-rc 0=PASS / 1=FAIL。使い方: d105_accept.py ac3|ac4
+"""d105_accept.py - mechanical checks of the generation and aggregation outputs (standard library only; run with /usr/bin/python3 -I on the login host; read-only).
+  ac3: for the 30 generation jobs (seeds 45-54 x L3, L4, U): samples.csv has 128 rows, the N column equals the first 128 rows of n_seq.csv, ckpt.path of gen_meta is under the output of v3 training seed 42 with epoch 664 / global_step 8645,
+       seed/gs/target/n_samples are as set for the arm, ALL_DONE and gen_*_DONE=0 exist, and the last line of the spec_card_gate log is `SPEC_CARD: PASS`.
+  ac4: R105/results/eval_samples.csv has 3,840 rows, rows with broken_post false have one of the 7 values of match_split (none empty), and rows with true have it empty.
+rc 0=PASS / 1=FAIL. Usage: d105_accept.py ac3|ac4
 """
 import csv, json, os, sys
 R = next((c for c in ("${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm", "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm") if os.path.isdir(c)), "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm")
-CK = "${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/"
+CK = "${MATTERGEN_MODEL2}/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/"
 T = json.load(open(f"{R}/results/targets.json"))
 SPLIT7 = ("unassignable", "multi_split", "train", "val", "test", "enum_other", "novel")
 CFG = {"L3": (2.0, T["t_3"]), "L4": (2.0, T["t_4"]), "U": (0.0, T["t_2"])}
@@ -29,7 +29,7 @@ def ac3():
                       os.path.exists(f"{d}/ALL_DONE"), open(f"{R}/logs/gen_s{s}_{a}_DONE").read().strip() == "0",
                       open(f"{R}/logs/spec_card_gate_s{s}_{a}.log").read().strip().splitlines()[-1] == "SPEC_CARD: PASS"]
             except Exception as e:
-                ok = [False]; print(f"{tag}: 例外 {e}")
+                ok = [False]; print(f"{tag}: exception {e}")
             print(f"{tag}: {'PASS' if all(ok) else 'FAIL'} {ok}")
             if not all(ok): fail.append(tag)
     print("AC-3:", "PASS" if not fail else f"FAIL {fail}"); return 1 if fail else 0
@@ -37,5 +37,5 @@ def ac4():
     p = f"{R}/results/eval_samples.csv"; rows = list(csv.DictReader(open(p)))
     bad = [r for r in rows if (r["broken_post"] == "True") != (r["match_split"] == "") or (r["match_split"] != "" and r["match_split"] not in SPLIT7)]
     ok = len(rows) == 3840 and not bad
-    print(f"AC-4: rows={len(rows)} 違反={len(bad)} -> {'PASS' if ok else 'FAIL'}"); return 0 if ok else 1
+    print(f"ac4: rows={len(rows)} violations={len(bad)} -> {'PASS' if ok else 'FAIL'}"); return 0 if ok else 1
 sys.exit({"ac3": ac3, "ac4": ac4}[sys.argv[1]]())

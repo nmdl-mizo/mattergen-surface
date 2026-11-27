@@ -5,7 +5,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=2000M
-# 設計図105 AC-2: seed 45〜54 の n_seq.csv を作る CPU ジョブ（d105_nseq.py。partition は投入側 CLI: -p ix14-23、--time は付けない）。
+# CPU job that makes n_seq.csv for the seeds 45-54 (d105_nseq.py. The partition is given on the submitting CLI: -p ix14-23; --time is not given).
 set -uo pipefail
 NFS=${PROJECT_ROOT}
 RUN=$NFS/fcc-surface/runs/20261031_v3-nontrain-confirm

@@ -1,35 +1,35 @@
-"""緩和前の対称等価重複を除く（型(a)幾何重複のみ、multi-key fingerprint + exact SM）。
+"""Remove symmetry-equivalent duplicates before relaxation (type (a) geometric duplicates only; multi-key fingerprint + exact StructureMatcher).
 
-G2 FAIL (Job 1691238, 2026-08-07): rough mode の距離集合ハッシュ単独では
-vac2_ad2 内のホモメトリック衝突を分離できず、50サンプル中13件 false merge。
-対応: Multi-key fingerprint (n_atoms, n_vac, n_ad, site_types, dist_hash) で
-バケット化した上で、バケット内は常に pymatgen StructureMatcher による exact
-判定を行う（rough単独運用は廃止）。
+Rationale: the distance-set hash of the rough mode alone could not separate
+homometric collisions within vac2_ad2 (13 false merges out of 50 samples).
+Fix: bucket by the multi-key fingerprint (n_atoms, n_vac, n_ad, site_types, dist_hash),
+then always run an exact pymatgen StructureMatcher decision inside each
+bucket (rough-only operation is abolished).
 
-最終的な厳密 dedup（型(b)=緩和後に同一極小へ収束する重複）は post-relax stage で別途行う。
+The final strict dedup (type (b) = duplicates converging to the same minimum after relaxation) is done separately in the post-relax stage.
 
-移植元: ${PROJECT_ROOT}/MatterGen_Pt_v2/01_make_structures/scripts/dedup_pre_relax.py
-移植先: pt-surface-model-for-paper 02_dedup（Stage 2）
-移植時の変更（docs/design/13_stage1_enumerate_stage2_dedup.md 準拠）:
-- SM設定（--exact時に使用）を config["sm_presets"]["dedup_prerelax"] からyaml注入
-- 入力ディレクトリを 01_enumerate/output/{facet}_sym, {facet}_asym の両方（sym+asym混合）に変更
-- 入力CIFのソート順を決定論的に固定（sorted(glob(...)) で名前順、旧実装から継承しつつ facet 別に統合）
-- 出力ディレクトリを 02_dedup/output/ に変更
-- asym版（01b_make_structures_asym/scripts/dedup_pre_relax_asym.py）にあった num_atoms 列の
-  明示記録を、sym/asym統合版のこのスクリプトにも追加
+Ported from: ${PROJECT_ROOT}/MatterGen_Pt_v2/01_make_structures/scripts/dedup_pre_relax.py
+Ported to: the fragment-cell model pipeline, stage 02_dedup
+Changes made when porting:
+- SM settings (used with --exact) are injected from yaml via config["sm_presets"]["dedup_prerelax"]
+- Input directories changed to both 01_enumerate/output/{facet}_sym and {facet}_asym (sym+asym mixed)
+- Input CIF order fixed deterministically (sorted(glob(...)) by name; inherited from the old implementation, merged per facet)
+- Output directory changed to 02_dedup/output/
+- The explicit num_atoms column record of the asym version (01b_make_structures_asym/scripts/dedup_pre_relax_asym.py)
+  is also added to this merged sym/asym script
 
-G2 FAIL対応時の変更（docs/design/04_stage2_dedup_multikey_v2.md 準拠）:
-- fingerprint を multi-key 化: (n_atoms, n_vac, n_ad, site_types, dist_hash)
-  - n_vac/n_ad は 01_enumerate/output/enumerate_ledger.csv から join
-  - site_types は site_type_recovery.py で CIF 内の adatom コメントから復元
-- --exact を削除（常に exact = SM 検算、rough単独運用を封じる）
-- --fingerprint-only を追加（デバッグ・実測用、SMを通さずバケット結果のみ出力）
-- --calibration を追加（既知等価/非等価ペアの SM 検算、yamlの sm_presets.calibration_pairs）
-- バケット単位で Pool に SM 検算を投げる（バケット並列化）
+Changes made for the multi-key fix:
+- Fingerprint made multi-key: (n_atoms, n_vac, n_ad, site_types, dist_hash)
+  - n_vac/n_ad are joined from 01_enumerate/output/enumerate_ledger.csv
+  - site_types are recovered from the adatom comments in the CIF by site_type_recovery.py
+- --exact removed (always exact = SM check; rough-only operation is blocked)
+- --fingerprint-only added (for debugging and measurement; prints bucket results only, without SM)
+- --calibration added (SM check of known equivalent/non-equivalent pairs, sm_presets.calibration_pairs in yaml)
+- SM checks are dispatched to a Pool per bucket (bucket-level parallelism)
 
-使い方: python dedup.py --config <pipeline.yaml> <111|100|110|all> [--nproc N]
+Usage: python dedup.py --config <pipeline.yaml> <111|100|110|all> [--nproc N]
         [--fingerprint-only] [--calibration]
-出力:   02_dedup/output/<facet>_groups.csv (facet,group_id,representative,member,num_atoms)
+Output: 02_dedup/output/<facet>_groups.csv (facet,group_id,representative,member,num_atoms)
 """
 import sys
 import glob
@@ -65,8 +65,8 @@ def load_config(config_path):
 
 
 def list_cifs(facet):
-    """01_enumerate/output/{facet}_sym と {facet}_asym の両方(sym+asym混合)から
-    CIFを集める。ソート順を決定論的に固定する（D3実装要件: 代表選択の順序依存を排除）。
+    """Collect CIFs from both 01_enumerate/output/{facet}_sym and {facet}_asym (sym+asym mixed).
+    The sort order is fixed deterministically (removes order dependence of representative selection).
     """
     base_sym = PROJECT_ROOT / "01_enumerate" / "output" / f"{facet}_sym"
     base_asym = PROJECT_ROOT / "01_enumerate" / "output" / f"{facet}_asym"
@@ -77,9 +77,9 @@ def list_cifs(facet):
 
 
 def load_ledger(ledger_path):
-    """01_enumerate/output/enumerate_ledger.csv を filename -> row dict にする。
+    """Turn 01_enumerate/output/enumerate_ledger.csv into a filename -> row dict.
 
-    filename列 (basename) は40799行全体でユニーク(facet接頭辞込みのため)。
+    The filename column (basename) is unique over all 40799 rows (it includes the facet prefix).
     """
     path = Path(ledger_path)
     if not path.is_absolute():
@@ -94,7 +94,7 @@ def load_ledger(ledger_path):
 
 
 def join_ledger(cifs, ledger, facet):
-    """CIFパスのbasenameで台帳をjoinする。失敗許容0（サイレント欠落禁止）。
+    """Join the ledger on the CIF path basename. Zero tolerated failures (no silent drops).
 
     Returns:
         list[(path, ledger_row)]
@@ -128,10 +128,10 @@ def fp_one(args):
         a = ase_read(path)
         d = a.get_all_distances(mic=True)
         n = d.shape[0]
-        # per-atom 距離プロファイル: 各原子の他原子への距離をソートして1行とし、
-        # 行を辞書順ソートして正準化(原子ラベル順序に非依存)する。
-        # 全対距離を1本のベクトルに平坦化する旧方式(dist_hash分離力不足)からの置換
-        # (docs/reviews/2026-08-07_stage2-dedup-strategist-round2.md 論点3)。
+        # per-atom distance profile: sort each atom's distances to the other atoms into one row,
+        # then sort the rows lexicographically to canonicalize (independent of atom label order).
+        # This replaces the old scheme that flattened all pair distances into one vector
+        # (dist_hash lacked separating power).
         m = np.sort(np.round(d + np.eye(n) * 1e9, 2), axis=1)[:, :-1]
         m = m[np.lexsort(m.T[::-1])]
         dist_hash = hashlib.md5(np.ascontiguousarray(m).tobytes()).hexdigest()
@@ -144,17 +144,17 @@ def fp_one(args):
 
 
 def _sm_cluster_one_bucket(args):
-    """1バケット分の greedy leader clustering (逐次、SM.fit)。
+    """Greedy leader clustering of one bucket (sequential, SM.fit).
 
-    バケット並列化の単位。単一構造バケットは呼び出し元で SM を通さず処理する
-    (設計図1.5)。ここに渡されるのは members>=2 のバケットのみ。
+    The unit of bucket-level parallelism. Single-structure buckets are handled by the caller without SM
+    (see the design document). Only buckets with members>=2 are passed here.
 
     Args:
         args: (bucket_key, members, sm_cfg)
 
     Returns:
         (bucket_key, [(local_gid, rep, member), ...], n_clusters)
-        local_gid は 0-origin、呼び出し元でオフセットを加算する。
+        local_gid is 0-origin; the caller adds the offset.
     """
     bucket_key, members, sm_cfg = args
     from pymatgen.io.ase import AseAtomsAdaptor
@@ -203,9 +203,9 @@ def dedup_facet(facet, nproc, sm_cfg, out_dir, ledger, fingerprint_only=False, b
 
     if fingerprint_only:
         hist = Counter(len(m) for m in buckets.values())
-        print(f"[{facet}] fingerprint-only: 元={len(cifs)} バケット数={len(buckets)}  "
-              f"バケットサイズ分布={dict(sorted(hist.items()))}  err={errs}  "
-              f"所要={t_fp:.1f}s(nproc={nproc})")
+        print(f"[{facet}] fingerprint-only: original={len(cifs)} buckets={len(buckets)}  "
+              f"bucket size distribution={dict(sorted(hist.items()))}  err={errs}  "
+              f"elapsed={t_fp:.1f}s(nproc={nproc})")
         return len(cifs), len(buckets)
 
     rows = []   # (group_id, rep, member)
@@ -215,14 +215,14 @@ def dedup_facet(facet, nproc, sm_cfg, out_dir, ledger, fingerprint_only=False, b
     singleton_keys = [k for k, m in buckets.items() if len(m) == 1]
     multi_keys = [k for k, m in buckets.items() if len(m) > 1]
 
-    # 単一構造バケットは SM を通さず即返し（現行と同じ、設計図1.5）
+    # Single-structure buckets are returned immediately without SM (same as the current behaviour)
     for k in singleton_keys:
         p = buckets[k][0]
         reps.append(p)
         rows.append((gid, p, p))
         gid += 1
 
-    # 複数構造バケットはバケット単位で SM 検算（バケット並列化、設計図1.5）
+    # Multi-structure buckets are checked with SM per bucket (bucket-level parallelism)
     if multi_keys:
         tasks = [(k, buckets[k], sm_cfg) for k in multi_keys]
         if bucket_parallel and len(tasks) > 1:
@@ -243,14 +243,14 @@ def dedup_facet(facet, nproc, sm_cfg, out_dir, ledger, fingerprint_only=False, b
         for gid_, rep_, mem_ in rows:
             w.writerow([facet, gid_, rep_, mem_, natoms_of.get(rep_, -1)])
     t_total = time.time() - t0
-    print(f"[{facet}] 元={len(cifs)} → ユニーク代表={len(reps)}  "
-          f"削減={100*(1-len(reps)/max(1,len(cifs))):.1f}%  err={errs}  "
-          f"所要={t_total:.1f}s(fp={t_fp:.1f}s, nproc={nproc}, mode=exact multi-key)")
+    print(f"[{facet}] original={len(cifs)} -> unique representatives={len(reps)}  "
+          f"reduction={100*(1-len(reps)/max(1,len(cifs))):.1f}%  err={errs}  "
+          f"elapsed={t_total:.1f}s(fp={t_fp:.1f}s, nproc={nproc}, mode=exact multi-key)")
     return len(cifs), len(reps)
 
 
 def run_calibration(config):
-    """既知等価/非等価ペアを SM で検算する（--calibration、設計図1.6）。
+    """Check known equivalent/non-equivalent pairs with SM (--calibration).
 
     Returns:
         True if all pairs behaved as expected, False otherwise.
@@ -297,9 +297,9 @@ if __name__ == "__main__":
     ap.add_argument("facet", choices=["111", "100", "110", "all"])
     ap.add_argument("--nproc", type=int, default=8)
     ap.add_argument("--fingerprint-only", action="store_true",
-                     help="SMを通さずfingerprintバケット結果のみ出力(デバッグ・実測用)")
+                     help="print only fingerprint bucket results, without SM (for debugging and measurement)")
     ap.add_argument("--calibration", action="store_true",
-                     help="yamlの校正ペアをSMで検算して終了(本実行はしない)")
+                     help="check the calibration pairs in yaml with SM, then exit (no production run)")
     args = ap.parse_args()
 
     config = load_config(args.config)
@@ -326,5 +326,5 @@ if __name__ == "__main__":
         )
         ti += a; to += b
     if len(targets) > 1:
-        label = "バケット数" if args.fingerprint_only else "ユニーク代表"
-        print(f"\n合計: {ti} → {to} ({label})  削減={100*(1-to/max(1,ti)):.1f}%")
+        label = "buckets" if args.fingerprint_only else "unique representatives"
+        print(f"\nTotal: {ti} -> {to} ({label})  reduction={100*(1-to/max(1,ti)):.1f}%")

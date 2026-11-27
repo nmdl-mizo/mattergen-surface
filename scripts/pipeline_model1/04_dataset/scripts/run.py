@@ -11,7 +11,7 @@ Usage:
 Design reference: docs/design/01_pipeline_redesign_strategy.md §3 Stage 4
 
 NOTE: Step 4 (EPA label) performs MACE single-point calculations and should
-be run on a GPU node (gpuix), per project rule (CLAUDE.md "MLIPルール").
+be run on a GPU node (gpuix), per project rule (project MLIP rule).
 It is not executed as part of this implementation task; only syntax-checked.
 """
 

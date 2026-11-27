@@ -1,11 +1,11 @@
-# R2 窓幅の感度（設計図129 A-2）
+# R2 Sensitivity to the window width
 
-- 出典: ${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/eval_samples.csv（10 seed 標本、学習 seed 42、生成 seed 45-54）。階層 all、hit = [broken_post 偽] ∧ |gamma_post − t_k| ≤ a
-- 条件付き = 腕 L_k の窓内率、無条件 = 腕 U を t_k で判定した窓内率。分母は各 1280（10 seed × 128）
-- mean(d_s) と区間は A-1 と同じ cluster bootstrap（random.Random(20261112)、B=10000、seed の添字を復元抽出、2.5/97.5 パーセンタイル）
-- a=0.10 の行は v105_gate.md の値（L3 284/1280 対 92/1280、L4 230/1280 対 19/1280）と一致しなければならない（AC-A2）
+- Source: ${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/eval_samples.csv (10-seed sample, training seed 42, generation seeds 45-54). Stratum all, hit = [broken_post is false] ∧ |gamma_post − t_k| ≤ a
+- Conditioned = in-window rate of arm L_k; unconditional = in-window rate of arm U judged at t_k. The denominator is 1280 for each (10 seeds × 128)
+- mean(d_s) and the interval use the same cluster bootstrap as R1 (random.Random(20261112), B=10000, resampling the seed indices, 2.5/97.5 percentiles)
+- The row for a=0.10 must agree with the values in v105_gate.md (L3 284/1280 vs 92/1280, L4 230/1280 vs 19/1280)
 
-| k | 半幅 a | 条件付き x/n | 無条件 x/n | mean(d_s) | cluster bootstrap 95% | #(d_s>0) | #(d_s<0) | #(d_s=0) |
+| k | half-width a | conditioned x/n | unconditional x/n | mean(d_s) | cluster bootstrap 95% | #(d_s>0) | #(d_s<0) | #(d_s=0) |
 |---|---|---|---|---|---|---|---|---|
 | 3 | 0.05 | 189/1280 (0.1477) | 61/1280 (0.0477) | +0.1000 | [+0.0844, +0.1156] | 10 | 0 | 0 |
 | 3 | 0.10 | 284/1280 (0.2219) | 92/1280 (0.0719) | +0.1500 | [+0.1305, +0.1703] | 10 | 0 | 0 |

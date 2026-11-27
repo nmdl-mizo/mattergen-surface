@@ -15,7 +15,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)  # paperfig.py copy (identical to ~/.claude/skills/paper-figures/assets/paperfig.py v1.1.0)
+sys.path.insert(0, HERE)  # paperfig.py copy (identical to scripts/figures/paperfig.py v1.1.0)
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt

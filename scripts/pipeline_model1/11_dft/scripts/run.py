@@ -2,34 +2,34 @@
 """Stage 11 (DFT) entrypoint. Dispatches on --substage.
 
 Invoked by `python runner.py --stage 11_dft --stage-args "--substage <X>"`
-(design 14 §3-1). Direct execution is against project convention (CLAUDE.md
-実行規律) but this script itself has no manifest-recording side effects of
+Direct execution is against project
+convention (execution rules) but this script itself has no manifest-recording side effects of
 its own -- that is runner.py's job.
 
 --substage prep     : candidate selection + VASP input generation + job
                        script generation (statically, no submission).
                        `--track {D,healed,all}` selects which subset of the
-                       10d candidates prep operates on (design 20 §3.4).
+                       10d candidates prep operates on.
                        CLI default follows project convention (no bare CLI
-                       default value; CLAUDE.md 実行規律): if `--track` is
+                       default value; project execution rule): if `--track` is
                        omitted, the value comes from `config.dft.track`.
 --substage collect --track {D,healed} [--extra-ids id1,id2,...]
-                     : 設計図25 r1 §3-2 E-3。parse SLURM-completed OUTCARs ->
+                     : parse SLURM-completed OUTCARs ->
                        dft_epa_{track}.csv + mace_vs_dft_stats_{track}.json.
-                       `--track` は必須（省略時は例外。yaml/manifestへの
-                       フォールバックなし）。`selected` は
-                       `track_assignment.csv` の `(id,cond)` の組で `track`
-                       列が一致する行から直接構成する
-                       （`stage11_selection_manifest.json` は読まない。
-                       r0では可変manifestに依存しトラックDのcollectが
-                       実行不能になる欠陥があった）。choicesはprepと揃えて
-                       `{D,healed,all,V}` を許容するが、track_assignment.csv
-                       ベースの選択は `D`/`healed` のみ対応
-                       （`all`/`V`はcollectでは未定義・例外）。
-                       `--extra-ids` は `sp-prep-from-relax` と同じ意味
-                       （id指定でトラック外の候補を明示的に追加。今回は
-                       `gen_37`）。
---substage sp-from-relax --id <id> --cond <cond>
+                       `--track` is required (an exception if omitted; no
+                       fallback to yaml/manifest). `selected` is
+                       built directly from the rows of
+                       `track_assignment.csv` whose `track`
+                       column matches, by the pair `(id,cond)`
+                       (`stage11_selection_manifest.json` is not read.
+                       The initial version depended on a variable manifest, which made collect for Track D
+                       impossible to run). The choices are aligned with prep and allow
+                       `{D,healed,all,V}`, but selection based on track_assignment.csv
+                       supports only `D`/`healed`
+                       (`all`/`V` are undefined in collect and raise an exception).
+                       `--extra-ids` has the same meaning as in `sp-prep-from-relax`
+                       (explicitly adds a candidate outside the track by id; this time
+                       `gen_37`).
                      : runtime helper invoked *by the array task script*
                        from inside a running SLURM job, after the relax
                        CONTCAR exists. Not part of the statge's own
@@ -41,12 +41,12 @@ its own -- that is runner.py's job.
                        "no direct script execution" discipline is *not*
                        enforced for the array task (it runs on a compute
                        node outside runner.py's reach by design; see design
-                       14 §3-1 "SLURM への投入・監視はステージ外のジョブ運用").
+                       14 §3-1: job submission and monitoring are operated outside the stage).
 --substage sp-prep-from-relax [--track {D,healed}] [--extra-ids id1,id2,...]
                                [--exclude-ids id1,id2,...]
-                     : design 24 §3-1 (fix A) / §3-5 D-1 (fix D, r2). Recovery
-                       path for the compute-node ase-missing failure (design
-                       24 §2-1): batch-generates SP inputs for all
+                     : Recovery path (fix A / fix D). Recovery
+                       path for the compute-node ase-missing failure
+                       (see above): batch-generates SP inputs for all
                        relax-completed candidates of the given `--track`
                        (+ --extra-ids, - --exclude-ids) on the orchestrator
                        host (where ase resolves via PATH), instead of on the
@@ -54,35 +54,35 @@ its own -- that is runner.py's job.
                        (backward-compatible with the r0/r1 call convention).
                        Only values in `collect._TRACK_ASSIGNMENT_SUPPORTED_
                        TRACKS` ('D'/'healed') are accepted; 'all'/'V' (valid
-                       for `prep`) exit non-zero here (design 24 §3-5 D-1
-                       point 2, no independent allow-list, LESSONS C7).
+                       for `prep`) exit non-zero here (no
+                       independent allow-list).
                        `--exclude-ids` removes ids from the confirmed target
                        set (e.g. 'gen_37' whose SP already exists); unknown/
-                       ambiguous exclude ids exit non-zero (LESSONS C1).
+                       ambiguous exclude ids exit non-zero.
                        Runs via `python runner.py --stage 11_dft` like
                        `prep`/`collect` (statically, no SLURM submission of
                        its own).
 --substage post-novelty --mode {calibrate,regress,apply,c13-probe}
-                     : design 22 §3-1/§5. DFT 後 novelty 再判定と F-N1/F-N2
-                       較正（設計図18 §5 のフェーズ4）。`--mode` は必須
-                       （yaml 対応なし。`--substage` 自体と同じ「必須の
-                       サブセレクタ」規約。CLAUDE.md 実行規律のCLIデフォルト
-                       禁止はチューニング可能なパラメータに対するものであり、
-                       本引数はそれに当たらない）。
-                       calibrate: F-N1/F-N2 較正（DFT不要、先に実行）。
-                       regress:   topn/ 全件で既存 novelty_unique_postrelax
-                                  との回帰一致を確認（DFT不要）。
-                       apply:     DFT 緩和後 CONTCAR（トラックD 18件）の
-                                  本判定（calibrate が両方 PASS 済みが前提）。
+                     : Re-decision of novelty after DFT and calibration of the two novelty
+                       thresholds. `--mode` is required
+                       (no yaml counterpart. The same convention of a required
+                       sub-selector as `--substage` itself. The prohibition of CLI defaults in the project execution rule
+                       applies to tunable parameters,
+                       and this argument is not one of them).
+                       calibrate: calibration of the two thresholds (no DFT needed; run first).
+                       regress:   check regression agreement with the existing novelty_unique_postrelax
+                                  on all of topn/ (no DFT needed).
+                       apply:     the actual decision on the CONTCARs after DFT relaxation (Track D, 18 structures)
+                                  (assumes that calibrate has passed both).
 --substage sigma-probe-prep
-                     : 設計図25 §3-3 修正G（入力準備のみ。ジョブ投入は
-                       スコープ外）。既存 Track D の `sp/*/*/OUTCAR` を
-                       再走査して -TS/atom 絶対値最大の候補を再特定し
-                       (A-E11)、その候補の既存SP入力(POSCAR/POTCAR/
-                       KPOINTS)をコピー・INCARのみアーム別
-                       (sigma005/tetra)に書き換えて
-                       `sp_sigma_probe/{arm}/{cond}/{id}/` へ書く。
-                       `sp/`/`relax/` 配下には一切書き込まない。
+                     : Input preparation only (job submission is
+                       out of scope). Re-scan the `sp/*/*/OUTCAR` of the existing Track D,
+                       re-identify the candidate with the largest absolute -TS/atom
+                       and copy its existing SP inputs (POSCAR/POTCAR/
+                       KPOINTS), rewrite only the INCAR per arm
+                       (sigma005/tetra),
+                       and write to `sp_sigma_probe/{arm}/{cond}/{id}/`.
+                       Nothing is written under `sp/`/`relax/`.
 """
 from __future__ import annotations
 
@@ -213,10 +213,10 @@ def main() -> None:
     elif args.substage == "sp-prep-from-relax":
         extra_ids = [x for x in (args.extra_ids or "").split(",") if x]
         exclude_ids = [x for x in (args.exclude_ids or "").split(",") if x]
-        # 設計図24 §3-5 D-2: 既定値は --track D（後方互換。既存の呼び出し方
-        # （--track を与えない r0/r1 の呼び出し）が挙動を変えないこと）。共有
-        # --track 引数自体の argparse 既定値（None）は prep の yaml フォール
-        # バック分岐に使われているため変更しない。
+        # The default is --track D (backward compatible: the behaviour of existing calls
+        # (calls without --track) must not change). The argparse default (None) of the shared
+        # --track argument itself is used by the yaml fallback
+        # branch of prep, so it is not changed.
         track = args.track if args.track is not None else "D"
         make_inputs.run_sp_prep_from_relax(
             config, extra_ids, track=track, exclude_ids=exclude_ids

@@ -381,7 +381,7 @@
   "gen_id": "gen-epasurf-ts1002-20261111",
   "lost": {
     "lost_breakdown": {
-      "facet_known_but_no_EPA_post(10a未収束・範囲外除外・欠損)": {
+      "facet_known_but_no_EPA_post_unconverged_out_of_range_or_missing": {
         "-4.3": 0,
         "-4.4": 2,
         "-4.5": 0,
@@ -547,7 +547,7 @@
     "n_rows_relax_generated_summary_original": 2929,
     "n_unconverged": 0,
     "n_unconverged_total": 0,
-    "note": "落とした行は要求としては miss（gate127.py は post_relax_epa.csv に EPA_post が無い要求を miss と数える）",
+    "note": "Dropped rows count as misses for the requirement (gate127.py counts a requested row without EPA_post in post_relax_epa.csv as a miss)",
     "novelty_present": true,
     "report_only": false,
     "root": "${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/pm_copy"

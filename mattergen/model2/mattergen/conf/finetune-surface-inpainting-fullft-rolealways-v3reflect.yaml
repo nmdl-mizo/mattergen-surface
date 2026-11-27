@@ -1,0 +1,33 @@
+# Copy of finetune-surface-inpainting-fullft-rolealways.yaml (earlier variant). The only differences are the following:
+#   - the default output name is Pt_110_gammaabs_cell24_v3reflect
+#   - diffusion_module is surface_inpainting_rolealways-v3reflect (corruption pos is SurfaceReflectedVESDE, loss is
+#     SurfaceReflectMaterialsLoss; corruption is written directly in the diffusion_module yaml, so the
+#     lightning_module/diffusion_module/corruption line was removed from defaults)
+#   - trainer is surface_fullft_periodic-v3reflect (a copy with identical content)
+# lr 1e-4, 750 epochs, full fine-tuning, seed 42 (+seed=42 on the CLI), batch 16 x accumulate 4 (CLI) are as before.
+# The three original yaml files are not modified.
+# Bulk-fixed Pt-surface inpainting fine-tune (2x4 cell, full fine-tuning, role always-conditional, z reflected).
+hydra:
+  run:
+    dir: ${oc.env:OUTPUT_DIR,outputs/Pt_110_gammaabs_cell24_v3reflect}
+
+defaults:
+  - data_module: surface_inpainting
+  - trainer: surface_fullft_periodic-v3reflect
+  - lightning_module: sf
+  - lightning_module/diffusion_module: surface_inpainting_rolealways-v3reflect
+  - lightning_module/diffusion_module/model: mattergen
+  - adapter: surface_inpainting
+  - _self_
+
+trainer:
+  max_epochs: 750
+  logger:
+    job_type: train_finetune
+
+adapter:
+  full_finetuning: true
+
+lightning_module:
+  optimizer_partial:
+    lr: 1e-4

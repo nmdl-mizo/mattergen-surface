@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
-"""Stage 10g: 生成構造の Δγ_MACE 表・自己検査 W1〜W5・DFT 候補選定（CPU）。
+"""Stage 10g: Delta-gamma_MACE table of the generated structures, self-checks W1-W5, and DFT candidate selection (CPU).
 
-設計図38 §3-0（量の定義）・§3-3（手順）・§9（ゲート G38-0〜G38-2）。
-docs/design/38_delta_gamma_and_110_dft_check.md が正本。式・閾値・ラベル規則をここで言い換えない。
+Definition of the quantity, procedure and gates are as in the design document of the Delta-gamma analysis.
+That design document is the reference. The formulas, thresholds and label rules are not reworded here.
 
   Δγ_MACE(s) = [E_slab(s) − E_ref,f − (N(s) − N_ref,f)·μ_MACE] / A_f × 16.02176634   [J/m²]
-  N = N_top + nfix。N_ref,f = 清浄スラブの原子数（63）。A_f = |a×b|（清浄スラブのセル）
+  N = N_top + nfix. N_ref,f = number of atoms of the clean slab (63). A_f = |a x b| (cell of the clean slab)
 
-入力（すべて自己完結。旧環境は読まない）:
+Input (everything is self-contained; the old environment is not read):
   10_evaluate/output/<gen>/relax_generated_summary.csv, post_relax_epa.csv, relax/converged/**
   10_evaluate/stats/novelty_unique_postrelax_<gen>.csv
-  10_evaluate/output/<gen>/<reference_relax.out_subdir>/（10f の出力）
-  00_raw/output/bulk_epa.json（μ_MACE）、03_relax/output/relax_summary.csv・04_dataset/output/dataset.csv
-出力: 10_evaluate/output/<gen>/delta_gamma/
+  10_evaluate/output/<gen>/<reference_relax.out_subdir>/ (output of 10f)
+  00_raw/output/bulk_epa.json (mu_MACE), 03_relax/output/relax_summary.csv, 04_dataset/output/dataset.csv
+Output: 10_evaluate/output/<gen>/delta_gamma/
   delta_gamma_mace.csv, delta_gamma_thresholds.json, dft_candidates_G.csv,
   delta_gamma_train.csv, delta_gamma_mace_verdict.json
 
-自己検査（W1〜W5）が FAIL なら、verdict JSON だけを書いて（他の出力は書かず）非ゼロ終了する
-（実装者判断: FAIL の証拠を残し、Track G --part cand が C25 で止まれるようにするため）。
+If a self-check (W1-W5) is FAIL, write only the verdict JSON (no other output) and exit non-zero
+(implementer's decision: to leave the evidence of the FAIL so that the downstream candidate step can stop).
 
-MACE は μ の歪み感度の 4 原子単点（CPU）にだけ使う。GPU ジョブ内（10f の直後）で実行する。
-呼び出し: run.py の --substage 10g。直接実行は禁止（runner.py 経由）。
-閾値・パスは yaml（evaluate.delta_gamma・evaluate.reference_relax・evaluate.novelty）から読む。
+MACE is used only for the 4-atom single point (CPU) of the strain sensitivity of mu. It is run inside the GPU job (right after 10f).
+Call: --substage 10g of run.py. Direct execution is prohibited (go through runner.py).
+Thresholds and paths are read from yaml (evaluate.delta_gamma, evaluate.reference_relax, evaluate.novelty).
 """
 from __future__ import annotations
 
@@ -50,23 +50,23 @@ KEY = ["id", "cond"]
 
 
 # ============================================================================
-# 純関数（合成入力でテストできる部分）
+# pure functions (the part that can be tested with synthetic input)
 # ============================================================================
 
 
 def dgamma_Jm2(
     e_slab: Any, e_ref: float, n: Any, n_ref: int, mu: float, area_A2: float, conv: float
 ) -> Any:
-    """§3-0: Δγ_MACE = [E_slab − E_ref − (N − N_ref)·μ] / A × conv。numpy 配列も可。"""
+    """Delta-gamma_MACE = [E_slab - E_ref - (N - N_ref)*mu] / A * conv. numpy arrays are also accepted."""
     return (np.asarray(e_slab, dtype=float) - e_ref - (np.asarray(n, dtype=float) - n_ref) * mu) / area_A2 * conv
 
 
 def lower_layer_check(atoms: Any, ref: Any, nfix: int, tol_A: float) -> tuple[float, bool, bool]:
-    """W4: 生成スラブの z 下位 nfix 原子を清浄スラブの下位 nfix 原子と最近接で対応付ける（周期境界は
-    ase の mic ＝ get_distances）。戻り値 (最大変位 Å, 全単射か, 一致か)。
+    """W4: match the lowest nfix atoms in z of the generated slab to the lowest nfix atoms of the clean slab by nearest neighbour (periodic boundary is
+    the mic of ase = get_distances). Returns (maximum displacement in A, whether it is a bijection, whether it matches).
 
-    一致の同値関係は「原子ごとの対応」（最近接が全単射で、各原子の変位 ≤ tol）。集合一致（ソート後の
-    比較）で代用しない（LESSONS C12）。
+    The equivalence relation of "match" is "atom-by-atom correspondence" (the nearest neighbours are a bijection and the displacement of each atom <= tol). It is not
+    replaced by set matching (comparison after sorting).
     """
     from ase.geometry import get_distances
 
@@ -88,8 +88,8 @@ def compute_rows(
     conv: float,
     mu_strained: float | None = None,
 ) -> pd.DataFrame:
-    """全行の Δγ と除外（§3-3 手順4）。df の必要列: facet, N, energy_eV, n_nonPt, lower_ok。
-    X1（n_nonPt>0）を先に当て、次に X2（lower_ok が False）。除外行は Δγ を NaN にする。"""
+    """Delta-gamma of all rows and exclusion (step 4). Required columns of df: facet, N, energy_eV, n_nonPt, lower_ok.
+    X1 (n_nonPt>0) is applied first, then X2 (lower_ok is False). Excluded rows get NaN as Delta-gamma."""
     out = df.copy()
     out["E_ref"] = out["facet"].map(e_ref)
     out["area_A2"] = out["facet"].map(area)
@@ -108,9 +108,9 @@ def compute_rows(
 def eps_delta(
     abs_dg: list[float], floor: float, mult: float, quantile: float, n_min: int
 ) -> dict[str, Any]:
-    """面ごとの ε_f・δ_f と G38-1 verdict（§3-0・§9-1）。
-    n≥n_min かつ ε ≤ floor/mult → PASS（δ=floor）。n≥n_min かつ ε > floor/mult → FLAG（δ=mult·ε）。
-    n<n_min → FLAG（δ=floor）。ε=0 の縮退は床が効く（事前定義の分岐・LESSONS C20）。"""
+    """eps_f and delta_f per facet and the G38-1 verdict.
+    n>=n_min and eps <= floor/mult -> PASS (delta=floor). n>=n_min and eps > floor/mult -> FLAG (delta=mult*eps).
+    n<n_min -> FLAG (delta=floor). The degenerate case eps=0 is governed by the floor (a branch defined in advance)."""
     n = len(abs_dg)
     eps = float(np.percentile(np.asarray(abs_dg, dtype=float), quantile, method="linear")) if n else None
     if n < n_min:
@@ -122,12 +122,12 @@ def eps_delta(
 
 
 def g38_2_verdict(n_candidates: int) -> str:
-    """候補数 ≥ 1 → PASS、0 → FLAG（DFT は clean_110 と既存 (110) の parity だけ）。"""
+    """Number of candidates >= 1 -> PASS, 0 -> FLAG (DFT only does the parity of clean_110 and the existing (110))."""
     return "PASS" if n_candidates >= 1 else "FLAG"
 
 
 def worst(verdicts: list[str]) -> str:
-    """FAIL が1つでもあれば FAIL、FAIL が無く FLAG があれば FLAG、全 PASS なら PASS。"""
+    """FAIL if there is any FAIL; FLAG if there is no FAIL but a FLAG; PASS if all PASS."""
     if "FAIL" in verdicts:
         return "FAIL"
     return "FLAG" if "FLAG" in verdicts else "PASS"
@@ -148,18 +148,18 @@ def self_checks(
     n_valid: int,
     cfg: dict[str, Any],
 ) -> dict[str, dict[str, Any]]:
-    """W1〜W5（AC-2〜AC-6）の verdict。閾値は cfg（evaluate.delta_gamma.checks）から取る。"""
+    """Verdicts of W1-W5. The thresholds are taken from cfg (evaluate.delta_gamma.checks)."""
     ck = cfg["checks"]
     res: dict[str, dict[str, Any]] = {}
 
-    # W1: 参照の再現（面ごとの |E_ref − E_stage3(v0_a0)|）。超えたら FLAG（FAIL 力なし）
+    # W1: reproduction of the reference (|E_ref - E_stage3(v0_a0)| per facet). Exceeding it gives FLAG (no power to FAIL)
     diffs = {f: abs(e_ref[f] - e_stage3_ref[f]) for f in e_ref}
     res["W1"] = {
         "observed": diffs, "expected": f"each <= {ck['w1_tol_eV']} eV",
         "verdict": "PASS" if all(v <= ck["w1_tol_eV"] for v in diffs.values()) else "FLAG",
     }
 
-    # W2: 式の正の対照。(a) 参照自身を式に通すと Δγ=0.0（厳密）(b) uncond gen_0 (100) の |Δγ| ≤ tol
+    # W2: positive control of the formula. (a) passing the reference itself through the formula gives Delta-gamma=0.0 (exactly) (b) |Delta-gamma| of uncond gen_0 (100) <= tol
     a_ok = all(v == 0.0 for v in ref_self_dgamma.values())
     b_ok = w2b_dgamma is not None and abs(w2b_dgamma) <= ck["w2b_tol_Jm2"]
     res["W2"] = {
@@ -168,7 +168,7 @@ def self_checks(
         "verdict": "PASS" if (a_ok and b_ok) else "FAIL",
     }
 
-    # W3: 式の負の対照。どちらも > +w3_pos → PASS。どちらかが ≤ 0 → FAIL。0<Δγ≤w3_pos → FLAG
+    # W3: negative control of the formula. If both are > +w3_pos -> PASS. If either is <= 0 -> FAIL. 0<Delta-gamma<=w3_pos -> FLAG
     vals = list(ctrl_dgamma.values())
     if any((not math.isfinite(v)) or v <= 0.0 for v in vals) or not vals:
         v3 = "FAIL"
@@ -181,7 +181,7 @@ def self_checks(
         "verdict": v3,
     }
 
-    # W4: 下層の一致。不一致率 ≤ flag_rate → PASS、超えたら FLAG（不一致行は X2 で除外される）
+    # W4: agreement of the lower layers. mismatch rate <= flag_rate -> PASS, exceeding it gives FLAG (mismatched rows are excluded by X2)
     rate = w4_n_mismatch / w4_n_total if w4_n_total else float("nan")
     res["W4"] = {
         "observed": {"n_mismatch": w4_n_mismatch, "n_total": w4_n_total, "rate": rate},
@@ -189,7 +189,7 @@ def self_checks(
         "verdict": "PASS" if (w4_n_total and rate <= ck["w4_flag_rate"]) else "FLAG",
     }
 
-    # W5: 件数
+    # W5: counts
     ok5 = (n_rows == ck["n_rows_expected"] and n_x1 == ck["n_nonpt_expected"]
            and n_valid == n_rows - n_x1 - n_x2)
     res["W5"] = {
@@ -201,11 +201,11 @@ def self_checks(
     return res
 
 
-# --- (110) のトポロジーラベル（§3-3 手順8。記述用）------------------------------
+# --- topology labels of (110) (step 8; for description) ------------------------------
 
 
 def reference_layer_z(ref_atoms: Any, tol_A: float) -> dict[int, float]:
-    """10f で緩和した清浄 (110) の第6・7層の z（層ごとの平均）と、第8層 = z7 + (z7 − z6)。"""
+    """z of the 6th and 7th layers of the clean (110) relaxed in 10f (mean per layer), and the 8th layer = z7 + (z7 - z6)."""
     z = ref_atoms.get_positions()[:, 2]
     order = np.argsort(z, kind="stable")
     layers: list[list[int]] = [[int(order[0])]]
@@ -221,13 +221,13 @@ def reference_layer_z(ref_atoms: Any, tol_A: float) -> dict[int, float]:
 
 
 def topology(atoms: Any, nfix: int, z_ref: dict[int, float], cfg: dict[str, Any]) -> dict[str, Any]:
-    """可動原子（z 下位 nfix 個を除く全原子）を第6・7・8層・[1-10] 方向の列へ割り当て、列ごとの占有数と
-    ラベルを返す。ラベルは上から順に最初に当たったもの（互いに素。LESSONS C35）:
-      1 other: unassigned≥1 または 第6層の占有が (3,3,3) でない
-      2 pristine-like: 第7層 (3,3,3) かつ第8層が空
-      3 L7-row-vacant: 第7層に占有0の列がある
-      4 L8-row-added: 第7層 (3,3,3) かつ 第8層に占有≥l8_added_min_occ の列がある
-      5 other: 上記以外
+    """Assign the movable atoms (all atoms except the lowest nfix in z) to the columns along the 6th/7th/8th layers and the [1-10] direction, and return the occupation per column and
+    the label. The label is the first one that applies from the top (mutually exclusive):
+      1 other: unassigned>=1 or the occupation of the 6th layer is not (3,3,3)
+      2 pristine-like: 7th layer (3,3,3) and 8th layer empty
+      3 L7-row-vacant: there is a column with occupation 0 in the 7th layer
+      4 L8-row-added: 7th layer (3,3,3) and a column with occupation >= l8_added_min_occ in the 8th layer
+      5 other: everything else
     """
     tc = cfg["topology"]
     n_col = tc["col_period"]
@@ -275,13 +275,13 @@ def _occ_str(o: tuple[int, ...]) -> str:
     return "-".join(str(x) for x in o)
 
 
-# --- DFT 候補の選定（§3-3 手順9）---------------------------------------------------
+# --- selection of DFT candidates (step 9) ---------------------------------------------------
 
 
 def dedup_greedy(
     rows: list[dict[str, Any]], fit_fn: Callable[[dict[str, Any], dict[str, Any]], bool]
 ) -> list[dict[str, Any]]:
-    """Δγ 昇順に並べ、上の代表と fit_fn が True になる行を落とす（greedy）。代表を返す。"""
+    """Sort by ascending Delta-gamma and drop rows for which fit_fn is True against a representative above (greedy). Returns the representatives."""
     ordered = sorted(rows, key=lambda r: (r["dgamma_Jm2"], r["id"], r["cond"]))
     reps: list[dict[str, Any]] = []
     for r in ordered:
@@ -297,10 +297,10 @@ def select_candidates(
     top_k: int,
     sig_cap: int,
 ) -> list[dict[str, Any]]:
-    """rows は sub_pristine の (110) 行（dgamma_Jm2・N_top・occ_L7・occ_L8・topo_label を持つ）。
-    1) Δγ 昇順に並べ、上の代表と fit_fn が True になる行を落とす（greedy 重複除去）
-    2) 署名 (N_top, occ_L7, occ_L8, topo_label) が既に sig_cap 件採られていれば飛ばす（M8）
-    3) 上位 top_k 件
+    """rows are the (110) rows of sub_pristine (with dgamma_Jm2, N_top, occ_L7, occ_L8, topo_label).
+    1) sort by ascending Delta-gamma and drop rows for which fit_fn is True against a representative above (greedy duplicate removal)
+    2) skip if the signature (N_top, occ_L7, occ_L8, topo_label) has already been taken sig_cap times
+    3) top top_k
     """
     reps = dedup_greedy(rows, fit_fn)
     chosen: list[dict[str, Any]] = []
@@ -317,7 +317,7 @@ def select_candidates(
 
 
 # ============================================================================
-# 入出力・実行
+# input/output and execution
 # ============================================================================
 
 
@@ -359,7 +359,7 @@ def _require_cfg(config: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str,
 
 
 def mu_strained_default(config: dict[str, Any]) -> float:
-    """歪み格子（a = dft.track_g.bulk_a_slab）の fcc 4 原子立方セルの MACE 単点 ÷ 4（CPU）。"""
+    """MACE single point of the fcc 4-atom cubic cell of the strained lattice (a = dft.track_g.bulk_a_slab), divided by 4 (CPU)."""
     import relax_generated
     from ase.build import bulk
 
@@ -390,7 +390,7 @@ def execute(
     project_root: Path = PROJECT_ROOT,
     mu_strained_fn: Callable[[dict[str, Any]], float] | None = None,
 ) -> dict[str, Any]:
-    """10g の本体。run() が出力先を決めて呼ぶ。テストや本番前の乾燥実行では out_dir/ref_dir を差し替える。"""
+    """Main body of 10g. run() decides the output location and calls it. For tests or dry runs before production, out_dir/ref_dir are replaced."""
     from pymatgen.io.ase import AseAtomsAdaptor
 
     import cut_topn
@@ -402,7 +402,7 @@ def execute(
     facets = dg["facets"]
     out_stage10 = project_root / "10_evaluate" / "output" / gen_id
 
-    # --- 手順1: 入力を (id,cond) で内部結合 ---
+    # --- step 1: inner join of the inputs by (id,cond) ---
     rlx = _read_csv(out_stage10 / "relax_generated_summary.csv")
     pre = _read_csv(out_stage10 / "post_relax_epa.csv")
     nov = _read_csv(project_root / "10_evaluate" / "stats" / f"novelty_unique_postrelax_{gen_id}.csv")
@@ -429,7 +429,7 @@ def execute(
     df["novel"] = df["novel"].astype(str)
     df["matched_ref_material_id"] = df["matched_ref_material_id"].fillna("").astype(str)
 
-    # --- 手順2: 参照・μ ---
+    # --- step 2: reference and mu ---
     refsum = pd.read_csv(ref_dir / "reference_relax_summary.csv", dtype={"name": str})
     refrow = {r["name"]: r for r in refsum.to_dict("records")}
     pristine_path = {f: project_root / ev["reference_relax"]["inputs"][f"ref_{f}"] for f in facets}
@@ -442,7 +442,7 @@ def execute(
         mu = float(json.load(fh)["epa_eV"])
     e_stage3_ref = _stage3_refs(config, dg, project_root)
 
-    # --- W4 用: 各生成構造を読み、原子数の整合と下層の一致を検査 ---
+    # --- for W4: read each generated structure and check the consistency of the atom count and the agreement of the lower layers ---
     conv_dir = out_stage10 / "relax" / "converged"
     atoms_by_key: dict[tuple[str, str], Any] = {}
     lower_ok: list[bool] = []
@@ -461,12 +461,12 @@ def execute(
         atoms_by_key[(r.id, r.cond)] = at
     df["lower_ok"] = lower_ok
 
-    # --- 手順4: Δγ・除外 ---
+    # --- step 4: Delta-gamma and exclusion ---
     ms_fn = mu_strained_fn or mu_strained_default
     mu_s = float(ms_fn(config))
     tbl = compute_rows(df, e_ref, n_ref, area, mu, conv, mu_strained=mu_s)
 
-    # --- 手順5: 清浄一致 ---
+    # --- step 5: agreement with the clean slab ---
     matcher = struct_utils.build_matcher(ev["novelty"])
     n_top_clean = {f: n_ref[f] - nfix for f in facets}
     clean_top = {f: AseAtomsAdaptor.get_structure(cut_topn.cut_topn_atoms(ref_relaxed[f], n_top_clean[f]))
@@ -495,11 +495,11 @@ def execute(
         )
     delta_f = tbl["facet"].map({f: th[f]["delta"] for f in facets})
 
-    # --- 手順6: sub_pristine ---
+    # --- step 6: sub_pristine ---
     tbl["sub_pristine"] = (tbl["dgamma_Jm2"] < -delta_f) & (tbl["excluded"] == "")
     strained_sub = (tbl["dgamma_strained_Jm2"] < -delta_f) & (tbl["excluded"] == "")
 
-    # --- 手順3: 自己検査 W1〜W5（対照・W2b を含むのでここで評価）---
+    # --- step 3: self-checks W1-W5 (includes the controls and W2b, so evaluated here) ---
     ctrl = {}
     for name in ("ctrl_111_vac", "ctrl_111_ad"):
         rr = refrow[name]
@@ -547,7 +547,7 @@ def execute(
         )
     verdict["G38-1"] = {f: {"verdict": th[f]["verdict"], "n_match": th[f]["n_match"]} for f in facets}
 
-    # --- 手順7: μ の感度 ---
+    # --- step 7: sensitivity of mu ---
     valid = tbl["dgamma_Jm2"].notna()
     sens = {
         "mu_MACE": mu, "mu_MACE_strained": mu_s, "strained_a_A": config["dft"]["track_g"]["bulk_a_slab"],
@@ -555,7 +555,7 @@ def execute(
         "n_sub_pristine_changed": int((tbl["sub_pristine"] != strained_sub).sum()),
     }
 
-    # --- 手順8: (110) のトポロジーラベル ---
+    # --- step 8: topology label of (110) ---
     tc = dg["topology"]
     z_ref = reference_layer_z(ref_relaxed["110"], tc["layer_tol_A"])
     labels, o6s, o7s, o8s = [], [], [], []
@@ -568,7 +568,7 @@ def execute(
             labels.append(""); o6s.append(""); o7s.append(""); o8s.append("")
     tbl["topo_label"], tbl["occ_L6"], tbl["occ_L7"], tbl["occ_L8"] = labels, o6s, o7s, o8s
 
-    # --- 手順9: DFT 候補 ---
+    # --- step 9: DFT candidates ---
     cand_rows = [
         {"id": r.id, "cond": r.cond, "dgamma_Jm2": r.dgamma_Jm2, "N_top": r.N_top, "occ_L7": r.occ_L7,
          "occ_L8": r.occ_L8, "topo_label": r.topo_label, "novel": r.novel}
@@ -594,7 +594,7 @@ def execute(
     verdict["G38-2"] = {"verdict": g38_2_verdict(len(cand_out)), "n_candidates": len(cand_out),
                         "n_sub_pristine_110": len(cand_rows)}
 
-    # δ 補助表（判定には使わない）
+    # auxiliary delta table (not used for the decision)
     arm = np.where(tbl["cond"] == "uncond", "uncond", "cond")
     aux: dict[str, Any] = {}
     for d in dg["delta_aux_Jm2"]:
@@ -604,10 +604,10 @@ def execute(
             for f in facets
         }
 
-    # --- 手順10: 学習データの基準率 ---
+    # --- step 10: baseline rate of the training data ---
     train = _train_baseline(config, dg, project_root, e_stage3_ref, area, n_ref, mu, nfix, th)
 
-    # --- 手順11: 出力 ---
+    # --- step 11: output ---
     tbl_out = tbl.copy()
     tbl_out["occ_L6"] = tbl_out["occ_L6"]
     tbl_out[OUT_COLUMNS].to_csv(out_dir / "delta_gamma_mace.csv", index=False, lineterminator="\n")
@@ -637,9 +637,9 @@ def _train_baseline(
     config: dict[str, Any], dg: dict[str, Any], root: Path, e_stage3_ref: dict[str, float],
     area: dict[str, float], n_ref: dict[str, int], mu: float, nfix: int, th: dict[str, Any],
 ) -> dict[str, Any]:
-    """学習データ（dataset.csv）の Δγ_train（Stage 3 緩和エネルギー基準。§3-3 手順10）。
-    結合: dataset.material_id == stem(relax_summary.src)（04_dataset/scripts/build_dataset.py の
-    build_provenance_index と同じ規約）。N = n_atoms + dataset.cut_remove_bottom。"""
+    """Delta-gamma_train of the training data (dataset.csv) (based on the Stage 3 relaxation energy).
+    Join: dataset.material_id == stem(relax_summary.src) (the same convention as build_provenance_index of 04_dataset/scripts/build_dataset.py).
+    N = n_atoms + dataset.cut_remove_bottom."""
     conv = dg["ev_per_a2_to_j_per_m2"]
     ds = pd.read_csv(root / dg["dataset_csv"], dtype={"material_id": str, "facet": str, "split": str})
     s3 = pd.read_csv(root / dg["stage3_summary"], dtype=str)

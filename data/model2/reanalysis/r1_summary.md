@@ -1,15 +1,15 @@
-# R1 seed 単位の対比較（設計図129 A-1）
+# R1 Per-seed paired comparison
 
-- 出典: 10 seed 標本 ${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/eval_samples.csv（学習 seed 42、生成 seed 45-54、腕 L3/L4/U 各 128）
-- hit = [broken_post 偽] ∧ |gamma_post − t_k| ≤ 0.10（v105_gate.py:9）。分母は腕の行数（除外は miss）。t_3=2.551676, t_4=2.798655（${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/targets.json）
-- 階層: all=窓内全体 / NT=hit∧{val,test,enum_other,novel} / NT_noval=hit∧{test,enum_other,novel} / outside_enum=hit∧novel
-- d_s = x_c/n_c − x_u/n_u（x_c: 腕 L_k の hit_h 件数、x_u: 腕 U を t_k で判定した hit_h 件数）
-- cluster bootstrap: seed の添字 10 個を復元抽出し mean(d_s)。random.Random(20261112)（組ごとに作り直し）、B=10000、パーセンタイル 2.5/97.5（線形補間）
-- pooled Newcombe 95%: v105_gate.newcombe_diff を import（10 seed 合算の x/n）
+- Source: 10-seed sample ${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/eval_samples.csv (training seed 42, generation seeds 45-54, 128 per arm L3/L4/U)
+- hit = [broken_post is false] ∧ |gamma_post − t_k| ≤ 0.10 (v105_gate.py:9). The denominator is the number of rows of the arm (exclusions count as misses). t_3=2.551676, t_4=2.798655 (${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/targets.json)
+- Strata: all = everything inside the window / NT = hit∧{val,test,enum_other,novel} / NT_noval = hit∧{test,enum_other,novel} / outside_enum = hit∧novel
+- d_s = x_c/n_c − x_u/n_u (x_c: number of hit_h in arm L_k, x_u: number of hit_h in arm U judged at t_k)
+- cluster bootstrap: resample 10 seed indices with replacement and take mean(d_s). random.Random(20261112) (re-created for each combination), B=10000, percentiles 2.5/97.5 (linear interpolation)
+- pooled Newcombe 95%: imports v105_gate.newcombe_diff (x/n pooled over the 10 seeds)
 
-## 10 seed 標本（primary）
+## 10-seed sample (primary)
 
-| k | 階層 | L_k x/n | U@t_k x/n | pooled 差 [Newcombe 95%] | mean(d_s) | cluster bootstrap 95% | median(d_s) | #(d_s>0) | #(d_s<0) | #(d_s=0) |
+| k | stratum | L_k x/n | U@t_k x/n | pooled difference [Newcombe 95%] | mean(d_s) | cluster bootstrap 95% | median(d_s) | #(d_s>0) | #(d_s<0) | #(d_s=0) |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 3 | all | 284/1280 | 92/1280 | +0.1500 [+0.1232, +0.1769] | +0.1500 | [+0.1305, +0.1703] | +0.1484 | 10 | 0 | 0 |
 | 3 | NT | 82/1280 | 31/1280 | +0.0398 [+0.0241, +0.0562] | +0.0398 | [+0.0258, +0.0539] | +0.0430 | 9 | 1 | 0 |
@@ -20,22 +20,22 @@
 | 4 | NT_noval | 49/1280 | 3/1280 | +0.0359 [+0.0257, +0.0480] | +0.0359 | [+0.0242, +0.0477] | +0.0391 | 10 | 0 | 0 |
 | 4 | outside_enum | 12/1280 | 1/1280 | +0.0086 [+0.0032, +0.0156] | +0.0086 | [+0.0047, +0.0125] | +0.0078 | 8 | 0 | 2 |
 
-### seed 別（10 seed 標本、x_c/n_c 対 x_u/n_u）
+### Per seed (10-seed sample, x_c/n_c vs x_u/n_u)
 
-- k=3 all: s45: 34/128 対 6/128 (+0.2188)、s46: 27/128 対 9/128 (+0.1406)、s47: 33/128 対 11/128 (+0.1719)、s48: 28/128 対 6/128 (+0.1719)、s49: 29/128 対 13/128 (+0.1250)、s50: 28/128 対 8/128 (+0.1562)、s51: 30/128 対 12/128 (+0.1406)、s52: 22/128 対 8/128 (+0.1094)、s53: 27/128 対 6/128 (+0.1641)、s54: 26/128 対 13/128 (+0.1016)
-- k=3 NT: s45: 8/128 対 2/128 (+0.0469)、s46: 6/128 対 2/128 (+0.0312)、s47: 10/128 対 6/128 (+0.0312)、s48: 3/128 対 0/128 (+0.0234)、s49: 12/128 対 6/128 (+0.0469)、s50: 10/128 対 3/128 (+0.0547)、s51: 9/128 対 3/128 (+0.0469)、s52: 6/128 対 1/128 (+0.0391)、s53: 12/128 対 1/128 (+0.0859)、s54: 6/128 対 7/128 (-0.0078)
-- k=3 NT_noval: s45: 7/128 対 1/128 (+0.0469)、s46: 4/128 対 1/128 (+0.0234)、s47: 5/128 対 4/128 (+0.0078)、s48: 3/128 対 0/128 (+0.0234)、s49: 9/128 対 4/128 (+0.0391)、s50: 5/128 対 3/128 (+0.0156)、s51: 6/128 対 3/128 (+0.0234)、s52: 2/128 対 1/128 (+0.0078)、s53: 9/128 対 0/128 (+0.0703)、s54: 5/128 対 6/128 (-0.0078)
-- k=3 outside_enum: s45: 2/128 対 0/128 (+0.0156)、s46: 2/128 対 0/128 (+0.0156)、s47: 0/128 対 3/128 (-0.0234)、s48: 2/128 対 0/128 (+0.0156)、s49: 4/128 対 3/128 (+0.0078)、s50: 2/128 対 2/128 (+0.0000)、s51: 2/128 対 3/128 (-0.0078)、s52: 1/128 対 1/128 (+0.0000)、s53: 5/128 対 0/128 (+0.0391)、s54: 1/128 対 1/128 (+0.0000)
-- k=4 all: s45: 17/128 対 1/128 (+0.1250)、s46: 22/128 対 4/128 (+0.1406)、s47: 21/128 対 3/128 (+0.1406)、s48: 22/128 対 0/128 (+0.1719)、s49: 20/128 対 2/128 (+0.1406)、s50: 26/128 対 2/128 (+0.1875)、s51: 20/128 対 2/128 (+0.1406)、s52: 21/128 対 1/128 (+0.1562)、s53: 34/128 対 3/128 (+0.2422)、s54: 27/128 対 1/128 (+0.2031)
-- k=4 NT: s45: 5/128 対 0/128 (+0.0391)、s46: 9/128 対 1/128 (+0.0625)、s47: 9/128 対 1/128 (+0.0625)、s48: 2/128 対 0/128 (+0.0156)、s49: 6/128 対 1/128 (+0.0391)、s50: 10/128 対 0/128 (+0.0781)、s51: 6/128 対 0/128 (+0.0469)、s52: 3/128 対 0/128 (+0.0234)、s53: 14/128 対 1/128 (+0.1016)、s54: 6/128 対 0/128 (+0.0469)
-- k=4 NT_noval: s45: 5/128 対 0/128 (+0.0391)、s46: 8/128 対 1/128 (+0.0547)、s47: 4/128 対 1/128 (+0.0234)、s48: 1/128 対 0/128 (+0.0078)、s49: 3/128 対 0/128 (+0.0234)、s50: 6/128 対 0/128 (+0.0469)、s51: 6/128 対 0/128 (+0.0469)、s52: 1/128 対 0/128 (+0.0078)、s53: 10/128 対 1/128 (+0.0703)、s54: 5/128 対 0/128 (+0.0391)
-- k=4 outside_enum: s45: 1/128 対 0/128 (+0.0078)、s46: 2/128 対 1/128 (+0.0078)、s47: 1/128 対 0/128 (+0.0078)、s48: 0/128 対 0/128 (+0.0000)、s49: 1/128 対 0/128 (+0.0078)、s50: 1/128 対 0/128 (+0.0078)、s51: 2/128 対 0/128 (+0.0156)、s52: 0/128 対 0/128 (+0.0000)、s53: 3/128 対 0/128 (+0.0234)、s54: 1/128 対 0/128 (+0.0078)
+- k=3 all: s45: 34/128 vs 6/128 (+0.2188), s46: 27/128 vs 9/128 (+0.1406), s47: 33/128 vs 11/128 (+0.1719), s48: 28/128 vs 6/128 (+0.1719), s49: 29/128 vs 13/128 (+0.1250), s50: 28/128 vs 8/128 (+0.1562), s51: 30/128 vs 12/128 (+0.1406), s52: 22/128 vs 8/128 (+0.1094), s53: 27/128 vs 6/128 (+0.1641), s54: 26/128 vs 13/128 (+0.1016)
+- k=3 NT: s45: 8/128 vs 2/128 (+0.0469), s46: 6/128 vs 2/128 (+0.0312), s47: 10/128 vs 6/128 (+0.0312), s48: 3/128 vs 0/128 (+0.0234), s49: 12/128 vs 6/128 (+0.0469), s50: 10/128 vs 3/128 (+0.0547), s51: 9/128 vs 3/128 (+0.0469), s52: 6/128 vs 1/128 (+0.0391), s53: 12/128 vs 1/128 (+0.0859), s54: 6/128 vs 7/128 (-0.0078)
+- k=3 NT_noval: s45: 7/128 vs 1/128 (+0.0469), s46: 4/128 vs 1/128 (+0.0234), s47: 5/128 vs 4/128 (+0.0078), s48: 3/128 vs 0/128 (+0.0234), s49: 9/128 vs 4/128 (+0.0391), s50: 5/128 vs 3/128 (+0.0156), s51: 6/128 vs 3/128 (+0.0234), s52: 2/128 vs 1/128 (+0.0078), s53: 9/128 vs 0/128 (+0.0703), s54: 5/128 vs 6/128 (-0.0078)
+- k=3 outside_enum: s45: 2/128 vs 0/128 (+0.0156), s46: 2/128 vs 0/128 (+0.0156), s47: 0/128 vs 3/128 (-0.0234), s48: 2/128 vs 0/128 (+0.0156), s49: 4/128 vs 3/128 (+0.0078), s50: 2/128 vs 2/128 (+0.0000), s51: 2/128 vs 3/128 (-0.0078), s52: 1/128 vs 1/128 (+0.0000), s53: 5/128 vs 0/128 (+0.0391), s54: 1/128 vs 1/128 (+0.0000)
+- k=4 all: s45: 17/128 vs 1/128 (+0.1250), s46: 22/128 vs 4/128 (+0.1406), s47: 21/128 vs 3/128 (+0.1406), s48: 22/128 vs 0/128 (+0.1719), s49: 20/128 vs 2/128 (+0.1406), s50: 26/128 vs 2/128 (+0.1875), s51: 20/128 vs 2/128 (+0.1406), s52: 21/128 vs 1/128 (+0.1562), s53: 34/128 vs 3/128 (+0.2422), s54: 27/128 vs 1/128 (+0.2031)
+- k=4 NT: s45: 5/128 vs 0/128 (+0.0391), s46: 9/128 vs 1/128 (+0.0625), s47: 9/128 vs 1/128 (+0.0625), s48: 2/128 vs 0/128 (+0.0156), s49: 6/128 vs 1/128 (+0.0391), s50: 10/128 vs 0/128 (+0.0781), s51: 6/128 vs 0/128 (+0.0469), s52: 3/128 vs 0/128 (+0.0234), s53: 14/128 vs 1/128 (+0.1016), s54: 6/128 vs 0/128 (+0.0469)
+- k=4 NT_noval: s45: 5/128 vs 0/128 (+0.0391), s46: 8/128 vs 1/128 (+0.0547), s47: 4/128 vs 1/128 (+0.0234), s48: 1/128 vs 0/128 (+0.0078), s49: 3/128 vs 0/128 (+0.0234), s50: 6/128 vs 0/128 (+0.0469), s51: 6/128 vs 0/128 (+0.0469), s52: 1/128 vs 0/128 (+0.0078), s53: 10/128 vs 1/128 (+0.0703), s54: 5/128 vs 0/128 (+0.0391)
+- k=4 outside_enum: s45: 1/128 vs 0/128 (+0.0078), s46: 2/128 vs 1/128 (+0.0078), s47: 1/128 vs 0/128 (+0.0078), s48: 0/128 vs 0/128 (+0.0000), s49: 1/128 vs 0/128 (+0.0078), s50: 1/128 vs 0/128 (+0.0078), s51: 2/128 vs 0/128 (+0.0156), s52: 0/128 vs 0/128 (+0.0000), s53: 3/128 vs 0/128 (+0.0234), s54: 1/128 vs 0/128 (+0.0078)
 
-## 探索標本（学習 seed 42 × 生成 seed 42・43・44。bootstrap なし）
+## Discovery sample (training seed 42 × generation seeds 42, 43, 44; no bootstrap)
 
-- 出典: ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/eval_samples.csv（生成 seed 42）、${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_s43/results/eval_samples.csv、${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_s44/results/eval_samples.csv。L_k 各 128、U 各 64
+- Source: ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/eval_samples.csv (generation seed 42), ${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_s43/results/eval_samples.csv, ${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_s44/results/eval_samples.csv. 128 per L_k, 64 per U
 
-| k | 階層 | L_k x/n | U@t_k x/n | pooled 差 [Newcombe 95%] | mean(d_s) | median(d_s) | #(d_s>0) | #(d_s<0) | #(d_s=0) |
+| k | stratum | L_k x/n | U@t_k x/n | pooled difference [Newcombe 95%] | mean(d_s) | median(d_s) | #(d_s>0) | #(d_s<0) | #(d_s=0) |
 |---|---|---|---|---|---|---|---|---|---|
 | 3 | all | 74/384 | 8/192 | +0.1510 [+0.0982, +0.1981] | +0.1510 | +0.1719 | 3 | 0 | 0 |
 | 3 | NT | 26/384 | 3/192 | +0.0521 [+0.0160, +0.0835] | +0.0521 | +0.0547 | 3 | 0 | 0 |
@@ -46,22 +46,22 @@
 | 4 | NT_noval | 11/384 | 0/192 | +0.0286 [+0.0053, +0.0506] | +0.0286 | +0.0234 | 3 | 0 | 0 |
 | 4 | outside_enum | 2/384 | 0/192 | +0.0052 [-0.0148, +0.0188] | +0.0052 | +0.0078 | 2 | 0 | 1 |
 
-### 生成 seed 別（探索標本）
+### Per generation seed (discovery sample)
 
-- k=3 all: gen_s42: 27/128 対 2/64 (+0.1797)、gen_s43: 28/128 対 3/64 (+0.1719)、gen_s44: 19/128 対 3/64 (+0.1016)
-- k=3 NT: gen_s42: 7/128 対 2/64 (+0.0234)、gen_s43: 12/128 対 1/64 (+0.0781)、gen_s44: 7/128 対 0/64 (+0.0547)
-- k=3 NT_noval: gen_s42: 4/128 対 2/64 (+0.0000)、gen_s43: 8/128 対 1/64 (+0.0469)、gen_s44: 5/128 対 0/64 (+0.0391)
-- k=3 outside_enum: gen_s42: 2/128 対 0/64 (+0.0156)、gen_s43: 1/128 対 0/64 (+0.0078)、gen_s44: 3/128 対 0/64 (+0.0234)
-- k=4 all: gen_s42: 21/128 対 0/64 (+0.1641)、gen_s43: 18/128 対 0/64 (+0.1406)、gen_s44: 24/128 対 1/64 (+0.1719)
-- k=4 NT: gen_s42: 4/128 対 0/64 (+0.0312)、gen_s43: 6/128 対 0/64 (+0.0469)、gen_s44: 2/128 対 0/64 (+0.0156)
-- k=4 NT_noval: gen_s42: 3/128 対 0/64 (+0.0234)、gen_s43: 6/128 対 0/64 (+0.0469)、gen_s44: 2/128 対 0/64 (+0.0156)
-- k=4 outside_enum: gen_s42: 1/128 対 0/64 (+0.0078)、gen_s43: 1/128 対 0/64 (+0.0078)、gen_s44: 0/128 対 0/64 (+0.0000)
+- k=3 all: gen_s42: 27/128 vs 2/64 (+0.1797), gen_s43: 28/128 vs 3/64 (+0.1719), gen_s44: 19/128 vs 3/64 (+0.1016)
+- k=3 NT: gen_s42: 7/128 vs 2/64 (+0.0234), gen_s43: 12/128 vs 1/64 (+0.0781), gen_s44: 7/128 vs 0/64 (+0.0547)
+- k=3 NT_noval: gen_s42: 4/128 vs 2/64 (+0.0000), gen_s43: 8/128 vs 1/64 (+0.0469), gen_s44: 5/128 vs 0/64 (+0.0391)
+- k=3 outside_enum: gen_s42: 2/128 vs 0/64 (+0.0156), gen_s43: 1/128 vs 0/64 (+0.0078), gen_s44: 3/128 vs 0/64 (+0.0234)
+- k=4 all: gen_s42: 21/128 vs 0/64 (+0.1641), gen_s43: 18/128 vs 0/64 (+0.1406), gen_s44: 24/128 vs 1/64 (+0.1719)
+- k=4 NT: gen_s42: 4/128 vs 0/64 (+0.0312), gen_s43: 6/128 vs 0/64 (+0.0469), gen_s44: 2/128 vs 0/64 (+0.0156)
+- k=4 NT_noval: gen_s42: 3/128 vs 0/64 (+0.0234), gen_s43: 6/128 vs 0/64 (+0.0469), gen_s44: 2/128 vs 0/64 (+0.0156)
+- k=4 outside_enum: gen_s42: 1/128 vs 0/64 (+0.0078), gen_s43: 1/128 vs 0/64 (+0.0078), gen_s44: 0/128 vs 0/64 (+0.0000)
 
-## 学習 seed 43/44（生成 seed 42 が各 1 本。階層 all。合算しない）
+## Training seeds 43/44 (one generation seed 42 each; stratum all; not pooled)
 
-- 出典: ${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_m43/results/eval_samples.csv、${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_m44/results/eval_samples.csv。L 各 128 行、U 64 行
+- Source: ${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_m43/results/eval_samples.csv, ${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/gen_m44/results/eval_samples.csv. 128 rows per L, 64 rows for U
 
-| 学習 seed | k | L_k x/n | U@t_k x/n | 差 [Newcombe 95%] | n_c 内の broken_post 真の行数 |
+| training seed | k | L_k x/n | U@t_k x/n | difference [Newcombe 95%] | number of rows with broken_post true within n_c |
 |---|---|---|---|---|---|
 | 43 | 1 | 67/128 | 23/64 | +0.1641 [+0.0145, +0.3001] | 0 |
 | 43 | 2 | 29/128 | 17/64 | -0.0391 [-0.1743, +0.0833] | 0 |
@@ -72,4 +72,4 @@
 | 44 | 3 | 36/128 | 5/64 | +0.2031 [+0.0871, +0.2975] | 0 |
 | 44 | 4 | 26/128 | 0/64 | +0.2031 [+0.1202, +0.2810] | 0 |
 
-- 注記: 学習 seed 43 の L4 は行数 128 のうち broken_post 真が 1 行（r6_checks.md 参照）。分母は行数 128 に固定し、その行は miss に数える（v105_gate.py:9 と同じ）
+- Note: for L4 of training seed 43, 1 of the 128 rows has broken_post true (see r6_checks.md). The denominator is fixed at the 128 rows and that row is counted as a miss (same as v105_gate.py:9)

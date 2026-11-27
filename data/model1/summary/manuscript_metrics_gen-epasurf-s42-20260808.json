@@ -112,10 +112,10 @@
         "m3b_secondary_n": 77
       }
     },
-    "A5_population_definitions": "各指標配下の definition/population_definition フィールドに埋め込み済み"
+    "A5_population_definitions": "already embedded in the definition/population_definition fields under each metric"
   },
   "m1_facet_balanced_accuracy": {
-    "population_definition": "条件付き生成(cond!='uncond') かつ 緩和後(post_relax_epa.csv) かつ 純Pt(n_nonPt==0, novelty_unique_postrelax.csv由来) かつ facetラベル付与済み",
+    "population_definition": "conditionally generated (cond != 'uncond'), post-relaxation (post_relax_epa.csv), pure Pt (n_nonPt==0, from novelty_unique_postrelax.csv), with a facet label assigned",
     "population_n": 1883,
     "facet_band_medians_eV": {
       "100": -5.138961919222303,
@@ -165,7 +165,7 @@
     "threshold_sensitivity": {
       "shift_range_eV": 0.03,
       "step_eV": 0.005,
-      "shift_mode": "同一シフト量を両閾値へ同時適用(1次元格子)。実装者判断、最終報告参照",
+      "shift_mode": "the same shift is applied to both thresholds simultaneously (1-D grid). Implementer's choice",
       "min": 0.9578196850225652,
       "max": 0.987976862963211,
       "n_shift_points_used": 13,
@@ -399,9 +399,9 @@
         }
       }
     },
-    "density_definition_note_r1": "設計図17 §10（原稿表現是正）: 上記density_window_resultsは dataset.csv 349構造全件（train/val/test区別なし）の窓内カウント。原稿の「学習データ密度」という表現は厳密には不正確（正しくは「データセット全体のEPAラベル密度」）。ρの値自体は不変。train split限定版はdensity_window_results_train_split_n277を参照。",
+    "density_definition_note_r1": "Wording correction for the manuscript: the density_window_results above are in-window counts over all 349 structures of dataset.csv (no train/val/test distinction). The manuscript phrase 'training-data density' is therefore strictly inaccurate (the correct phrase is 'EPA-label density of the whole dataset'). The value of rho itself is unchanged. For the version restricted to the train split see density_window_results_train_split_n277.",
     "density_window_results_train_split_n277": {
-      "population_definition": "dataset.csv の split=='train' (277構造) 限定のepa_eVラベル密度",
+      "population_definition": "epa_eV label density restricted to split=='train' of dataset.csv (277 structures)",
       "n_train": 277,
       "windows": {
         "0.05": {
@@ -493,7 +493,7 @@
   },
   "m3a_facet_epa_mean": {
     "primary_unique_uncond_postrelax": {
-      "definition": "無条件生成・緩和後・unique集合(Stage10b post-relax unique判定)。n_nonPtフィルタなし(設計図15§3 M3aに明記なし・原稿掲載値)",
+      "definition": "Unconditional generation, post-relaxation, unique set (Stage10b post-relax uniqueness judgement). No n_nonPt filter (not specified for M3a; this is the value reported in the manuscript)",
       "n": 77,
       "by_facet": {
         "111": {
@@ -514,7 +514,7 @@
       }
     },
     "secondary_all_relaxed_uncond": {
-      "definition": "無条件生成・緩和完了全集合(dedupなし)。n_nonPtフィルタなし(診断)",
+      "definition": "Unconditional generation, full set of completed relaxations (no dedup). No n_nonPt filter (diagnostic)",
       "n": 1013,
       "by_facet": {
         "111": {
@@ -537,7 +537,7 @@
   },
   "m3b_facet_composition": {
     "train_dataset": {
-      "definition": "学習データセット(ds-20260808-N349)349構造のfacet構成比",
+      "definition": "facet composition of the 349 structures of the training dataset (ds-20260808-N349)",
       "n": 349,
       "by_facet": {
         "111": {
@@ -555,7 +555,7 @@
       }
     },
     "primary_gen_uncond_recon_ok_prededup": {
-      "definition": "無条件生成のうちStage9 recon成功(status==ok)でfacet付与された全構造の構成比(dedup前、原稿掲載値)",
+      "definition": "composition of all structures from unconditional generation that passed Stage9 recon (status==ok) and received a facet (before dedup; the value reported in the manuscript)",
       "n": 1013,
       "by_facet": {
         "111": {
@@ -573,7 +573,7 @@
       }
     },
     "secondary_gen_uncond_unique_postrelax": {
-      "definition": "無条件生成・緩和後unique集合版の構成比(M3a主集計と同一母集団、診断)",
+      "definition": "composition for the unconditional, post-relaxation, unique set (same population as the M3a main tally; diagnostic)",
       "n": 77,
       "by_facet": {
         "111": {
@@ -593,7 +593,7 @@
   },
   "m3c": {
     "train_facet_epa_stats": {
-      "definition": "学習データセット(ds-20260808-N349)349構造のfacet別EPAラベル(epa_eV)統計",
+      "definition": "facet-wise statistics of the epa_eV label for the 349 structures of the training dataset (ds-20260808-N349)",
       "by_facet": {
         "111": {
           "mean_eV": -5.285489975308641,
@@ -613,7 +613,7 @@
       }
     },
     "gen_facet_epa_stats_ref": {
-      "definition": "M3a主集計(無条件生成・緩和後・unique集合)のfacet別統計を参照(既存m3a値の流用、再計算なし)",
+      "definition": "refers to the facet-wise statistics of the M3a main tally (unconditional, post-relaxation, unique set); reuses the existing m3a values, no recomputation",
       "by_facet": {
         "111": {
           "mean_eV": -5.265797449379869,
@@ -633,7 +633,7 @@
       }
     },
     "derived_facet_diff_vs_train_sd": {
-      "definition": "facet別 |生成mean - 学習mean| と、その学習側SDに対する比(設計図15§3 M3c-3)",
+      "definition": "facet-wise |generated mean - training mean| and its ratio to the training-side SD (M3c-3)",
       "by_facet": {
         "111": {
           "gen_mean_eV": -5.265797449379869,
@@ -669,7 +669,7 @@
   },
   "m4_nonpt_breakdown": {
     "prerelax": {
-      "definition": "08_epa_raw/epa_raw.csv の n_nonPt>0 構造(全2944構造中)",
+      "definition": "structures with n_nonPt>0 in 08_epa_raw/epa_raw.csv (of 2944 structures in total)",
       "conditional": 21,
       "unconditional": 2,
       "total": 23,
@@ -677,7 +677,7 @@
       "a3_check": "PASS"
     },
     "postrelax": {
-      "definition": "10_evaluate/stats/novelty_unique_postrelax_<gen_id>.csv の n_nonPt>0 構造",
+      "definition": "structures with n_nonPt>0 in 10_evaluate/stats/novelty_unique_postrelax_<gen_id>.csv",
       "conditional": 20,
       "unconditional": 2,
       "total": 22,

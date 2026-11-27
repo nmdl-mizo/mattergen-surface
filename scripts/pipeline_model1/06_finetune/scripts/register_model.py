@@ -6,7 +6,7 @@ directory. This makes the checkpoint's identity (sha256) and the training's
 health (val loss series) verifiable after the fact, and closes the
 `gate_06_finetune` silent-fallback gap (design §2-5 E1/E3).
 
-No silent fallback (LESSONS C1): any missing/ambiguous input (checkpoint
+No silent fallback: any missing/ambiguous input (checkpoint
 count != 1, unreadable netrc, unreachable W&B API, < 2 metrics rows) is a
 non-zero exit. Dummy values / empty files are never written.
 

@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Stage 10: run.py — runner.py が呼ぶ唯一のエントリポイント。
+"""Stage 10: run.py - the only entry point called by runner.py.
 
-`--substage` で 10a/10a-merge/10b/10c/10d/10e/all のいずれかに分岐する
-（設計図13 §3-0）。10a のみ GPU 必須・`--shard i/N` によるシャード分割対応。
-runner.py の `--stage-args` 透過機構を通して呼び出す
-（例: `runner.py --stage 10_evaluate --stage-args "--substage 10a --shard 0/4"`）。
+`--substage` branches to one of 10a/10a-merge/10b/10c/10d/10e/all.
+Only 10a requires a GPU and supports shard splitting by `--shard i/N`.
+It is called through the `--stage-args` pass-through mechanism of runner.py
+(example: `runner.py --stage 10_evaluate --stage-args "--substage 10a --shard 0/4"`).
 
-実装者判断（委任報告に明記）: `--substage 10a-merge` は、設計図13 §3-0 の
---substage 列挙に cut_topn/sp_epa 専用の値が存在せず、§6 の検証手順コマンド列
-でも 10a-merge と 10b の間に別呼び出しが無いことから、
-relax_generated.merge() -> cut_topn.run() -> sp_epa.run() の順で
-まとめて実行する構成にした（cut_topn/sp_epa は shard に依存しない
-per-structure処理であり、merge直後にまとめて走らせても結果は変わらない）。
-`--substage all`（既定）は、設計図§6 の検証手順コマンド列をそのまま
-1プロセス内で逐次実行する（n_shards 回の 10a シャード処理 -> 10a-merge ->
-10b -> 10c -> 10d -> 10e）。並列実行はしない（複数端末/tmuxでの並列は
-§6 の手順どおり `--substage 10a --shard i/N` を個別に呼ぶこと）。
+Implementer's decision: `--substage 10a-merge` runs
+relax_generated.merge() -> cut_topn.run() -> sp_epa.run() in this order
+together, because the --substage list has no dedicated value for cut_topn/sp_epa and
+in the verification command sequence there is no separate call between 10a-merge and 10b
+(cut_topn/sp_epa are
+per-structure processes that do not depend on shards, so running them together right after the merge does not change the result).
+`--substage all` (default) executes the verification command sequence as it is
+sequentially in one process (n_shards 10a shard runs -> 10a-merge ->
+10b -> 10c -> 10d -> 10e). It does not run in parallel (for parallel execution with several terminals/tmux,
+call `--substage 10a --shard i/N` individually).
 
 Design reference: docs/design/13_stage10_evaluate.md §3-0.
 """
@@ -92,23 +92,23 @@ def main() -> None:
         stats_rmsd.run(config)
 
     elif args.substage == "10f":
-        # 設計図38 §3-2: 参照スラブ（清浄3面＋(111)対照2枚）の MACE 緩和。GPU 必須。
-        # `all` には含めない（設計図13 の既存パイプラインを変えない）。
+        # MACE relaxation of the reference slabs (3 clean facets + 2 (111) controls). A GPU is required.
+        # Not included in `all` (the existing pipeline is not changed).
         import relax_reference
 
         relax_reference.run(config)
 
     elif args.substage == "10g":
-        # 設計図38 §3-3: Δγ_MACE 表・自己検査 W1-W5・DFT 候補選定（CPU。10f の出力が前提）。
+        # Delta-gamma_MACE table, self-checks W1-W5 and DFT candidate selection (CPU. Requires the output of 10f).
         import delta_gamma_mace
 
         delta_gamma_mace.run(config)
 
     elif args.substage == "10fg":
-        # 10f → 10g を 1 プロセスで逐次実行する（設計図38 §3-1 P2+P3）。runner.py は起動時に
-        # git 作業ツリーが clean であることを要求し、各起動が provenance/ を書いて dirty にするため、
-        # 同一ジョブ内で `--substage 10f` と `--substage 10g` を別々に runner 経由で呼ぶと 2 回目が
-        # 拒否される。1 回の runner 起動で両方を流す（10f が非ゼロ終了なら 10g は走らない）。
+        # Run 10f -> 10g sequentially in one process. runner.py requires at start that the
+        # git working tree is clean, and each launch writes provenance/ and makes it dirty, so
+        # calling `--substage 10f` and `--substage 10g` separately via runner.py in the same job makes the second run
+        # rejected. Run both in a single runner launch (10g does not run if 10f exits non-zero).
         import delta_gamma_mace
         import relax_reference
 

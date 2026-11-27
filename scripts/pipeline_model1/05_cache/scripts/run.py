@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
-"""Stage 5: MatterGen キャッシュ構築（niggli簡約スキップ版）。
+"""Stage 5: MatterGen cache construction (version that skips Niggli reduction).
 
-移植元: ${PROJECT_ROOT}/MatterGen_Pt_v2/04_finetune/scripts/build_cache_epa356_surf_noniggli.py
-移植先: pt-surface-model-for-paper 05_cache（Stage 5）
-移植時の変更（docs/design/03_stage5_8_9_transplant.md §2 準拠）:
-- 全パラメータを pipeline.yaml から yaml 注入（D5）。cache.niggli_reduction/splits/
-  properties/roundtrip_atol を新設。dataset_id は registry.dataset_id を参照
-  （cache: 節には新設しない）。MatterGen 本体パスは external.mattergen.path を参照
-- 入力を旧 csv_splited/Pt_v2_epa356/{split}.csv から 04_dataset/output/dataset.csv
-  （split 列で train/val/test に分割）へ変更。dataset.csv には CIF 文字列列が無いため、
-  cut_cif パスからCIFファイルを読み込んで文字列化する
-- surface site property は dataset.csv 側では JSON文字列（true/false）なので
-  literal_eval ではなく json.loads でパースする（旧 Pt_v2_epa356 CSV は Python
-  literal 形式だったための差分）
-- 出力先を ${PROJECT_ROOT}/mattergen/datasets/cache/Pt_v2_epa356_surf/ から
-  05_cache/output/<dataset_id>/ へ変更（旧世代名 Pt_v2_epa356 は引き継がない）
-- flip 検証を print止まりから orientation_check.json 書き出し + 非ゼロなら
-  exit非0 へ強化（戦略文書 W8 解消）
-- cache<->CSV ラウンドトリップ検証（座標・ラベル・EPA）を追加し
-  05_cache/output/cache_summary.json に記録（G5 判定用。.gitignore で
-  05_cache/output/ 全体が除外されるため、gates.py が実ファイルを直接読む）
-- MatterGen 本体のコードは改変しない（read-only import のみ、旧方針を踏襲）
+Ported from: ${PROJECT_ROOT}/MatterGen_Pt_v2/04_finetune/scripts/build_cache_epa356_surf_noniggli.py
+Ported to: the fragment-cell model pipeline, stage 05_cache
+Changes made when porting:
+- All parameters are injected from pipeline.yaml. cache.niggli_reduction/splits/
+  properties/roundtrip_atol are newly added. dataset_id refers to registry.dataset_id
+  (it is not newly added to the cache: section). The MatterGen path refers to external.mattergen.path
+- The input is changed from the old csv_splited/Pt_v2_epa356/{split}.csv to 04_dataset/output/dataset.csv
+  (split into train/val/test by the split column). dataset.csv has no CIF-string column, so the
+  CIF file is read from the cut_cif path and turned into a string
+- The surface site property is a JSON string (true/false) on the dataset.csv side, so it is parsed
+  with json.loads instead of literal_eval (a difference because the old Pt_v2_epa356 CSV used
+  the Python literal format)
+- The output location is changed from ${PROJECT_ROOT}/mattergen/datasets/cache/Pt_v2_epa356_surf/ to
+  05_cache/output/<dataset_id>/ (the old generation name Pt_v2_epa356 is not carried over)
+- The flip check is strengthened from print only to writing orientation_check.json + a
+  non-zero exit when non-zero
+- The cache <-> CSV round-trip check (coordinates, labels, EPA) is added and
+  recorded in 05_cache/output/cache_summary.json (used for the gate decision; 05_cache/output/ as a whole is
+  excluded by .gitignore, so gates.py reads the actual file directly)
+- The MatterGen code itself is not modified (read-only import only, following the old policy)
 
-使い方:
+Usage:
   python run.py --config <pipeline.yaml>
 """
 from __future__ import annotations
@@ -56,7 +56,7 @@ def load_config(config_path: str) -> dict[str, Any]:
 
 
 def add_mattergen_to_path(config: dict[str, Any]) -> None:
-    """external.mattergen.path を sys.path に追加する（MatterGen本体は改変しない）。"""
+    """Add external.mattergen.path to sys.path (the MatterGen code itself is not modified)."""
     mattergen_cfg = config.get("external", {}).get("mattergen", {})
     mattergen_path = mattergen_cfg.get("path")
     if not mattergen_path:
@@ -66,8 +66,8 @@ def add_mattergen_to_path(config: dict[str, Any]) -> None:
 
 
 def structures_to_numpy_noniggli(structures, property_source_ids, site_property_source_ids):
-    """build_cache_epa356_surf_noniggli.py の structures_to_numpy_noniggli を移植。
-    唯一の差分: get_reduced_structure() を呼ばず元の structure をそのまま使う(向き保持)。
+    """Port of structures_to_numpy_noniggli of build_cache_epa356_surf_noniggli.py.
+    The only difference: get_reduced_structure() is not called and the original structure is used as it is (orientation preserved).
     """
     structure_infos = {"pos": [], "cell": [], "atomic_numbers": [], "num_atoms": [], "structure_id": []}
     properties = defaultdict(list)
@@ -99,7 +99,7 @@ def structures_to_numpy_noniggli(structures, property_source_ids, site_property_
 
 
 def load_dataset_rows(dataset_csv: Path) -> dict[str, list[dict[str, str]]]:
-    """04_dataset/output/dataset.csv を split 列で train/val/test に分ける。"""
+    """Split 04_dataset/output/dataset.csv into train/val/test by the split column."""
     by_split: dict[str, list[dict[str, str]]] = defaultdict(list)
     with open(dataset_csv, newline="", encoding="utf-8") as f:
         for row in csv.DictReader(f):
@@ -115,8 +115,8 @@ def build_split(
     site_property_source_ids,
     CifParser,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], int]:
-    """1 split 分のキャッシュを構築する。ラウンドトリップ検証・flip検証に使う
-    生データ (structure_infos, properties, site_properties) と flip 件数を返す。
+    """Build the cache of one split. Returns the raw data (structure_infos, properties, site_properties)
+    used for the round-trip check and the flip check, and the number of flips.
     """
     cache_path = out_base / split
     cache_path.mkdir(parents=True, exist_ok=True)
@@ -127,14 +127,14 @@ def build_split(
         if not cif_path.is_absolute():
             cif_path = PROJECT_ROOT / cif_path
         cif_str = cif_path.read_text(encoding="utf-8")
-        # from_csv (旧CSVはcif列に文字列を直接保持) と同一のパース経路
+        # same parsing path as from_csv (the old CSV holds the string directly in the cif column)
         s = CifParser.from_str(cif_str).parse_structures(primitive=False, on_error="ignore")[0]
         s.properties["material_id"] = r["material_id"]
         if "energy_per_atom_eV" in property_source_ids:
             s.properties["energy_per_atom_eV"] = float(r["epa_eV"])
         if "surface" in site_property_source_ids:
-            # dataset.csv の surface 列は json.dumps された bool list (true/false)。
-            # 旧CSV (Python literal True/False) と異なるため literal_eval ではなく json.loads。
+            # the surface column of dataset.csv is a bool list serialized by json.dumps (true/false).
+            # It differs from the old CSV (Python literal True/False), so json.loads is used instead of literal_eval.
             s.add_site_property("surface", json.loads(r["surface"]))
         structures.append(s)
 
@@ -156,12 +156,12 @@ def build_split(
             f"{cache_path}/{prop}.json"
         )
 
-    # 向き検証: surface==False (バルク側) の原子が z 最小側の連続ブロックを成すか。
-    # 旧実装は「z最小 9 個」と原子数を固定していたが、層をまたいだ原子移動がある構造
-    # (実測 1/349: Pt_110_3x3x1_v2-03_a2-183_Pt は層構成 8/8/2) を誤検出した。
-    # バルク層の原子数はラベルから読む (n_false)。z が反転していれば False 集合が
-    # 高 z 側に来るため、反転検出という本来の役割は保たれる。
-    # ラベル定義: docs/design/05_stage4_surface_label_fix.md §2-6
+    # Orientation check: whether the surface==False (bulk side) atoms form a contiguous block on the smallest-z side.
+    # The old implementation fixed the number of atoms to "the 9 smallest in z", but it falsely detected a structure with atom movement across layers
+    # (measured 1/349: the layer composition of one Pt(110) 3x3x1 structure is 8/8/2).
+    # The number of bulk-layer atoms is now read from the labels (n_false). If z is flipped, the False set
+    # comes on the high-z side, so the original role of detecting a flip is preserved.
+    # Label definition: see the surface-label fix of the dataset stage
     flip = 0
     off = 0
     na = structure_infos["num_atoms"]
@@ -173,14 +173,14 @@ def build_split(
             s = surf[off:off + n]
             lab0 = set(np.where(np.array([1 if (x is True or x == 1) else 0 for x in s]) == 0)[0].tolist())
             if len(lab0) == 0 or len(lab0) == n:
-                flip += 1          # 全 True / 全 False は退化。向き以前の異常として計上
+                flip += 1          # all True / all False is degenerate. Counted as an anomaly before orientation
             else:
                 low = set(np.argsort(z)[:len(lab0)].tolist())
                 if lab0 != low:
                     flip += 1
             off += n
 
-    print(f"{split}: {len(structures)}構造 -> {cache_path}  (向き反転={flip}/{len(na)})")
+    print(f"{split}: {len(structures)} structures -> {cache_path}  (flipped={flip}/{len(na)})")
     return structure_infos, properties, site_properties, flip
 
 
@@ -191,8 +191,8 @@ def verify_roundtrip(
     properties: dict[str, Any],
     atol: float,
 ) -> list[str]:
-    """cache <-> CSV のラウンドトリップ検証（座標・EPA一致）。
-    不一致があった material_id のリストを返す（空なら全件一致）。
+    """Round-trip check of cache <-> CSV (agreement of coordinates and EPA).
+    Returns the list of material_ids with a mismatch (empty if all agree).
     """
     mismatches: list[str] = []
     na = structure_infos["num_atoms"]

@@ -3,47 +3,47 @@
 Reconstruct generated Pt surface slabs by matching the generated 18-atom region
 to facet-specific FCC layer registries.
 
-移植元: ${PROJECT_ROOT}/MatterGen_Pt_v2/06_evaluate/scripts/03_reconstruct_generated_v4.py
-        (MatterGen_Pt_v3側の同名ファイルとdiff済み・差分なしを確認の上、v2側を採用)
-移植先: pt-surface-model-for-paper 09_reconstruct（Stage 9）
+Ported from: ${PROJECT_ROOT}/MatterGen_Pt_v2/06_evaluate/scripts/03_reconstruct_generated_v4.py
+        (diffed against the file of the same name on the MatterGen_Pt_v3 side; no difference was found, so the v2 side is adopted)
+Ported to: the fragment-cell model pipeline, stage 09_reconstruct
 
-変更履歴（移植元ヘッダより。v9設計図§4 W9解消のため全履歴を明記）:
-  v2: 参照 = raw clean(v0a0) 63原子スラブ。bottom45を凍結したnfix45緩和と整合させるため。
-  v3: 2層(9/9)分類時の向き判定を層のz幅(ばらつき)で決定的に行うよう変更。旧v2の
-      「111の2層を無条件flip」「2層scoreの縮退によるfallback誤判定」を撤廃
-      (v2a2-111でγ崩壊, Δγ最大6.3 J/m^2が再発した反省による修正)。
-  v4: 可変原子数(空孔16-20)対応。is_valid_two/three_layer_counts の範囲判定を追加。
-  本版(pt-surface-model-for-paper Stage 9移植): v3の向き判定ロジックはそのまま維持
-      （γ崩壊再発防止のため。EPAのみを扱う本論文でも構造の向きは効くとの判断、
-      docs/design/03_stage5_8_9_transplant.md §4）。以下を変更:
-      - 全ハードコード定数（angle_tol_deg等）をpipeline.yamlのreconstruct:節から
-        yaml注入(D5)。ROTATION_CANDIDATES/STACKING_PERIODは幾何学的アルゴリズム
-        定数（facet対称性・積層周期）としてコード内に残す（yaml注入対象外の判断、
-        報告に明記）
-      - 参照スラブパスを旧 surface-db 直下パスから 00_raw/output/pristine_<facet>.cif
-        へ変更（facet名は括弧なし 111/100/110 表記に統一）
-      - 入力探索を <generated_dir>/model{M}/{cond}/*.cif から
-        07_generate/output/<gen_id>/<cond>/**/*.cif（Stage 7出力構成。
-        07_generate/scripts/collect.py が <cond>/cif/*.cif へ zip 展開した
-        loose CIF を rglob で再帰的に拾う）へ変更
-        （2026-08-09 設計図12: 当初 <model_id> を想定していたが、Stage 7 の
-        実出力識別子は gen_id）
-      - 出力を 09_reconstruct/output/<gen_id>/<cond>/*.cif、
-        recon_summary.csv（列: id, cond, facet, status, skip_reason,
-        oversized_layer, need_flip_geom, flip_rule）へ変更
-        （列構成は設計図§4指定に統一。need_flip_geom/flip_rule は
-        設計図12 §3-5・診断D9-A用の追加列。判定ロジック自体は無変更、
-        出力に記録するのみ）
-      - oversized_layer 判定を新規追加（戦略文書 W11「oversized_layer未反映」解消。
-        G9で0でなければ分類ロジックへの反映を強制するための検出フラグ。移植元には
-        該当ロジックが存在しないため、is_valid_two/three_layer_counts の範囲を
-        superset(z-gapで層は分割できたが規定原子数レンジを超える層がある)かどうかを
-        診断する diagnose_oversized_layer() を新設。実装者判断、最終報告に明記）
-      - OppositeSide相当の処理は移植元に存在しないため除去対象なし（D10確認済み）
-      - --config によるyaml注入方式のCLIに統一（旧argparseの generated_dir/output-dir/
-        shard/models/conds引数は廃止。shard機能は本移植では扱わない=範囲外）
+Change history (from the header of the source; the whole history is stated here):
+  v2: reference = raw clean (v0a0) 63-atom slab. To be consistent with the nfix45 relaxation that freezes the bottom 45.
+  v3: the orientation decision for the 2-layer (9/9) classification is made deterministically by the z width (spread) of the layers. The old v2
+      "unconditionally flip the 2 layers of 111" and "misjudgment by fallback due to degenerate 2-layer scores" were removed
+      (a fix made after a collapse of gamma recurred in one of the 111 cases, with a maximum Delta-gamma of 6.3 J/m^2).
+  v4: support for a variable number of atoms (16-20 with vacancies). Added the range checks of is_valid_two/three_layer_counts.
+  This version (port into the fragment-cell model pipeline): the orientation logic of v3 is kept as it is
+      (to prevent a recurrence of the gamma collapse; the structure orientation matters even for the EPA-only
+      treatment of this work). The following are changed:
+      - All hard-coded constants (angle_tol_deg etc.) are injected from yaml, from the reconstruct: section of
+        pipeline.yaml. ROTATION_CANDIDATES/STACKING_PERIOD are left in the code as geometric algorithm
+        constants (facet symmetry and stacking period; they are kept out of the
+        yaml injection)
+      - The reference slab path is changed from the old path directly under surface-db to 00_raw/output/pristine_<facet>.cif
+        (facet names are unified to the notation 111/100/110 without parentheses)
+      - The input search is changed from <generated_dir>/model{M}/{cond}/*.cif to
+        07_generate/output/<gen_id>/<cond>/**/*.cif (output layout of Stage 7.
+        The loose CIFs that 07_generate/scripts/collect.py extracted from the zip into
+        <cond>/cif/*.cif are picked up recursively with rglob)
+        (initially <model_id> was assumed, but the actual output
+        identifier of Stage 7 is gen_id)
+      - The output is changed to 09_reconstruct/output/<gen_id>/<cond>/*.cif and
+        recon_summary.csv (columns: id, cond, facet, status, skip_reason,
+        oversized_layer, need_flip_geom, flip_rule)
+        (the column layout follows the design.
+        need_flip_geom/flip_rule are additional columns for the orientation diagnostic. The decision logic itself is
+        unchanged; they are only recorded in the output)
+      - The oversized_layer decision is newly added (a detection flag so that, if it is not 0 at the gate,
+        reflection into the classification logic is forced. The source has no
+        corresponding logic, so diagnose_oversized_layer() is newly added to diagnose
+        whether the layer could be split by the z-gap but a layer exceeds the prescribed range of the number of atoms, i.e. whether the range of
+        is_valid_two/three_layer_counts is a superset. Implementer's decision)
+      - There is no OppositeSide-equivalent processing in the source, so there is nothing to remove
+      - The CLI is unified to the yaml-injection style via --config (the old argparse arguments generated_dir/output-dir/
+        shard/models/conds are abolished. The shard function is out of scope for this port)
 
-Algorithm（移植元ヘッダそのまま）
+Algorithm (as in the header of the source)
 ---------
 1. Classify the facet from the generated lattice.
 2. Convert the generated structure to the reference slab lattice.
@@ -61,7 +61,7 @@ Z-alignment (subsurface-anchor variant):
   This preserves the correct bulk-surface interface spacing regardless of
   whether the generated structure has 2 or 3 layers (adatom case).
 
-使い方:
+Usage:
   python run.py --config <pipeline.yaml>
 """
 
@@ -80,12 +80,12 @@ from pymatgen.core import Structure
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-# facet名は 00_raw/output/pristine_<facet>.cif の命名（括弧なし）に統一。
-# 内部アルゴリズム（ROTATION_CANDIDATES等）は移植元の "(1_1_1)" 表記キーのまま
-# 使うため、facet名の対応表を用意する。
+# facet names are unified to the naming of 00_raw/output/pristine_<facet>.cif (without parentheses).
+# The internal algorithm (ROTATION_CANDIDATES etc.) uses the "(1_1_1)" notation keys of the source
+# as they are, so a correspondence table of the facet names is provided.
 FACET_NAME_MAP = {"111": "(1_1_1)", "100": "(1_0_0)", "110": "(1_1_0)"}
 
-# --- アルゴリズム定数（幾何学的性質＝facet対称性・積層周期に由来。yaml注入対象外の判断） ---
+# --- algorithm constants (derived from geometric properties = facet symmetry and stacking period; outside yaml injection by decision) ---
 ROTATION_CANDIDATES = {
     "(1_1_1)": (0.0, 60.0, 120.0, 180.0, 240.0, 300.0),
     "(1_0_0)": (0.0, 90.0),
@@ -517,8 +517,8 @@ def counts_from_splits(n_atoms: int, split_positions: Sequence[int]) -> tuple[in
 
 
 def is_valid_two_layer_counts(counts: Sequence[int], surface_min_count: int) -> bool:
-    # v4: 可変原子(16-20)対応。subsurfaceは常にfull9層、surfaceは空孔で6-9。
-    # ∴2層のどちらか一方がexactly9、他方が[surface_min_count, 9]。(9,9)も含む。
+    # v4: support for a variable number of atoms (16-20). The subsurface is always the full 9 layers; the surface is 6-9 because of vacancies.
+    # Hence one of the 2 layers is exactly 9 and the other is in [surface_min_count, 9]. (9,9) is also included.
     if len(counts) != 2:
         return False
     a, b = int(counts[0]), int(counts[1])
@@ -550,13 +550,13 @@ def diagnose_oversized_layer(
     reference_context: ReferenceContext,
     params: dict[str, float],
 ) -> bool:
-    """oversized_layer 診断（新規追加。移植元に該当ロジックなし）。
+    """oversized_layer diagnosis (newly added; the source has no corresponding logic).
 
-    choose_layer_counts_from_structure が候補なしで失敗する原因のうち、
-    「z-gapによる層分割自体はできたが、いずれかの層の原子数が想定レンジの
-    上限を超えている」ケースを oversized_layer=True として検出する
-    （戦略文書 W11: G9で0でなければ分類ロジックへの反映を強制するためのフラグ）。
-    レンジ内に収まる分割案が1つも無い場合は False（他要因の失敗）とする。
+    Among the causes for choose_layer_counts_from_structure failing without a candidate,
+    the case "the layers could be split by the z-gap, but the number of atoms of one of the layers
+    exceeds the upper limit of the expected range" is detected as oversized_layer=True
+    (a flag so that, if it is not 0 at the gate, reflection into the classification logic is forced).
+    If there is no split within the range at all, it is False (failure due to another cause).
     """
     z_threshold = reference_layer_spacing(reference_context) * params["zsplit_threshold_factor"]
     split_positions = split_positions_by_z_gap(structure, z_threshold)
@@ -648,10 +648,10 @@ def classify_generated_layers(
     mode, counts = choose_layer_counts_from_structure(base, reference_context, params)
 
     if mode == "2-layer":
-        low_count, high_count = int(counts[0]), int(counts[1])  # counts は low→high z 順
+        low_count, high_count = int(counts[0]), int(counts[1])  # counts are in low->high z order
         if low_count != high_count:
-            # v4: 可変原子(空孔)。full9層=subsurface(バルク側=低z)、部分層(<9)=surface(高z)。
-            # 低z側が部分層なら反転してfull9を低zへ持っていく(向きは数で決定的)。
+            # v4: variable number of atoms (vacancies). Full 9 layer = subsurface (bulk side = low z), partial layer (<9) = surface (high z).
+            # If the low-z side is the partial layer, flip it to bring the full 9 layer to low z (the orientation is determined deterministically by the counts).
             need_flip = low_count < high_count
             final_counts = tuple(reversed(counts)) if need_flip else tuple(counts)
             return LayerClassification(
@@ -661,7 +661,7 @@ def classify_generated_layers(
                 orientation_name="z_flipped" if need_flip else "as_is",
                 z_flipped=need_flip,
             )
-        # (9,9): v3と同一。「z幅(ばらつき)が大きい層を表面側(高z)」で決定的に決める。
+        # (9,9): same as v3. Decided deterministically as "the layer with the larger z width (spread) is the surface side (high z)".
         sorted_idx = sorted_indices_by_cart_z(base)  # low→high
         half = len(base) // 2
         low_group, high_group = sorted_idx[:half], sorted_idx[half:]
@@ -793,11 +793,11 @@ def align_generated_structure(
     params: dict[str, float],
     need_flip_label: bool | None = None,
 ) -> tuple[Structure, AlignmentInfo, bool, bool, str]:
-    """r1 (design 12 §10-3(b)): `need_flip_label` を渡すと、9:9 縮退時
-    （`resolve_flip_decision()` が `flip_rule_raw == "2layer_width"` と判定した
-    ケース）に限り、幾何の z 幅判定を surface ラベル由来の判定へ置き換える。
-    `classify_generated_layers()` / `evaluate_orientation()` は無変更のまま、
-    引数も追加せずに呼び出す（design 12 §10-2 の禁止事項の解除範囲に厳密に従う）。
+    """`need_flip_label` override: when it is given, only in the 9:9 degenerate case
+    (the case where `resolve_flip_decision()` judged `flip_rule_raw == "2layer_width"`),
+    the geometric z-width decision is replaced by a decision derived from the surface label.
+    `classify_generated_layers()` / `evaluate_orientation()` are called unchanged,
+    without adding arguments (strictly within the range in which the prohibition was lifted).
 
     Returns:
         (best_struct, best_info, need_flip_geom, need_flip_used, flip_rule)
@@ -809,18 +809,18 @@ def align_generated_structure(
     need_flip_geom, need_flip_used, flip_rule = resolve_flip_decision(classification, need_flip_label)
 
     if need_flip_used == need_flip_geom:
-        # ラベル上書きなし（r0 と完全に同一の経路）。
+        # no label override (exactly the same path as before).
         oriented_structure = classification.oriented_structure
         orientation_name = classification.orientation_name
     else:
-        # ラベルが幾何判定と食い違う場合のみ到達（flip_rule=="2layer_label" 限定）。
-        # classify_generated_layers() 内部の base を独立に再計算する
-        # （structure_with_unwrapped_cart_coords は純関数であり、内部の base と
-        # ビット同一の結果を返す）。flip_structure_z を2重適用して
-        # oriented_structure を反転前に戻す方式は採らない: 生成構造の格子角は
-        # 理想値からわずかにずれており（実測 beta≈90.22°など）、
-        # flip_structure_z の2重適用は厳密な恒等変換にならず ~0.08Å の
-        # 数値誤差が生じることを確認済み。
+        # Reached only when the label disagrees with the geometric decision (limited to flip_rule=="2layer_label").
+        # The base inside classify_generated_layers() is recomputed independently
+        # (structure_with_unwrapped_cart_coords is a pure function and returns a result
+        # bit-identical to the internal base). The method of applying flip_structure_z twice
+        # to bring oriented_structure back to before the flip is not adopted: the lattice angles of the generated structures
+        # deviate slightly from the ideal values (e.g. measured beta=90.22 deg), and
+        # applying flip_structure_z twice is not an exact identity transformation; it was confirmed that
+        # a numerical error of ~0.08 A arises.
         base = structure_with_unwrapped_cart_coords(generated, reference_context.reference_slab.lattice)
         oriented_structure = flip_structure_z(base)
         orientation_name = "z_flipped"
@@ -836,13 +836,13 @@ def align_generated_structure(
         params=params,
     )
 
-    # v3: 旧版の「2層は反転も試してscore最小を採る」fallbackは撤廃（維持）。
-    # 2層のscoreはflip/非flipで縮退する(111対称性)ため向き判定に使えず、
-    # 誤った向きを選んでγを崩壊させる原因だった。向きはclassify_generated_layersが
-    # 層のz幅で決定的に決める(表面=幅大=高z)ので、ここで上書きしない。
-    # r1 (design 12 §10-2): 9:9 縮退分岐に限り、ユーザー裁定によりラベルでの
-    # 上書きを許可する例外を上の resolve_flip_decision() 経由で実装した。
-    # 他分岐（2layer_count/3layer）は無変更のまま。
+    # v3: the old fallback "for 2 layers also try the flip and take the minimum score" is removed (kept).
+    # The score of the 2 layers is degenerate between flip and non-flip (111 symmetry), so it cannot be used for the orientation decision,
+    # and it was a cause of choosing the wrong orientation and collapsing gamma. The orientation is decided deterministically by classify_generated_layers
+    # from the z width of the layers (surface = large width = high z), so it is not overwritten here.
+    # Exception: only in the 9:9 degenerate branch, overriding by the label is allowed
+    # (implemented via resolve_flip_decision() above).
+    # The other branches (2layer_count/3layer) are unchanged.
     return best_struct, best_info, need_flip_geom, need_flip_used, flip_rule
 
 
@@ -859,20 +859,20 @@ def build_reconstructed_slab(reference_slab: Structure, aligned_generated: Struc
 
 
 def infer_flip_rule(layer_mode: str, layer_counts_low_to_high: str) -> str:
-    """design 12 §3-5: recon_summary.csv の flip_rule 列用。
+    """Used for the flip_rule column of recon_summary.csv.
 
-    classify_generated_layers() / evaluate_orientation() の判定ロジックには
-    一切手を入れず（design 12 §7 禁止事項）、AlignmentInfo が既に保持している
-    layer_mode と layer_counts_low_to_high（`evaluate_orientation()` 内の
-    `layer_counts_low_to_high="/".join(str(c) for c in counts)` 由来の
-    "low/high" 文字列）から事後的に復元する。
+    The decision logic of classify_generated_layers() / evaluate_orientation() is not touched at all
+    (prohibition); it is restored after the fact from what AlignmentInfo already holds,
+    layer_mode and layer_counts_low_to_high (the string derived from
+    `layer_counts_low_to_high="/".join(str(c) for c in counts)` inside `evaluate_orientation()`,
+    in "low/high" form).
 
-    is_valid_two_layer_counts の制約（2層のどちらか一方が厳密に9で、他方は
-    [surface_min_count, 9]）上、2層で counts の両要素が等値になるのは
-    (9,9) のときに限られる。したがって classify_generated_layers 内の
-    分岐（両要素が異なるなら個数規則 "2layer_count"、等しい (=9,9縮退)
-    なら z幅規則 "2layer_width"）は、この counts の等値判定だけで判定式
-    そのものに触れずに再現できる。
+    By the constraint of is_valid_two_layer_counts (for 2 layers, one of the two is exactly 9 and the other is in
+    [surface_min_count, 9]), both elements of counts for 2 layers are equal
+    only for (9,9). Hence the branch inside classify_generated_layers
+    (if the two elements differ: the count rule "2layer_count"; if equal (=9,9 degenerate):
+    the z-width rule "2layer_width") can be reproduced from this equality test of counts alone
+    without touching the decision formula itself.
     """
     if layer_mode == "3-layer":
         return "3layer"
@@ -888,19 +888,19 @@ def resolve_flip_decision(
     classification: LayerClassification,
     need_flip_label: bool | None,
 ) -> tuple[bool, bool, str]:
-    """design 12 §10-3(b): 9:9 縮退時（`infer_flip_rule()` が `"2layer_width"` と
-    判定したケース）に限り、幾何の z 幅判定を surface ラベル由来の判定へ置き換える。
+    """Only in the 9:9 degenerate case (the case where `infer_flip_rule()` judged `"2layer_width"`),
+    replace the geometric z-width decision by a decision derived from the surface label.
 
-    `classify_generated_layers()` には一切触れず、その戻り値
-    （`LayerClassification`）と外部から渡された `need_flip_label` だけから
-    決定する（判定関数への引数追加はしない）。`need_flip_label` は
-    `07_generate/output/<gen_id>/generated_index.csv` 由来の
-    `True`/`False`/`None`（`None` = ラベル非分離で判定不能）。
+    `classify_generated_layers()` is not touched at all; the decision is made only from its return value
+    (`LayerClassification`) and the externally given `need_flip_label`
+    (no argument is added to the decision function). `need_flip_label` is derived from
+    `07_generate/output/<gen_id>/generated_index.csv`:
+    `True`/`False`/`None` (`None` = the label is not separated, so no decision is possible).
 
     Returns:
         (need_flip_geom, need_flip_used, flip_rule)
-        need_flip_geom: classify_generated_layers() が決めた生の判定値（無変更）
-        need_flip_used: 実際に再構成の向きとして使う値
+        need_flip_geom: the raw decision value decided by classify_generated_layers() (unchanged)
+        need_flip_used: the value actually used as the reconstruction orientation
         flip_rule: "2layer_count" | "2layer_label" | "2layer_width_fallback" | "3layer"
     """
     need_flip_geom = classification.z_flipped
@@ -910,11 +910,11 @@ def resolve_flip_decision(
     )
     if flip_rule_raw == "2layer_width":
         if need_flip_label is not None:
-            # ラベルで上書き（design 12 §10-2 のユーザー裁定に基づく唯一の例外）。
+            # override by the label (the only exception).
             return need_flip_geom, bool(need_flip_label), "2layer_label"
-        # ラベル非分離 -> 従来どおり幾何判定にフォールバック（式自体は無変更）。
+        # label not separated -> fall back to the geometric decision as before (the formula itself is unchanged)
         return need_flip_geom, need_flip_geom, "2layer_width_fallback"
-    # 2layer_count / 3layer は不変（ラベルを一切参照しない）。
+    # 2layer_count / 3layer are unchanged (the label is not referenced at all).
     return need_flip_geom, need_flip_geom, flip_rule_raw
 
 
@@ -948,8 +948,8 @@ def main() -> None:
         sys.exit(f"ERROR: config.reconstruct missing key(s): {missing}")
     params = {k: recon_cfg[k] for k in required_keys}
 
-    # gen_id 化（design 12 §3-4）。silent fallback は作らない（LESSONS C1）:
-    # gen_id が取得できなければ model_id へフォールバックせず sys.exit する。
+    # use gen_id. No silent fallback is made:
+    # if gen_id cannot be obtained, do not fall back to model_id; call sys.exit.
     gen_id = config.get("registry", {}).get("gen_id")
     if not gen_id:
         sys.exit(
@@ -963,10 +963,10 @@ def main() -> None:
     if not generated_root.exists():
         sys.exit(f"ERROR: {generated_root} not found. Run Stage 7 first.")
 
-    # r1 (design 12 §10-3(a)): surface ラベル由来の need_flip_label を
-    # generated_index.csv から読む。CIF の _atom_site_surface には依存しない
-    # （§2-3 の r0 判断を維持）。無ければ silent fallback を作らず sys.exit する
-    # (LESSONS C1 / A14)。
+    # Read need_flip_label derived from the surface label from generated_index.csv.
+    # It does not depend on _atom_site_surface of the CIF.
+    # If it is missing, no silent fallback is made; call sys.exit.
+    #
     index_csv = generated_root / "generated_index.csv"
     if not index_csv.exists():
         sys.exit(
@@ -1020,8 +1020,8 @@ def main() -> None:
                 "status": "skipped",
                 "skip_reason": reason,
                 "oversized_layer": oversized,
-                # design 12 §3-5/§10-3: 判定に到達しなかったので空文字（未到達を
-                # False に潰さない）。
+                # Not reached the decision, so an empty string (the unreached case is not
+                # collapsed into False).
                 "need_flip_geom": "",
                 "need_flip_used": "",
                 "flip_rule": "",
@@ -1029,7 +1029,7 @@ def main() -> None:
         )
 
     for cif_path in input_cifs:
-        rel = cif_path.relative_to(generated_root)  # <cond>/cif/<id>.cif (design 12 §3-1)
+        rel = cif_path.relative_to(generated_root)  # <cond>/cif/<id>.cif
         cond = rel.parts[0] if len(rel.parts) >= 2 else ""
         struct_id = cif_path.stem
         try:
@@ -1047,9 +1047,9 @@ def main() -> None:
 
         facet_label = [k for k, v in FACET_NAME_MAP.items() if v == internal_facet][0]
 
-        # r1 (design 12 §10-3(a)): (condition, cif_name の stem) で引く。
-        # 見つからない場合も None 扱い（ラベル利用不能 -> フォールバック。
-        # silent corruption ではなく、r0 以前と同じ幾何フォールバック挙動）。
+        # Look up by (condition, stem of cif_name).
+        # A missing entry is also treated as None (label unusable -> fallback.
+        # Not silent corruption; the same geometric fallback behaviour as before.)
         need_flip_label = label_lookup.get((cond, struct_id))
 
         try:
@@ -1075,12 +1075,12 @@ def main() -> None:
         out_sub.mkdir(parents=True, exist_ok=True)
         recon_cif = out_sub / f"{struct_id}_recon7L.cif"
         reconstructed.to(fmt="cif", filename=str(recon_cif))
-        # design 12 §10-3(b): need_flip_geom は classify_generated_layers() が
-        # 決めた生の判定値（無変更）。need_flip_used は実際に再構成に使った値
-        # （2layer_label のときのみ両者が食い違いうる）。flip_rule は
-        # align_generated_structure() が resolve_flip_decision() 経由で返す。
-        # D9-A/G9-A の一致率は need_flip_geom で測る（need_flip_used で測ると
-        # ラベル上書き分が自明に一致し意味を失う。design 12 §10-3(b)）。
+        # need_flip_geom is the raw decision value decided by classify_generated_layers()
+        # (unchanged). need_flip_used is the value actually used for the reconstruction
+        # (the two can differ only for 2layer_label). flip_rule is returned by
+        # align_generated_structure() via resolve_flip_decision().
+        # The agreement rate of the orientation diagnostic is measured with need_flip_geom (measuring with need_flip_used would make
+        # the label-overridden part agree trivially and lose its meaning.).
         rows.append(
             {
                 "id": struct_id,

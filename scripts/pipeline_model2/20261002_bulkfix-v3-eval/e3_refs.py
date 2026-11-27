@@ -1,13 +1,13 @@
 #!/usr/bin/env python
-"""e3_refs.py — 設計図72 §3-3 参照表（split_keys・enum_keys_post・attractors_v3）と AC-E0c の witness。S4（学習）の完了を待たず先行できる（CPU）。
+"""e3_refs.py - reference tables (split_keys, enum_keys_post, attractors_v3) and a witness. Can run ahead of the end of training (CPU).
 
-サブコマンド:
-  build    EV/results/{split_keys,enum_keys_post,attractors_v3}.csv を作る（既存なら FATAL。上書き禁止）。AC-E0b の数値を標準出力へ。
-  witness  AC-E0c: 新 train の緩和済み CIF 20 件の MASTER に σ=0.05 Å の正規ノイズ → match_split=train が 20/20 か（CAL:435-444 の NZ と同じ構成）。
-           同じ 20 件を列挙 key（SRC/results/key2gamma.csv の key で作った train の key 集合）で分類した場合の train 件数を併記。生出力 EV/logs/witness_matchsplit.txt。
+Subcommands:
+  build    create EV/results/{split_keys,enum_keys_post,attractors_v3}.csv (FATAL if they exist; no overwriting). Print the numbers of the reference tables to stdout.
+  witness  add normal noise of sigma=0.05 A to MASTER of 20 relaxed CIFs of the new train set -> is match_split=train for 20/20 (same construction as the noise in the calibration script).
+           Also print the train count when the same 20 are classified by the enumeration key (the train key set built from the keys of SRC/results/key2gamma.csv). Raw output: EV/logs/witness_matchsplit.txt.
 
-配置の署名は SRC/scripts/topology_key24.py（SiteModel.assign。SRC/scripts/a4_build.py:219-225・444-447 と同じ手順: 清浄スラブの緩和済み構造 + topology_meta.json の ad_z）。
-key_post = 緩和後の構造に対する key。split の key 集合は n_unmatched=0 の行だけで作る。使い方（mace-mh env・CPU）: python e3_refs.py build | witness
+The placement signature is SRC/scripts/topology_key24.py (SiteModel.assign; same procedure as SRC/scripts/a4_build.py:219-225, 444-447: relaxed clean-slab structure + ad_z of topology_meta.json).
+key_post = key of the structure after relaxation. The key set of each split is built only from rows with n_unmatched=0. Usage (mace-mh env, CPU): python e3_refs.py build | witness
 """
 from __future__ import annotations
 
@@ -35,7 +35,7 @@ def cmd_build(args):
     outs = {n: res_dir / n for n in ("split_keys.csv", "enum_keys_post.csv", "attractors_v3.csv")}
     for p in outs.values():
         if p.exists():
-            ec.fatal(f"{p} が既に存在（上書き禁止）")
+            ec.fatal(f"{p} already exists (overwriting is forbidden)")
     t0 = time.time()
     model, rows_all, crow = ec.make_site_model()
     print(f"SiteModel: ad_z={model.ad_z} group_order={model.group_order} layer_z={[round(x, 3) for x in model.layer_z]}  clean={crow['relaxed_cif']}")
@@ -48,15 +48,15 @@ def cmd_build(args):
         for r in rows:
             a = ec.read_cif_text(r["cif"])
             if len(a) != r["N"]:
-                ec.fatal(f"{r['material_id']}: CIF の原子数 {len(a)} != surface_role の長さ {r['N']}")
+                ec.fatal(f"{r['material_id']}: CIF atom count {len(a)} != surface_role length {r['N']}")
             res = model.assign(a)
             sk.append(dict(material_id=r["material_id"], split=split, key_post=res["key"], n_unmatched=int(res["n_unmatched"])))
     sk = pd.DataFrame(sk, columns=["material_id", "split", "key_post", "n_unmatched"])
     if sk["material_id"].duplicated().any():
-        ec.fatal("split をまたいで material_id が重複している")
-    print(f"split_keys: {len(sk)} 行 ({time.time() - t0:.0f}s)")
+        ec.fatal("material_id is duplicated across splits")
+    print(f"split_keys: {len(sk)} rows ({time.time() - t0:.0f}s)")
 
-    # --- enum_keys_post（SRC/relax/out_asym の converged 構造。c3_aggregate.py:267-278 の参照集合と同じ） ---
+    # --- enum_keys_post (converged structures of SRC/relax/out_asym; same reference set as c3_aggregate.py:267-278) ---
     ek = []
     for r in rows_all:
         if not pc.is_converged(r):
@@ -68,9 +68,9 @@ def cmd_build(args):
         res = model.assign(a)
         ek.append(dict(material_id=pc.material_id_from_relaxed(r["relaxed_cif"]), key_post=res["key"], n_unmatched=int(res["n_unmatched"])))
     ek = pd.DataFrame(ek, columns=["material_id", "key_post", "n_unmatched"])
-    print(f"enum_keys_post: {len(ek)} 行（converged）({time.time() - t0:.0f}s)")
+    print(f"enum_keys_post: {len(ek)} rows (converged) ({time.time() - t0:.0f}s)")
 
-    # --- attractors_v3（新 train: N 別の min_gamma と clean） ---
+    # --- attractors_v3 (new train: min_gamma and clean per N) ---
     tr = pd.DataFrame([dict(material_id=r["material_id"], N=r["N"], gamma=r["gamma"]) for r in by_split["train"]])
     trk = sk[sk["split"] == "train"].set_index("material_id")
     att = []
@@ -81,7 +81,7 @@ def cmd_build(args):
     clean_rows = [mid for mid in trk.index if trk.loc[mid, "key_post"] == CLEAN_KEY and trk.loc[mid, "n_unmatched"] == 0
                   and int(tr.loc[tr["material_id"] == mid, "N"].iloc[0]) == 56]
     if len(clean_rows) != 1:
-        ec.fatal(f"新 train に key={CLEAN_KEY}（N=56・n_unmatched=0）の構造が {len(clean_rows)} 件（期待 1）: {clean_rows}")
+        ec.fatal(f"new train has key={CLEAN_KEY} (N=56, n_unmatched=0) structures: {len(clean_rows)} found (expected 1): {clean_rows}")
     att.append(dict(N_slab=56, material_id=clean_rows[0], role="clean", key_post=CLEAN_KEY, n_unmatched=0))
     att = pd.DataFrame(att, columns=["N_slab", "material_id", "role", "key_post", "n_unmatched"])
 
@@ -90,44 +90,44 @@ def cmd_build(args):
     ek.to_csv(outs["enum_keys_post.csv"], index=False)
     att.to_csv(outs["attractors_v3.csv"], index=False)
 
-    # --- AC-E0b の数値 ---
-    print("=== AC-E0b 参照表")
-    print(f"split_keys.csv 行数 = {len(sk)}（期待 1,014）")
+    # --- numbers of the reference tables ---
+    print("=== reference tables")
+    print(f"split_keys.csv rows = {len(sk)} (expected 1,014)")
     tot0 = 0
     for s in ("train", "val", "test"):
         d = sk[sk["split"] == s]
         z = int((d["n_unmatched"] == 0).sum())
         tot0 += z
-        print(f"  {s}: 行 {len(d)}  n_unmatched=0: {z}  n_unmatched>0: {len(d) - z}  distinct key(n_unmatched=0): {d.loc[d['n_unmatched'] == 0, 'key_post'].nunique()}")
-    print(f"  n_unmatched=0 の合計 = {tot0}/{len(sk)}（審査者の推測 約 830）")
+        print(f"  {s}: rows {len(d)}  n_unmatched=0: {z}  n_unmatched>0: {len(d) - z}  distinct key(n_unmatched=0): {d.loc[d['n_unmatched'] == 0, 'key_post'].nunique()}")
+    print(f"  n_unmatched=0 total = {tot0}/{len(sk)} (rough expectation about 830)")
     ks = {s: set(sk.loc[(sk["split"] == s) & (sk["n_unmatched"] == 0), "key_post"]) for s in ("train", "val", "test")}
     shared = {}
     for a, b in (("train", "val"), ("train", "test"), ("val", "test")):
         shared[f"{a}&{b}"] = len(ks[a] & ks[b])
     allsh = ks["train"] & ks["val"] & ks["test"]
     multi = {k for k in set().union(*ks.values()) if sum(k in ks[s] for s in ks) >= 2}
-    print(f"  分割をまたぐ共有 key（distinct）: 対ごと={shared} 3 者共通={len(allsh)} 2 者以上に属する key の総数={len(multi)}（期待: 数件）")
-    print(f"enum_keys_post.csv 行数 = {len(ek)}  n_unmatched=0: {int((ek['n_unmatched'] == 0).sum())}  distinct key: {ek.loc[ek['n_unmatched'] == 0, 'key_post'].nunique()}")
-    print(f"attractors_v3.csv 行数 = {len(att)}（min_gamma {int((att['role'] == 'min_gamma').sum())} + clean 1）  n_unmatched>0 の行: {int((att['n_unmatched'] > 0).sum())}")
+    print(f"  keys shared across splits (distinct): per pair={shared} common to all 3={len(allsh)} total keys in 2 or more splits={len(multi)} (expected: a few)")
+    print(f"enum_keys_post.csv rows = {len(ek)}  n_unmatched=0: {int((ek['n_unmatched'] == 0).sum())}  distinct key: {ek.loc[ek['n_unmatched'] == 0, 'key_post'].nunique()}")
+    print(f"attractors_v3.csv rows = {len(att)} (min_gamma {int((att['role'] == 'min_gamma').sum())} + clean 1)  rows with n_unmatched>0: {int((att['n_unmatched'] > 0).sum())}")
     print(att.to_string(index=False))
     print(f"E3_REFS_BUILD_DONE ({time.time() - t0:.0f}s)")
 
 
 def cmd_witness(args):
-    """AC-E0c。生出力は呼び出し側（sbatch の stdout）または --log へ。"""
+    """Witness. The raw output goes to the caller (stdout of sbatch) or --log."""
     t0 = time.time()
     key_sets, enum_set, att_keys, sk = ec.load_ref_tables()
     model, _rows, _crow = ec.make_site_model()
     train = ec.read_split("train")
     skt = sk[sk["split"] == "train"].set_index("material_id")
     shared = set().union(*[key_sets[a] & key_sets[b] for a, b in (("train", "val"), ("train", "test"), ("val", "test"))])
-    # 候補: n_unmatched=0 かつ key が他の split と共有されていない train 構造（そうでない構造は規則上 train にも unassignable/multi_split にもなりうるので mechanism の検査から除く）
+    # Candidates: new-train structures with n_unmatched=0 whose key is not shared with another split (the others can become unassignable/multi_split as well as train by the rule, so they are excluded from the mechanism check)
     cand = [r for r in train if skt.loc[r["material_id"], "n_unmatched"] == 0 and skt.loc[r["material_id"], "key_post"] not in shared]
     n_excl = len(train) - len(cand)
     rng = np.random.default_rng(args.seed)
     pick = [cand[i] for i in rng.permutation(len(cand))[: args.n]]
 
-    # 列挙 key（r0 方式）: SRC/results/key2gamma.csv の key で作った「train の key 集合」。material_id が key2gamma に無ければ集合に入れない。
+    # Enumeration key (earlier method): the "train key set" built from the keys of SRC/results/key2gamma.csv. A material_id not in key2gamma is not added to the set.
     k2g = pd.read_csv(ec.resolve(f"{ec.SRC}/results/key2gamma.csv"), keep_default_na=False)
     enum_key_of = dict(zip(k2g["material_id"], k2g["key"]))
     train_enum_keys = {enum_key_of[r["material_id"]] for r in train if r["material_id"] in enum_key_of}
@@ -140,8 +140,8 @@ def cmd_witness(args):
         lines.append(s)
 
     w(f"# AC-E0c witness {time.strftime('%F %T')} seed={args.seed} sigma={args.sigma} Å n={args.n}")
-    w(f"候補: 新 train {len(train)} 件のうち n_unmatched=0 かつ key が他 split と共有されない {len(cand)} 件（除外 {n_excl} 件。共有 key={len(shared)}）。そこから default_rng({args.seed}).permutation の先頭 {args.n} 件")
-    w(f"列挙 key 方式: key2gamma.csv の key で作った train の key 集合 = {len(train_enum_keys)} 個（新 train のうち key2gamma に material_id が無い {n_missing} 件）")
+    w(f"candidates: of {len(train)} new-train structures, {len(cand)} have n_unmatched=0 and a key not shared with other splits ({n_excl} excluded; shared keys={len(shared)}). From default_rng({args.seed}).permutation take the first {args.n} structures")
+    w(f"enumeration-key method: train key set built from the keys of key2gamma.csv = {len(train_enum_keys)} (new-train structures whose material_id is not in key2gamma: {n_missing})")
     n_train_new = n_train_enum = 0
     rows = []
     for r in pick:
@@ -157,15 +157,15 @@ def cmd_witness(args):
         n_train_new += int(ms == "train")
         n_train_enum += int(ms_enum == "train")
         rows.append((r["material_id"], r["N"], res["n_unmatched"], ms, ms_enum))
-        w(f"  {r['material_id']} N={r['N']} n_unmatched={res['n_unmatched']} match_split(新・緩和後 key)={ms}  列挙 key 方式={ms_enum}")
-    w(f"AC-E0c: match_split=train は {n_train_new}/{len(pick)}（期待 20/20）")
-    w(f"        同じ {len(pick)} 件を列挙 key 方式で分類した train 件数 = {n_train_enum}/{len(pick)}（r0 方式の落ちる側の記録。見込み ≈ 8/20）")
-    w(f"        判定: {'PASS' if n_train_new == len(pick) else 'FAIL'}")
+        w(f"  {r['material_id']} N={r['N']} n_unmatched={res['n_unmatched']} match_split(new, post-relaxation key)={ms}  enumeration-key method={ms_enum}")
+    w(f"witness: match_split=train in {n_train_new}/{len(pick)} (expected 20/20)")
+    w(f"        the same {len(pick)} structures classified by the enumeration-key method: train count = {n_train_enum}/{len(pick)} (record of the failing side of the earlier method; expected about 8/20)")
+    w(f"        verdict: {'PASS' if n_train_new == len(pick) else 'FAIL'}")
     w(f"E3_REFS_WITNESS_DONE ({time.time() - t0:.0f}s)")
     if args.log:
         p = Path(args.log)
         if p.exists():
-            ec.fatal(f"{p} が既に存在（上書き禁止）")
+            ec.fatal(f"{p} already exists (overwriting is forbidden)")
         p.write_text("\n".join(lines) + "\n")
 
 

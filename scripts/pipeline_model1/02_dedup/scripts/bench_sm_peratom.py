@@ -1,52 +1,52 @@
 #!/usr/bin/env python3
-"""Stage 2 dedup: SM(StructureMatcher) 単価ベンチ・C4 GO/NO-GO主指標計測スクリプト。
+"""Stage 2 dedup: StructureMatcher (SM) unit-cost benchmark and measurement of the main GO/NO-GO indicator for the full run.
 
-背景: 新指紋(per-atom 距離プロファイル, dedup.py fp_one)導入後のバケットサイズ
-分布から、C4本実行(全facet exact SM)のSM呼び出し数は
-  best-case (1バケット=1 SMクラスタ) = 40,799 calls (32並列で21-85分、4h以内)
-  worst-case (バケット内全対比較)    = 702,170 calls (32並列で6.1-24.4h、4h超過)
-と幅があり、「4h以内に収まるか」はバケット内の実クラスタ数に依存する。
-既存の実測(docs/reviews/2026-08-07_stage2-dedup-strategist-round2.md、
-02_dedup/scripts/probe_peratom_fingerprint.py)は「274件バケット→6サブバケット」
-という1件のみで、サブバケット内が単一クラスタである保証はまだ無い。
-本スクリプトはこれを埋めるための実測(モードB)と、過去の実測値との比較で
-実行ノードの健全性を較正する実測(モードA)の2種類を提供する。
+Background: from the bucket-size distribution after the new fingerprint
+(per-atom distance profile, dedup.py fp_one) was introduced, the number of SM calls of
+the full run (exact SM on all facets) ranges between
+  best-case (1 bucket = 1 SM cluster) = 40,799 calls (21-85 min with 32 workers, within 4 h)
+  worst-case (all pairs within a bucket) = 702,170 calls (6.1-24.4 h with 32 workers, exceeding 4 h)
+so whether it fits in 4 h depends on the actual number of clusters within a bucket.
+The existing measurement (probe_peratom_fingerprint.py in 02_dedup/scripts)
+covers only one case, "a 274-member bucket -> 6 sub-buckets",
+and there is no guarantee yet that a sub-bucket is a single cluster.
+This script provides two kinds of measurement to fill this gap: a measurement (mode B), and a measurement (mode A)
+that calibrates the health of the execution node by comparison with past measured values.
+Mode A (--mode node-calib): node health calibration.
+  For the old rough (dist_hash alone, before the replacement) group 207 of facet 111 (274 members,
+  taken from 02_dedup/output/111_groups.csv; it is split under the new fingerprint, but it is
+  measured as the old bucket to compare directly with past measured values), run greedy leader
+  clustering (same logic as dedup.py _sm_cluster_one_bucket; dedup.py is
+  unchanged, so it is duplicated here with SM.fit call counting and progress logging added),
+  cut off at the first 20 members, and output the elapsed seconds, the number of SM calls and the number of clusters at that point.
+  Reference values (pre-registered; do not change): 76.0 s / 67 calls measured on the login host,
+  220.0 s / 67 calls when the node was contaminated. If the number of calls deviates from 67,
+  suspect an implementation difference.
 
-モードA (--mode node-calib): ノード健全性の較正。
-  旧rough(置換前dist_hash単独)の111 facet group 207(274件、
-  02_dedup/output/111_groups.csv から取得。新指紋では割れているが、過去の
-  実測値と直接比較するために旧バケットのまま測る)に対し、greedy leader
-  clustering(dedup.py _sm_cluster_one_bucket と同一ロジック。dedup.py は
-  無変更のためここに複製し、SM.fit呼び出し数・進捗ログを追加する)を先頭20件
-  で打ち切って実行し、所要秒・SM call数・その時点のクラスタ数を出力する。
-  比較基準(事前登録値、docs/reviews/2026-08-07_stage2-dedup-strategist-round2.md
-  §0。変更するな): 統括機実測 76.0s/67calls、nfsix0-in汚染時
-  220.0s/67calls。call数が67から外れたら実装差異を疑う。
+Mode B (--mode bucket-full): main GO/NO-GO indicator of the full run.
+  With the new fingerprint (dedup.py fp_one is imported and used; no copy-paste reimplementation),
+  build the largest bucket of facet 100 (72 members) and that of facet 111 (54 members) one at a time,
+  run greedy leader clustering to completion on each, and measure the bucket size m, the
+  number of SM calls, the number of clusters k, the elapsed seconds and the mean seconds per call.
+  Once the ratio (calls/m) is fixed, the estimate of the total number of SM calls of the full run is determined.
 
-モードB (--mode bucket-full): C4のGO/NO-GO主指標。
-  新指紋(dedup.py fp_one をimportして使用、コピペ再実装はしない)で
-  100 facetの最大バケット(72件)・111 facetの最大バケット(54件)を1つずつ
-  構築し、それぞれgreedy leader clusteringを完走させ、バケットサイズ m・
-  SM call数・クラスタ数 k・所要秒・1コールあたり平均秒を計測する。
-  倍率(call数/m)が確定すれば、C4全体のSM呼び出し数見積もりが定まる。
+Common specification:
+  - Single-process execution (no Pool; the aim is unit-cost measurement, so it is not parallelized).
+  - The SM settings are read from sm_presets.dedup_prerelax of config/pipeline.yaml
+    (no hard-coding, no silent fallback; a missing key raises KeyError immediately).
+  - The result is written both as JSON (02_dedup/output/bench_sm_peratom.json) and to stdout
+    (human-readable). The JSON includes the SM preset values, the host name, the pymatgen
+    version and the execution time.
+  - Progress is flushed to stdout step by step so that it can be read from the SLURM log.
 
-共通仕様:
-  - 単一プロセス実行(Poolは使わない。単価計測が目的のため並列化しない)。
-  - SM設定は config/pipeline.yaml の sm_presets.dedup_prerelax から読む
-    (ハードコード禁止・silent fallback禁止。キー欠落は KeyError で即例外)。
-  - 結果を JSON (02_dedup/output/bench_sm_peratom.json) と stdout(人間可読)
-    の両方に出力する。JSON には SM プリセット値・ホスト名・pymatgen
-    バージョン・実行時刻を含める。
-  - 経過を stdout に逐次 flush し、SLURM ログから途中経過が読めるようにする。
-
-実行環境: yx (jobrunner が sbatch で投入)。
+Execution environment: a compute node (submitted with sbatch).
   conda activate: source ${PROJECT_ROOT}/miniconda3/etc/profile.d/conda.sh
                   && conda activate mace-mh
-  本スクリプトの作成時点(implementer)では SM を実際に回す実行はしていない
-  (統括機での構文・import・--help 疎通確認のみ。SM 実測はノード依存で
-  意味が変わるため、C3汚染の再発防止上ノードを分離する)。
+  At the time this script was written, SM was not actually run
+  (only syntax, import and --help checks on the login host. The meaning of an SM measurement
+  depends on the node, so nodes are kept separate to prevent contamination again).
 
-使い方:
+Usage:
   python 02_dedup/scripts/bench_sm_peratom.py --config config/pipeline.yaml --mode node-calib
   python 02_dedup/scripts/bench_sm_peratom.py --config config/pipeline.yaml --mode bucket-full
 """
@@ -70,10 +70,10 @@ OUT_JSON = PROJECT_ROOT / "02_dedup" / "output" / "bench_sm_peratom.json"
 
 
 def build_sm(config):
-    """config/pipeline.yaml の sm_presets.dedup_prerelax から StructureMatcher を
-    構築する(probe_peratom_fingerprint.py check_oversplit / dedup.py
-    run_calibration と同一設定・同一ロジック)。キー欠落は KeyError で
-    即例外(silent fallback禁止)。"""
+    """Build a StructureMatcher from sm_presets.dedup_prerelax of config/pipeline.yaml
+    (same settings and logic as probe_peratom_fingerprint.py check_oversplit and dedup.py
+    run_calibration). A missing key raises KeyError
+    immediately (no silent fallback)."""
     from pymatgen.analysis.structure_matcher import StructureMatcher
     sm_cfg = config["sm_presets"]["dedup_prerelax"]
     SM = StructureMatcher(
@@ -84,16 +84,16 @@ def build_sm(config):
 
 
 def greedy_leader_clustering(members, SM, limit=None, log_every=20, label=""):
-    """greedy leader clustering (dedup.py _sm_cluster_one_bucket と同一ロジック)。
+    """Greedy leader clustering (same logic as dedup.py _sm_cluster_one_bucket).
 
-    dedup.py は本依頼で無変更のためここに複製し、SM.fit 呼び出し数の
-    カウントと進捗ログ(stdout逐次flush)を追加する。limit を指定すると
-    先頭 limit 件で打ち切る(モードA用)。
+    dedup.py is unchanged here, so it is duplicated and the counting of the SM.fit calls and
+    the progress log (stdout flushed step by step) are added. If limit is specified,
+    it is cut off at the first limit members (for mode A).
 
     Returns: dict(n_processed, n_sm_calls, n_clusters, elapsed_sec, sec_per_call)
     """
     from pymatgen.io.ase import AseAtomsAdaptor
-    clusters = []  # list[pmg_structure] (leader構造のみ保持、rowsは不要)
+    clusters = []  # list[pmg_structure] (only leader structures are kept; rows are not needed)
     n_calls = 0
     t0 = time.time()
     total = len(members) if limit is None else min(limit, len(members))
@@ -127,9 +127,9 @@ def greedy_leader_clustering(members, SM, limit=None, log_every=20, label=""):
 
 
 def load_old_rough_bucket_members(facet, group_id):
-    """旧rough(置換前dist_hash単独)の {facet}_groups.csv から group_id の
-    メンバー(member列)を取得する。CSV記載順(=当時のバケット構築順)をそのまま
-    保つ(greedy leader clustering の順序依存性のため)。"""
+    """Get the members (member column) of group_id from {facet}_groups.csv of the old rough
+    (dist_hash alone, before the replacement). The order of the CSV is kept as it is (= the bucket-building order at the time)
+    because greedy leader clustering depends on the order."""
     path = PROJECT_ROOT / "02_dedup" / "output" / f"{facet}_groups.csv"
     if not path.exists():
         sys.exit(f"ERROR: old rough groups csv not found: {path}")
@@ -144,8 +144,8 @@ def load_old_rough_bucket_members(facet, group_id):
 
 
 def find_max_bucket_new_fingerprint(facet, ledger, log_every=2000):
-    """新指紋(dedup.py fp_one)で facet のバケットを単一プロセスで再構築し
-    (Poolは使わない)、最大サイズのバケットのメンバーを返す。"""
+    """Rebuild the buckets of the facet with the new fingerprint (dedup.py fp_one) in a single process
+    (no Pool), and return the members of the largest bucket."""
     cifs = list_cifs(facet)
     joined = join_ledger(cifs, ledger, facet)
     buckets = defaultdict(list)
@@ -157,7 +157,7 @@ def find_max_bucket_new_fingerprint(facet, ledger, log_every=2000):
             continue
         buckets[key].append(p)
         if (idx + 1) % log_every == 0 or (idx + 1) == len(joined):
-            print(f"  [{facet}] fp_one(単一プロセス) progress: {idx + 1}/{len(joined)}",
+            print(f"  [{facet}] fp_one (single process) progress: {idx + 1}/{len(joined)}",
                   flush=True)
     if errs:
         print(f"  [{facet}] fp_one err={errs}", flush=True)
@@ -181,7 +181,7 @@ def run_node_calib(config):
     SM, sm_cfg = build_sm(config)
     members = load_old_rough_bucket_members("111", 207)
     print(f"[node-calib] 111 facet group 207: {len(members)} members "
-          f"(旧rough, 02_dedup/output/111_groups.csv)", flush=True)
+          f"(old rough, 02_dedup/output/111_groups.csv)", flush=True)
     result = greedy_leader_clustering(
         members, SM, limit=20, log_every=20, label="node-calib/111-g207"
     )
@@ -190,9 +190,9 @@ def run_node_calib(config):
         "bucket_total_size": len(members), "limit": 20,
     }
     result["reference"] = {
-        "note": ("事前登録比較基準"
-                 "(docs/reviews/2026-08-07_stage2-dedup-strategist-round2.md §0)。"
-                 "call数が67から外れたら実装差異を疑う。"),
+        "note": ("pre-registered reference values. "
+                 "If the number of calls deviates from 67, "
+                 "suspect an implementation difference."),
         "author_workstation_sec": 76.0, "author_workstation_calls": 67,
         "nfsix0_in_contaminated_sec": 220.0, "nfsix0_in_contaminated_calls": 67,
     }
@@ -203,11 +203,11 @@ def run_bucket_full(config, ledger):
     SM, sm_cfg = build_sm(config)
     out = {"mode": "bucket-full", "sm_preset": sm_cfg, "buckets": []}
     for facet in ("100", "111"):
-        print(f"[bucket-full] {facet} facet: 新指紋で最大バケットを構築中(単一プロセス)...",
+        print(f"[bucket-full] {facet} facet: building the largest bucket with the new fingerprint (single process)...",
               flush=True)
         members = find_max_bucket_new_fingerprint(facet, ledger)
-        print(f"[bucket-full] {facet} facet: 最大バケット size={len(members)} を選択、"
-              f"greedy leader clustering 完走開始", flush=True)
+        print(f"[bucket-full] {facet} facet: selected the largest bucket size={len(members)}, "
+              f"starting to run greedy leader clustering to completion", flush=True)
         result = greedy_leader_clustering(
             members, SM, limit=None, log_every=10, label=f"bucket-full/{facet}"
         )
@@ -220,12 +220,12 @@ def run_bucket_full(config, ledger):
 
 def main():
     ap = argparse.ArgumentParser(
-        description="Stage 2 dedup SM単価ベンチ (node-calib / bucket-full)",
+        description="Stage 2 dedup SM unit-cost benchmark (node-calib / bucket-full)",
     )
     ap.add_argument("--config", required=True, help="pipeline.yaml path")
     ap.add_argument("--mode", required=True, choices=["node-calib", "bucket-full"],
-                     help="node-calib: 旧274件バケット先頭20件でノード較正 / "
-                          "bucket-full: 新指紋最大バケット(100=72件,111=54件)を完走計測")
+                     help="node-calib: calibrate the node with the first 20 members of the old 274-member bucket / "
+                          "bucket-full: run the largest bucket of the new fingerprint (100=72 members, 111=54 members) to completion")
     args = ap.parse_args()
 
     config = load_config(args.config)
@@ -244,7 +244,7 @@ def main():
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     with open(OUT_JSON, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2, ensure_ascii=False)
-    print(f"\n[{args.mode}] JSON保存: {OUT_JSON}")
+    print(f"\n[{args.mode}] JSON saved: {OUT_JSON}")
     print(json.dumps(payload, indent=2, ensure_ascii=False))
 
 

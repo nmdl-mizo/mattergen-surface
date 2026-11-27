@@ -1,19 +1,19 @@
 #!/usr/bin/env python
-"""e3_aggregate.py — 設計図72 §3-3 集計: 5 腕（L1〜L4 各 128・U 64）の生成物・単点・緩和を標本ごとに結合して EV/results/eval_samples.csv を作る（判定はしない）。
+"""e3_aggregate.py - aggregation: join the generated structures, single points and relaxations of the 5 arms (L1-L4 128 each, U 64) per sample into EV/results/eval_samples.csv (no verdicts).
 
-入力（既定は EV 直下。合成入力のドライランは --ev で差し替える）:
-  gen/<arm>/{gen_<i>.cif, samples.csv, gen_check.csv, prior_sha.csv}   gen_v3.py の出力（FIXED 32 原子が先頭、MASTER が続く）
-  sp/<arm>.csv                                                         file,energy_eV,n_atoms（p1_s4_sp.py。生成直後構造の MACE 単点）
-  relax/<arm>/shard_*/summary.csv と緩和済み CIF                       pipeline/relax_slabs.py の出力（src,relaxed_cif,energy_eV,converged,...）
-  results/{split_keys,enum_keys_post,attractors_v3,targets,n_seq}.csv/json（参照表。--ref-dir で差し替え）
-転用元: SRC/scripts/c3_aggregate.py（process_sample・min_dist・max_disp・件数の自己整合）。γ の式は e_common.gamma_abs（定数は V3/results/constants.json）。
+Inputs (default: directly under EV; dry runs with synthetic input replace it with --ev):
+  gen/<arm>/{gen_<i>.cif, samples.csv, gen_check.csv, prior_sha.csv}   output of gen_v3.py (the FIXED 32 atoms come first, then MASTER)
+  sp/<arm>.csv                                                         file,energy_eV,n_atoms (single-point script; MACE single point of the as-generated structure)
+  relax/<arm>/shard_*/summary.csv and the relaxed CIFs                  output of pipeline/relax_slabs.py (src,relaxed_cif,energy_eV,converged,...)
+  results/{split_keys,enum_keys_post,attractors_v3,targets,n_seq}.csv/json (reference tables; replace with --ref-dir)
+Adapted from: SRC/scripts/c3_aggregate.py (process_sample, min_dist, max_disp, count self-consistency). The formula of gamma is e_common.gamma_abs (constants in V3/results/constants.json).
 
-broken_pre: (a) 最小原子間距離（最小映像）< 2.0 Å (b) FIXED のずれ ≥ 1e-3 Å (c) MASTER の z が [Z_LO_FRAC, Z_HI_FRAC] の外（反射で構成上 0。0 でなければ実装の欠陥として停止）
-            (d) 単点の失敗・CIF 欠落・原子数不一致・非 Pt。
-broken_post: broken_pre、または緩和の非収束、緩和後の最小距離 < 2.0 Å、緩和後に MASTER の最小 z が FIXED の最大 z を下回る。
-tied_group: 対 i の中で MASTER 座標の最大差 < 1e-4 Å の標本は同じ群（"i:<代表の腕の添字>"）。γ ではなく座標で判定（§3-4）。U は空。
-match_split: broken_post の行は空文字。それ以外は unassignable → multi_split → train → val → test → enum_other → novel（e_common.classify_match）。
-使い方（mace-mh env・CPU）: python e3_aggregate.py [--ev <root>] [--ref-dir <dir>] [--out-dir <dir>] [--expect-l 128 --expect-u 64]
+broken_pre: (a) minimum interatomic distance (minimum image) < 2.0 A (b) FIXED displacement >= 1e-3 A (c) MASTER z outside [Z_LO_FRAC, Z_HI_FRAC] (zero by construction under reflection; stop as an implementation defect if nonzero)
+            (d) single-point failure, missing CIF, atom-count mismatch, non-Pt.
+broken_post: broken_pre, or non-convergence of the relaxation, minimum distance after relaxation < 2.0 A, or the minimum z of MASTER after relaxation below the maximum z of FIXED.
+tied_group: within pair i, samples whose MASTER coordinates differ by < 1e-4 A at most belong to the same group ("i:<index of the representative arm>"). Judged by coordinates, not by gamma. Empty for U.
+match_split: empty string for broken_post rows. Otherwise unassignable -> multi_split -> train -> val -> test -> enum_other -> novel (e_common.classify_match).
+Usage (mace-mh env, CPU): python e3_aggregate.py [--ev <root>] [--ref-dir <dir>] [--out-dir <dir>] [--expect-l 128 --expect-u 64]
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ def read_csv_rows(p):
 
 
 def min_image_fixed_dev(frac: np.ndarray, ref_frac: np.ndarray, cell: np.ndarray) -> float:
-    """gen_v3.py の min_image_fixed_dev と同じ式（xy は最小像、z はそのまま、デカルト距離の最大）。"""
+    """Same formula as min_image_fixed_dev of gen_v3.py (minimum image for xy, z as is, maximum of the Cartesian distance)."""
     d = frac - ref_frac
     d[:, :2] = (d[:, :2] + 0.5) % 1.0 - 0.5
     return float(np.linalg.norm(d @ cell, axis=1).max())
@@ -65,15 +65,15 @@ def load_scaffold():
 
 
 def pairing_status(ev_root: str, n_l: int = ec.N_PAIRS, n_u: int = ec.N_U) -> dict:
-    """§3-4 対の成立: prior sha が L1〜L4 の全対で一致（U は i<64 で L1 と一致）なら paired、1 つでも違えば stratified。"""
+    """Pairing: paired if the prior sha agrees for all pairs of L1-L4 (U agrees with L1 for i<64); stratified if even one differs."""
     sha = {}
     for a in ec.ARMS:
         p = Path(ev_root) / "gen" / a / "prior_sha.csv"
         if not p.exists():
-            return dict(status="unknown", reason=f"{p} が無い（--log-prior-sha 付きで生成していない）")
+            return dict(status="unknown", reason=f"{p} is missing (not generated with --log-prior-sha)")
         d = pd.read_csv(p)
         sha[a] = dict(zip(d["idx"].astype(int), d["prior_sha256_master_f32"]))
-    base = ec.ARMS_L[0]   # 設計図105: 基準は L3（R99 は L1）
+    base = ec.ARMS_L[0]   # the reference is L3 (L1 in the robustness evaluation)
     n_chk = n_eq = 0
     per_arm = {}
     for a in ec.ARMS_L[1:]:
@@ -87,24 +87,24 @@ def pairing_status(ev_root: str, n_l: int = ec.N_PAIRS, n_u: int = ec.N_U) -> di
     n_eq += eu
     st = "paired" if n_eq == n_chk else "stratified"
     return dict(status=st, n_checked=n_chk, n_equal=n_eq, equal_rate=n_eq / n_chk, per_arm_equal_vs_base=per_arm,
-                note=f"{base} を基準に L4（128 対）と U（先頭 {n_u} 対）の MASTER 行の prior sha256 を比べた")
+                note=f"{base} is the reference; compared the prior sha256 of the MASTER rows of L4 (128 pairs) and U (first {n_u} pairs) against it")
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ev", default=ec.EV, help="gen/sp/relax/n_seq の置き場（既定 EV）")
-    ap.add_argument("--ref-dir", default=f"{ec.EV}/results", help="split_keys/enum_keys_post/attractors_v3/targets（既定 EV/results）")
+    ap.add_argument("--ev", default=ec.EV, help="location of gen/sp/relax/n_seq (default EV)")
+    ap.add_argument("--ref-dir", default=f"{ec.EV}/results", help="split_keys/enum_keys_post/attractors_v3/targets (default EV/results)")
     ap.add_argument("--out-dir", default=f"{ec.EV}/results")
     ap.add_argument("--expect-l", type=int, default=ec.N_PAIRS)
     ap.add_argument("--expect-u", type=int, default=ec.N_U)
-    ap.add_argument("--allow-z-outside", action="store_true", help="合成入力のドライラン専用（broken (c) を停止にしない）")
+    ap.add_argument("--allow-z-outside", action="store_true", help="only for dry runs with synthetic input (does not stop on broken (c))")
     args = ap.parse_args()
     t0 = time.time()
     ev, ref, out = Path(args.ev), Path(args.ref_dir), Path(args.out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for f in ("eval_samples.csv", "eval_extra.csv", "pairing.json"):
         if (out / f).exists():
-            ec.fatal(f"{out / f} が既に存在（上書き禁止）")
+            ec.fatal(f"{out / f} already exists (overwriting is forbidden)")
 
     from ase.io import read
     from ase.geometry import find_mic
@@ -114,7 +114,7 @@ def main() -> int:
     C = ec.load_consts()
     z_lo, z_hi = float(C["Z_LO_FRAC"]), float(C["Z_HI_FRAC"])
     t = {k: float(json.loads((ref / "targets.json").read_text())[f"t_{k}"]) for k in (1, 2, 3, 4)}
-    # 参照表（ref-dir から。ec.load_ref_tables は EV/results 固定なのでここで読む）
+    # Reference tables (from ref-dir; ec.load_ref_tables is fixed to EV/results, so they are read here)
     sk = pd.read_csv(ref / "split_keys.csv", keep_default_na=False)
     key_sets = {s: set(sk.loc[(sk["split"] == s) & (sk["n_unmatched"] == 0), "key_post"]) for s in ("train", "val", "test")}
     ek = pd.read_csv(ref / "enum_keys_post.csv", keep_default_na=False)
@@ -129,23 +129,23 @@ def main() -> int:
     fixed_ref, cell_ref = load_scaffold()
     nseq = pd.read_csv(ev / "results" / "n_seq.csv")["N"].to_numpy() if (ev / "results" / "n_seq.csv").exists() else \
         pd.read_csv(ref / "n_seq.csv")["N"].to_numpy()
-    print(f"targets={t}  A={C['A']}  z band=[{z_lo:.6f},{z_hi:.6f}]  n_seq 先頭={nseq[:8].tolist()}  ev={ev}")
+    print(f"targets={t}  A={C['A']}  z band=[{z_lo:.6f},{z_hi:.6f}]  n_seq head={nseq[:8].tolist()}  ev={ev}")
 
     rows, extra = [], []
     stop_c = []
     n_expect = {a: args.expect_l for a in ec.ARMS_L}
     n_expect[ec.ARM_U] = args.expect_u
-    pre_master = {}   # (arm, i) -> (MASTER 分数座標, セル対角)
+    pre_master = {}   # (arm, i) -> (MASTER fractional coordinates, cell diagonal)
     for arm in ec.ARMS:
         gdir = ev / "gen" / arm
         samples = read_csv_rows(gdir / "samples.csv")
         if len(samples) != n_expect[arm]:
-            ec.fatal(f"{arm}: samples.csv の行数 {len(samples)} != 期待 {n_expect[arm]}")
+            ec.fatal(f"{arm}: samples.csv has {len(samples)} rows != expected {n_expect[arm]}")
         sp = {}
         for r in read_csv_rows(ev / "sp" / f"{arm}.csv"):
             k = sample_key(r["file"])
             if k in sp:
-                ec.fatal(f"{arm}: 単点の file が重複: {k}")
+                ec.fatal(f"{arm}: duplicate file in the single points: {k}")
             e = r["energy_eV"]
             try:
                 ev_ = float(e) if e and not str(e).startswith("ERR") else None
@@ -158,12 +158,12 @@ def main() -> int:
                 continue
             k = sample_key(r["src"])
             if k in relax:
-                ec.fatal(f"{arm}: 緩和の summary に同じ src が複数: {k}")
+                ec.fatal(f"{arm}: duplicate src in the relaxation summary: {k}")
             relax[k] = r
         for s in samples:
             i, N = int(s["idx"]), int(s["N"])
             if N != int(nseq[i]):
-                ec.fatal(f"{arm} i={i}: N={N} が n_seq.csv の {int(nseq[i])} と不一致（AC-E1）")
+                ec.fatal(f"{arm} i={i}: N={N} does not match {int(nseq[i])} in n_seq.csv (sequence check)")
             key = f"{arm}/gen_{i}.cif"
             k_lv = ec.K_OF.get(arm)
             target = t[k_lv] if k_lv else None
@@ -196,7 +196,7 @@ def main() -> int:
                     rs.append("master_z_out")
                     stop_c.append((arm, i, z_out))
                 if abs(pc.compute_area(atoms_pre) - float(C["A"])) > ec.AREA_TOL:
-                    ec.fatal(f"{key}: 面積が constants.json の A と 1e-4 Å^2 を超えて違う")
+                    ec.fatal(f"{key}: area differs from A in constants.json by more than 1e-4 Å^2")
                 fm, cd = ec.master_frac_and_cell(atoms_pre, np.arange(ec.N_FIX, N))
                 pre_master[(arm, i)] = (fm, cd)
             spr = sp.get(key)
@@ -211,7 +211,7 @@ def main() -> int:
                 E_sp = spr["E"]
             broken_pre = bool(rs)
             gamma_pre = ec.gamma_abs(E_sp, N, C) if E_sp is not None else np.nan
-            # --- 緩和後 ---
+            # --- after relaxation ---
             rp = []
             atoms_post = None
             E_rx = None
@@ -273,10 +273,10 @@ def main() -> int:
                              key_post=key_post, n_unmatched_post=nun_post, attr_match_post=attr, match_split=ms, tied_group=""))
             extra.append(dict(arm=arm, i=i, fixed_dev_A=fixed_dev, master_z_out_A=z_out, broken_post_reason=";".join(rp)))
     if stop_c and not args.allow_z_outside:
-        print(f"STOP: broken_pre (c)（MASTER の z が反射の帯の外）が {len(stop_c)} 件。反射で構成上 0 のはずなので実装の欠陥として停止する: {stop_c[:5]}", file=sys.stderr)
+        print(f"STOP: broken_pre (c) (MASTER z outside the reflection band): {len(stop_c)} found. By construction it should be 0 under reflection, so stopping as an implementation defect: {stop_c[:5]}", file=sys.stderr)
         return 3
 
-    # --- tied_group（対 i の中で MASTER 座標が 1e-4 Å 以内の標本）---
+    # --- tied_group (samples within pair i whose MASTER coordinates agree within 1e-4 A) ---
     df = pd.DataFrame(rows)
     for i in sorted(df.loc[df["arm"].isin(ec.ARMS_L), "i"].unique()):
         ms_list = [pre_master.get((a, int(i)), (None, None))[0] for a in ec.ARMS_L]
@@ -288,24 +288,24 @@ def main() -> int:
             if gg >= 0:
                 df.loc[(df["arm"] == a) & (df["i"] == int(i)), "tied_group"] = f"{int(i)}:{gg}"
 
-    # --- 件数の自己整合（AC-E3・B3）---
+    # --- count self-consistency ---
     n_tot = len(df)
     exp_tot = sum(n_expect.values())
     if n_tot != exp_tot:
-        ec.fatal(f"eval_samples の行数 {n_tot} != 期待 {exp_tot}")
+        ec.fatal(f"eval_samples row count {n_tot} != expected {exp_tot}")
     n_nb_post = int((~df["broken_post"]).sum())
     n_ms = int((df["match_split"] != "").sum())
     if n_ms != n_nb_post:
-        ec.fatal(f"match_split が空でない行 {n_ms} != 非 broken_post の件数 {n_nb_post}")
+        ec.fatal(f"match_split non-empty rows {n_ms} != non-broken_post count {n_nb_post}")
     pairing = pairing_status(str(ev))
     df[COLS].to_csv(out / "eval_samples.csv", index=False)
     pd.DataFrame(extra).to_csv(out / "eval_extra.csv", index=False)
     (out / "pairing.json").write_text(json.dumps(pairing, indent=1, ensure_ascii=False) + "\n")
     ex = pd.DataFrame(extra)
-    print(f"eval_samples.csv: {n_tot} 行（期待 {exp_tot}）  broken_pre={int(df['broken_pre'].sum())}  broken_post={int(df['broken_post'].sum())}  "
-          f"match_split が空でない行={n_ms}（非 broken_post={n_nb_post}）")
-    print(f"AC-E2 関連: broken_pre (c)=0 件（{len(stop_c)} 件）  FIXED のずれ最大={np.nanmax(ex['fixed_dev_A']):.3e} Å（< 1e-6 が AC-E2）  MASTER z の外れ最大={np.nanmax(ex['master_z_out_A']):.3e} Å")
-    print(f"match_split 内訳: {df.loc[df['match_split'] != '', 'match_split'].value_counts().to_dict()}")
+    print(f"eval_samples.csv: {n_tot} rows (expected {exp_tot})  broken_pre={int(df['broken_pre'].sum())}  broken_post={int(df['broken_post'].sum())}  "
+          f"match_split non-empty rows={n_ms} (non-broken_post={n_nb_post})")
+    print(f"related checks: broken_pre (c)=0 expected ({len(stop_c)} found)  max FIXED displacement={np.nanmax(ex['fixed_dev_A']):.3e} Å (< 1e-6 required)  max MASTER z excursion={np.nanmax(ex['master_z_out_A']):.3e} Å")
+    print(f"match_split breakdown: {df.loc[df['match_split'] != '', 'match_split'].value_counts().to_dict()}")
     print(f"pairing: {pairing}")
     print(f"E3_AGGREGATE_DONE elapsed={time.time() - t0:.0f}s")
     return 0

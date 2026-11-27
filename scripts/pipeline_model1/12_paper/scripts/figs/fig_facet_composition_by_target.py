@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""facet_composition_by_target: 条件付き15ターゲット別 facet構成比(緩和後)。
+"""facet_composition_by_target: facet composition per conditioned target (15 targets, after relaxation).
 
-物理コピー元（読み取り専用の指示済み参照元。改修）:
-  make_figs_A_epa_facet.py（F2b部）
+Physical copy source (a read-only designated reference source; adapted):
+  make_figs_A_epa_facet.py (F2b part)
 
-データ: POST を cond×facet で groupby 集計（条件付き15ターゲットのみ、uncond除外）。
-facetはPOSTのローダ(common.load_post)で {111,100,110} 以外を即例外にしているため、
-本図の母集団は常にfacet分類済み(除外なし)。
+Data: POST aggregated by groupby over cond x facet (only the 15 conditioned targets; uncond excluded).
+The facet is made to raise an exception immediately for anything other than {111,100,110} in the POST loader (common.load_post),
+so the population of this figure always has its facet classified (no exclusion).
 
-F2保存則（設計図29 §3.4）: 各ターゲットのfacet別件数の和 == 当該ターゲットのPOST行数、
-かつ独立参照であるNOV_POSTの同ターゲット行数とも一致すること（cond列に対する行削除型の
-破壊が検出できるよう、単一ファイル内の恒等式だけでなく別CSVとの突合を組み込む。LESSONS C12）。
+F2 conservation law: for each target, the sum of the per-facet counts == the number of POST rows of that target,
+and it must also agree with the number of rows of the same target in NOV_POST, an independent reference (so that destruction by deleting rows of the cond column can be detected,
+a cross-check with another CSV is built in, not only an identity within a single file).
 
 Design reference: docs/design/29_paper_figures_graphs.md §3.1, §3.4 F2
 """
@@ -29,7 +29,7 @@ CONTENT_NAME = "facet_composition_by_target"
 
 
 def compute_target_breakdown(post_df, targets: list[float]) -> dict[str, dict[str, int]]:
-    """{cond: {facet: n}} を POST から集計する。"""
+    """Aggregate {cond: {facet: n}} from POST."""
     out = {}
     for t in targets:
         cond = target_to_cond(t)

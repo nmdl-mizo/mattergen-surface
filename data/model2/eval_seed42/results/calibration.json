@@ -102,8 +102,8 @@
   "58": 15,
   "59": 4
  },
- "coef_note": "係数 0.3 は設計図65 §3-6 の裁定を継承（設計図72 §3-4）",
- "note_pairing": "paired が事前登録の主。stratified は prior sha が全対で一致しない場合の事前登録の代替（§3-4）。どちらを使うかは e4_judge.py が prior sha で決める",
+ "coef_note": "The coefficient 0.3 follows the earlier ruling (inherited unchanged)",
+ "note_pairing": "paired is the preregistered primary. stratified is the preregistered alternative used when the prior sha values do not all agree across pairs. Which one is used is decided by e4_judge.py from the prior sha",
  "created": "2026-10-02T01:40:52",
  "ac_e0": {
   "null_in_q97_5": 0.09125604891228974,

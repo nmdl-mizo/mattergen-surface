@@ -12,7 +12,7 @@ Design reference: docs/design/01_pipeline_redesign_strategy.md §3 Stage 3
 
 NOTE: running this script performs the full GPU MACE relaxation over the
 Stage 2 dedup representative set. It must be run on a GPU node (gpuix),
-never on a CPU login node (project rule, CLAUDE.md "MLIPルール"). It is
+never on a CPU login node (project MLIP rule). It is
 not executed as part of this implementation task; only syntax-checked.
 """
 

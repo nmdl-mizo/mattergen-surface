@@ -1,30 +1,30 @@
 #!/usr/bin/env python3
-"""Stage 12 (12_paper) 第3バッチ: DFT検証統計の収載（substage s4）。
+"""Stage 12 (12_paper) third batch: recording of the DFT validation statistics (substage s4).
 
-Stage 11 で確定済みの MACE vs DFT 検証統計（トラック D / healed / V）を
-`12_paper` の出力として収載する。数値の再定義・独自の丸め・外れ値除外は行わない
-（Stage 11 確定値の転記＋facet別分解のみが職掌。設計図27 §7）。
+The MACE vs DFT validation statistics fixed in Stage 11 (Track D / healed / V) are
+recorded as the output of `12_paper`. No redefinition of numbers, original rounding or outlier exclusion is done
+(the duty is only the transcription of the values fixed in Stage 11 + the per-facet decomposition).
 
-パラメータはすべて config['paper']['dft_validation'] から注入する（CLIデフォルト値
-禁止、プロジェクト実装規約）。実行は `runner.py --stage 12_paper` 経由のみ
-（`--stage-args "--substage s4"`）。
+All parameters are injected from config['paper']['dft_validation'] (no CLI default values;
+project implementation convention). Execution is only via `runner.py --stage 12_paper`
+(`--stage-args "--substage s4"`).
 
-整合検査 I1〜I6（設計図27 §3.3）を全実行し、1つでもFAILなら出力を書かず exit≠0
-にする（G-27-1）。あわせて LESSONS C12（必ず落ちる入力で落ちるか）/ C13（必ず通る
-べき入力で通るか、および facet 分解の退化検算）を tmp/ 配下の一時破壊コピーで実測し
-`dft_validation_c12c13_probe.json` として記録する（G-27-2/G-27-3）。
+All consistency checks I1-I6 are run, and if even one FAILs no output is written and the exit code is non-zero.
+In addition, the instrument calibration of C12 (does it fail on an input that must fail?) / C13 (does it pass on an input that must pass,
+and the degenerate check of the facet decomposition) is measured with temporary destroyed copies under tmp/ and
+recorded as `dft_validation_c12c13_probe.json`.
 
-I4 の符号規約（設計図27 §3.3 注記）: CSV 実測により delta_eV = EPA_dft - EPA_mace_post
-であることを確定した（`EPA_mace_post - EPA_dft` ではない。設計図27へ追記済み・
-実装者判断は不要な事実確定であり§7の追記許可の範囲内）。
+Sign convention of I4: from the CSV measurement it was fixed that delta_eV = EPA_dft - EPA_mace_post
+(not `EPA_mace_post - EPA_dft`). This is a fixed fact that
+needs no implementer's decision.
 
-I3 の「MAE」の読み（実装判断・最終報告参照）: facet 分解の保存則
-Σ_f(n_f・MAE_f) == n_track・MAE の右辺 MAE は、同一データから再計算した全体MAEでは
-なく stats JSON の `mae_eV`（既に検証済みの外部参照値）を用いる。facet 別 MAE と
-全体 MAE を同一の（汚染されうる）データから再計算すると、両者は代数的恒等式で
-常に一致してしまい「delta_eV 1行への摂動」で検査が原理的に落ちない
-（LESSONS C12）。stats JSON の mae_eV を右辺に固定することで、facet 分解が
-公式値を正しく再構成しているかを検証する、摂動に対して破れうる検査になる。
+Reading of "MAE" in I3 (implementer's decision): in the conservation law of the facet decomposition
+sum_f(n_f * MAE_f) == n_track * MAE, the MAE on the right-hand side is not the overall MAE recomputed from the same data but
+`mae_eV` of the stats JSON (an already verified external reference value). If the per-facet MAE and the
+overall MAE were both recomputed from the same (possibly contaminated) data, the two would
+always agree by an algebraic identity, and the check could in principle not fail under "a perturbation of one delta_eV row"
+(C12). By fixing mae_eV of the stats JSON on the right-hand side,
+the check becomes one that can break under perturbation and verifies whether the facet decomposition correctly reconstructs the official value.
 
 Design reference: docs/design/27_paper_dft_validation_stats.md §3, §5, §6, §9
 """
@@ -60,8 +60,8 @@ EXPECTED_CSV_COLUMNS = [
     "sp_dir",
 ]
 
-# collect.py の result["status"] = "converged" if (...) else "nonconverged"
-# （11_dft/scripts/collect.py）由来の想定値集合。これ以外の値は即例外（C1）。
+# Expected set of values originating from result["status"] = "converged" if (...) else "nonconverged" of collect.py
+# (11_dft/scripts/collect.py). Any other value raises an exception immediately.
 ALLOWED_STATUS_VALUES = {"converged", "nonconverged"}
 
 NOVELTY_EXPECTED_COLUMNS = [
@@ -79,41 +79,41 @@ NOVELTY_EXPECTED_COLUMNS = [
 
 
 class InputIntegrityError(Exception):
-    """C1: silent fallback禁止のための即例外（header不一致・facet不許容値・status想定外値）。"""
+    """Immediate exception for no silent fallback (header mismatch, disallowed facet values, unexpected status values)."""
 
 
 # ---------------------------------------------------------------------------
-# 入力ローダ（header/型の実測確認込み）
+# input loaders (including the measured confirmation of header/types)
 # ---------------------------------------------------------------------------
 
 
 def load_track_csv(path: Path) -> pd.DataFrame:
-    """dft_epa_{track}.csv を読み、header・status値集合を検査する（設計図27 §3.2-2b）。"""
+    """Read dft_epa_{track}.csv and check the header and the set of status values."""
     if not path.exists():
-        raise InputIntegrityError(f"入力が存在しない: {path}")
+        raise InputIntegrityError(f"input does not exist: {path}")
     df = pd.read_csv(path)
     if list(df.columns) != EXPECTED_CSV_COLUMNS:
         raise InputIntegrityError(
-            f"{path}: header不一致(設計図27 §2の17列を想定)。実測={list(df.columns)}"
+            f"{path}: header mismatch (the 17 columns of the design are expected). actual={list(df.columns)}"
         )
     observed_status = set(df["status"].astype(str).unique().tolist())
     unexpected = observed_status - ALLOWED_STATUS_VALUES
     if unexpected:
         raise InputIntegrityError(
-            f"{path}: status列に想定外の値: {sorted(unexpected)} "
-            f"(許容={sorted(ALLOWED_STATUS_VALUES)})"
+            f"{path}: unexpected values in the status column: {sorted(unexpected)} "
+            f"(allowed={sorted(ALLOWED_STATUS_VALUES)})"
         )
     return df
 
 
 def load_novelty_csv(path: Path) -> pd.DataFrame:
-    """post_dft_novelty.csv を読み、header・bool列の値集合を検査する。"""
+    """Read post_dft_novelty.csv and check the header and the set of values of the bool columns."""
     if not path.exists():
-        raise InputIntegrityError(f"入力が存在しない: {path}")
+        raise InputIntegrityError(f"input does not exist: {path}")
     df = pd.read_csv(path)
     if list(df.columns) != NOVELTY_EXPECTED_COLUMNS:
         raise InputIntegrityError(
-            f"{path}: header不一致(設計図22出力仕様10列を想定)。実測={list(df.columns)}"
+            f"{path}: header mismatch (the 10 columns of the output specification are expected). actual={list(df.columns)}"
         )
     for col in ("novel_postrelax_mace", "novel_postdft"):
         as_str = df[col].astype(str)
@@ -121,15 +121,15 @@ def load_novelty_csv(path: Path) -> pd.DataFrame:
         unexpected = unique_vals - {"True", "False"}
         if unexpected:
             raise InputIntegrityError(
-                f"{path}: {col} に True/False 以外の値: {sorted(unexpected)}"
+                f"{path}: {col} has values other than True/False: {sorted(unexpected)}"
             )
         df[col] = as_str.map({"True": True, "False": False})
     return df
 
 
 # ---------------------------------------------------------------------------
-# bootstrap CI（11_dft/scripts/collect.py:436 `_bootstrap_ci_1d` の物理コピー。
-# プロジェクトCLAUDE.md 自己完結の原則#3。設計図27 §3.2-2c で明示された手法一致要求）
+# bootstrap CI (a physical copy of `_bootstrap_ci_1d` at 11_dft/scripts/collect.py:436.
+# The self-containment rule of the project. The requirement of agreement of the method)
 # ---------------------------------------------------------------------------
 
 
@@ -152,16 +152,16 @@ def _bootstrap_ci_1d(
 def compute_facet_breakdown(
     df_adopted: pd.DataFrame, allowed_facets: list[str], n_boot: int, seed: int
 ) -> dict[str, Any]:
-    """facet別内訳: n_f・MAE_f(mean|delta_eV|)・bootstrap 95%CI（設計図27 §3.2-2c）。
+    """Per-facet breakdown: n_f, MAE_f (mean|delta_eV|), bootstrap 95% CI.
 
-    facet値が allowed_facets に無ければ即例外（C1）。
+    If a facet value is not in allowed_facets, an exception is raised immediately.
     """
     facet_str = df_adopted["facet"].astype(int).astype(str)
     observed = set(facet_str.unique().tolist())
     not_allowed = observed - set(allowed_facets)
     if not_allowed:
         raise InputIntegrityError(
-            f"facet値がallowed_facetsに無い: {sorted(not_allowed)} (allowed={allowed_facets})"
+            f"facet values not in allowed_facets: {sorted(not_allowed)} (allowed={allowed_facets})"
         )
     out: dict[str, Any] = {}
     for f in allowed_facets:
@@ -180,7 +180,7 @@ def compute_facet_breakdown(
 
 
 # ---------------------------------------------------------------------------
-# 整合検査 I1〜I6（設計図27 §3.3）
+# consistency checks I1-I6
 # ---------------------------------------------------------------------------
 
 
@@ -228,7 +228,7 @@ def check_i4(df_adopted: pd.DataFrame, rtol: float) -> dict[str, Any]:
     dft = df_adopted["EPA_dft"].to_numpy(dtype=float)
     mace = df_adopted["EPA_mace_post"].to_numpy(dtype=float)
     delta = df_adopted["delta_eV"].to_numpy(dtype=float)
-    expected = dft - mace  # 符号規約: delta_eV == EPA_dft - EPA_mace_post（CSV実測で確定）
+    expected = dft - mace  # sign convention: delta_eV == EPA_dft - EPA_mace_post (fixed by the CSV measurement)
     denom = np.maximum(np.abs(expected), 1e-12)
     rel_err = np.abs(delta - expected) / denom
     mismatch_mask = rel_err > rtol
@@ -272,7 +272,7 @@ def check_i6(transcription: dict[str, Any], original_stats: dict[str, Any]) -> d
 
 
 # ---------------------------------------------------------------------------
-# トラック単位の処理
+# per-track processing
 # ---------------------------------------------------------------------------
 
 
@@ -280,7 +280,7 @@ def process_track(
     track: str, stats_path: Path, csv_path: Path, cfg: dict[str, Any]
 ) -> dict[str, Any]:
     if not stats_path.exists():
-        raise InputIntegrityError(f"入力が存在しない: {stats_path}")
+        raise InputIntegrityError(f"input does not exist: {stats_path}")
     stats_json = json.loads(stats_path.read_text(encoding="utf-8"))
 
     df = load_track_csv(csv_path)
@@ -293,7 +293,7 @@ def process_track(
     mae_json = stats_json.get("mae_eV")
     if mae_json is None:
         raise InputIntegrityError(
-            f"{stats_path}: mae_eV が null(n_converged<2 は本設計図の対象外・実測想定外)"
+            f"{stats_path}: mae_eV is null (n_converged<2 is out of scope and was not expected in the measurement)"
         )
     i2 = check_i2(df_adopted, mae_json, cfg["recompute_rtol"])
 
@@ -318,7 +318,7 @@ def process_track(
 
 
 # ---------------------------------------------------------------------------
-# structures_D / novelty 集計ブロック（設計図27 §3.2 step3/4）
+# structures_D / novelty aggregation block
 # ---------------------------------------------------------------------------
 
 
@@ -336,7 +336,7 @@ def build_structures_d(d_adopted: pd.DataFrame, novelty_df: pd.DataFrame) -> lis
     ]
     if len(mismatch) > 0:
         raise InputIntegrityError(
-            "structures_D構築時にcond/facetがdft_epa_D.csvとpost_dft_novelty.csvで不一致: "
+            "when structures_D was built, cond/facet disagree between dft_epa_D.csv and post_dft_novelty.csv: "
             f"ids={mismatch['id'].tolist()}"
         )
     rows = []
@@ -372,12 +372,12 @@ def build_novelty_aggregate(novelty_df: pd.DataFrame) -> dict[str, Any]:
         "novel_postrelax_mace_true_count": novel_postrelax_mace_true,
         "transition_mace_novel_to_dft_nonnovel": mace_novel_to_dft_nonnovel,
         "transition_mace_nonnovel_to_dft_novel": mace_nonnovel_to_dft_novel,
-        "note": "合格閾値なし(設計図22 A-N9事前登録どおり記述統計として報告のみ)",
+        "note": "no acceptance threshold (reported only as descriptive statistics, as pre-registered)",
     }
 
 
 # ---------------------------------------------------------------------------
-# C12/C13 破壊・退化コピーによる計器較正（tmp/限定。設計図27 §5 G-27-2/G-27-3）
+# Instrument calibration by C12/C13 destroyed/degenerate copies (limited to tmp/)
 # ---------------------------------------------------------------------------
 
 
@@ -429,7 +429,7 @@ def run_c12_c13_probes(
 
     c12: list[dict[str, Any]] = []
 
-    # --- 1) 行1件削除 -> I1, I5 ---
+    # --- 1) delete one row -> I1, I5 ---
     p1 = tmp_dir / "dft_epa_D_row_deleted.csv"
     _corrupt_delete_row(d_csv_path, p1)
     df1 = load_track_csv(p1)
@@ -438,7 +438,7 @@ def run_c12_c13_probes(
     c12.append(
         {
             "check_id": "I1",
-            "corruption": "dft_epa_D.csv から1行削除",
+            "corruption": "one row deleted from dft_epa_D.csv",
             "expected": "FAIL",
             "observed": "PASS" if i1_probe["ok"] else "FAIL",
             "detail": i1_probe,
@@ -449,14 +449,14 @@ def run_c12_c13_probes(
     c12.append(
         {
             "check_id": "I5",
-            "corruption": "dft_epa_D.csv から1行削除(id集合の突合先をこの破壊コピーに差替え)",
+            "corruption": "one row deleted from dft_epa_D.csv (the cross-check target of the id set is replaced by this destroyed copy)",
             "expected": "FAIL",
             "observed": "PASS" if i5_probe["ok"] else "FAIL",
             "detail": i5_probe,
         }
     )
 
-    # --- 2) delta_eV 1行に+0.01 -> I2, I3, I4 ---
+    # --- 2) add +0.01 to one delta_eV row -> I2, I3, I4 ---
     p2 = tmp_dir / "dft_epa_D_delta_plus.csv"
     _corrupt_delta_plus(d_csv_path, p2)
     df2 = load_track_csv(p2)
@@ -465,7 +465,7 @@ def run_c12_c13_probes(
     c12.append(
         {
             "check_id": "I2",
-            "corruption": "dft_epa_D.csv のdelta_eV 1行に+0.01加算",
+            "corruption": "+0.01 added to one delta_eV row of dft_epa_D.csv",
             "expected": "FAIL",
             "observed": "PASS" if i2_probe["ok"] else "FAIL",
             "detail": i2_probe,
@@ -476,7 +476,7 @@ def run_c12_c13_probes(
     c12.append(
         {
             "check_id": "I3",
-            "corruption": "dft_epa_D.csv のdelta_eV 1行に+0.01加算",
+            "corruption": "+0.01 added to one delta_eV row of dft_epa_D.csv",
             "expected": "FAIL",
             "observed": "PASS" if i3_probe["ok"] else "FAIL",
             "detail": i3_probe,
@@ -486,14 +486,14 @@ def run_c12_c13_probes(
     c12.append(
         {
             "check_id": "I4",
-            "corruption": "dft_epa_D.csv のdelta_eV 1行に+0.01加算",
+            "corruption": "+0.01 added to one delta_eV row of dft_epa_D.csv",
             "expected": "FAIL",
             "observed": "PASS" if i4_probe["ok"] else "FAIL",
             "detail": i4_probe,
         }
     )
 
-    # --- 3) facet 1行を"112"に書換 -> allowed_facets 検査（I1-I6外だが設計図27 §5で明示要求）---
+    # --- 3) rewrite one facet row to "112" -> allowed_facets check (outside I1-I6 but explicitly required) ---
     p3 = tmp_dir / "dft_epa_D_facet112.csv"
     _corrupt_facet_value(d_csv_path, p3)
     df3 = load_track_csv(p3)
@@ -508,14 +508,14 @@ def run_c12_c13_probes(
     c12.append(
         {
             "check_id": "allowed_facets",
-            "corruption": 'dft_epa_D.csv のfacet列1行を"112"に書換',
+            "corruption": 'one row of the facet column of dft_epa_D.csv rewritten to "112"',
             "expected": "FAIL",
             "observed": af_observed,
             "detail": af_detail,
         }
     )
 
-    # --- 4) stats JSON の値を微小変更したコピーと突合 -> I6 ---
+    # --- 4) cross-check with a copy in which a value of the stats JSON was slightly changed -> I6 ---
     p4 = tmp_dir / "mace_vs_dft_stats_D_corrupted.json"
     _corrupt_json_value(d_stats_path, p4)
     corrupted_stats = json.loads(p4.read_text(encoding="utf-8"))
@@ -523,21 +523,21 @@ def run_c12_c13_probes(
     c12.append(
         {
             "check_id": "I6",
-            "corruption": "mace_vs_dft_stats_D.json のmae_eVを微小変更したコピーと転記値を突合",
+            "corruption": "the transcribed values were cross-checked with a copy of mace_vs_dft_stats_D.json in which mae_eV was slightly changed",
             "expected": "FAIL",
             "observed": "PASS" if i6_probe["ok"] else "FAIL",
             "detail": i6_probe,
         }
     )
 
-    # --- C13: 実入力(無改変)で I1〜I6 全PASS ---
+    # --- C13: all of I1-I6 PASS on the real input (unmodified) ---
     c13_real_pass = {
         "expected": "PASS",
         "observed": "PASS" if all(v["ok"] for v in real_checks_flat.values()) else "FAIL",
         "checks_ok": {k: v["ok"] for k, v in real_checks_flat.items()},
     }
 
-    # --- C13: 退化検算(facet全行"111"化) -> MAE_111 == 全体MAE(rtol内) かつ I3成立 ---
+    # --- C13: degenerate check (all facet rows set to "111") -> MAE_111 == overall MAE (within rtol) and I3 holds ---
     p5 = tmp_dir / "dft_epa_D_facet_all_111.csv"
     _facet_all_111_copy(d_csv_path, p5)
     df5 = load_track_csv(p5)
@@ -593,11 +593,11 @@ def _write_summary_md(
 ) -> None:
     dec = int(cfg["report_decimals_mev"])
     lines = []
-    lines.append(f"# DFT検証統計 summary（{gen_id}）")
+    lines.append(f"# DFT validation statistics summary ({gen_id})")
     lines.append("")
-    lines.append("設計図27（12_paper substage s4）。Stage 11 確定値の転記＋facet別分解。数値の再定義なし。")
+    lines.append("Substage s4 of 12_paper. Transcription of the values fixed in Stage 11 + per-facet decomposition. No redefinition of numbers.")
     lines.append("")
-    lines.append("## トラック別（n / MAE meV/atom(95%CI) / Pearson r / Spearman rho）")
+    lines.append("## Per track (n / MAE meV/atom (95% CI) / Pearson r / Spearman rho)")
     lines.append("")
     lines.append("| track | n | MAE meV/atom (95%CI) | Pearson r | Spearman rho |")
     lines.append("|---|---|---|---|---|")
@@ -608,7 +608,7 @@ def _write_summary_md(
             f"| {t} | {s['n_converged']} | {mae_str} | {s['pearson_r']:.4f} | {s['spearman_rho']:.4f} |"
         )
     lines.append("")
-    lines.append("## facet別内訳（n・MAE meV/atom(95%CI)を必ず併記）")
+    lines.append("## Per-facet breakdown (n and MAE meV/atom (95% CI) are always shown together)")
     lines.append("")
     lines.append("| track | facet | n | MAE meV/atom (95%CI) |")
     lines.append("|---|---|---|---|")
@@ -622,7 +622,7 @@ def _write_summary_md(
             mae_str = f"{_fmt_mev(v['mae_eV'], dec)} ({_fmt_mev(v['mae_eV_ci95'][0], dec)}, {_fmt_mev(v['mae_eV_ci95'][1], dec)})"
             lines.append(f"| {t} | {f} | {v['n']} | {mae_str} |")
     lines.append("")
-    lines.append("## novelty再判定（設計図22, トラックD）")
+    lines.append("## Re-decision of novelty (Track D)")
     lines.append("")
     lines.append(
         f"- n_total={novelty_agg['n_total']}, "
@@ -630,26 +630,26 @@ def _write_summary_md(
         f"novel_postrelax_mace(True)={novelty_agg['novel_postrelax_mace_true_count']}"
     )
     lines.append(
-        f"- 遷移: mace novel→dft non-novel = {novelty_agg['transition_mace_novel_to_dft_nonnovel']}件, "
-        f"mace non-novel→dft novel = {novelty_agg['transition_mace_nonnovel_to_dft_novel']}件"
+        f"- transitions: mace novel->dft non-novel = {novelty_agg['transition_mace_novel_to_dft_nonnovel']} structures, "
+        f"mace non-novel->dft novel = {novelty_agg['transition_mace_nonnovel_to_dft_novel']} structures"
     )
     lines.append(f"- {novelty_agg['note']}")
     lines.append("")
-    lines.append("## 整合検査 I1〜I6")
+    lines.append("## Consistency checks I1-I6")
     lines.append("")
     lines.append("| check | ok |")
     lines.append("|---|---|")
     for k in ("I1", "I2", "I3", "I4", "I5", "I6"):
         lines.append(f"| {k} | {checks_flat[k]['ok']} |")
     lines.append("")
-    lines.append("## 詳細数値は同ディレクトリの dft_validation_<gen_id>.json を参照。")
+    lines.append("## For the detailed numbers, see dft_validation_<gen_id>.json in the same directory.")
     lines.append("")
     with open(path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines) + "\n")
 
 
 # ---------------------------------------------------------------------------
-# エントリポイント
+# entry point
 # ---------------------------------------------------------------------------
 
 
@@ -679,9 +679,9 @@ def run(config: dict[str, Any]) -> None:
         }
         novelty_df = load_novelty_csv(novelty_path)
     except InputIntegrityError as e:
-        sys.exit(f"ERROR (silent-fallback禁止・C1): {e}")
+        sys.exit(f"ERROR (no silent fallback): {e}")
 
-    print("=== 入力実測確認 ===")
+    print("=== Measured confirmation of the inputs ===")
     for t in cfg["tracks"]:
         print(
             f"  track={t}: n_csv_adopted={len(track_results[t]['df_adopted'])} "
@@ -700,7 +700,7 @@ def run(config: dict[str, Any]) -> None:
         checks_flat[cid] = {"ok": bool(ok), "per_track": per_track}
     checks_flat["I5"] = i5
 
-    print("=== 整合検査 I1〜I6 ===")
+    print("=== Consistency checks I1-I6 ===")
     for k in ("I1", "I2", "I3", "I4", "I5", "I6"):
         print(f"  {k}: ok={checks_flat[k]['ok']}")
 
@@ -714,7 +714,7 @@ def run(config: dict[str, Any]) -> None:
     try:
         structures_d = build_structures_d(track_results["D"]["df_adopted"], novelty_df)
     except InputIntegrityError as e:
-        sys.exit(f"ERROR (silent-fallback禁止・C1): {e}")
+        sys.exit(f"ERROR (no silent fallback): {e}")
     novelty_agg = build_novelty_aggregate(novelty_df)
 
     output_dir = PROJECT_ROOT / "12_paper" / "output"
@@ -725,8 +725,8 @@ def run(config: dict[str, Any]) -> None:
             "gen_id": gen_id,
             "design_ref": "docs/design/27_paper_dft_validation_stats.md §3 (s4)",
             "scope_note": (
-                "Stage11確定値(mace_vs_dft_stats_{D,healed,V}.json)の転記とfacet別分解のみ。"
-                "統計量の再定義・独自の丸め・外れ値除外は行わない(設計図27 §7)"
+                "Only the transcription of the values fixed in Stage 11 (mace_vs_dft_stats_{D,healed,V}.json) and the per-facet decomposition. "
+                "No redefinition of statistics, original rounding or outlier exclusion is done"
             ),
         },
         "tracks": {
@@ -751,20 +751,20 @@ def run(config: dict[str, Any]) -> None:
     _write_summary_md(summary_path, gen_id, cfg, track_results, novelty_agg, checks_flat)
     print(f"Wrote {summary_path}")
 
-    # --- C12/C13 probe（G-27-2/G-27-3。tmp/配下の一時破壊コピーで計器較正） ---
+    # --- C12/C13 probe (instrument calibration with temporary destroyed copies under tmp/) ---
     probe = run_c12_c13_probes(cfg, track_paths, track_results, novelty_df, checks_flat)
     probe["meta"] = {
         "gen_id": gen_id,
         "design_ref": "docs/design/27_paper_dft_validation_stats.md §5 (C12/C13)",
     }
-    probe_path = output_dir / "dft_validation_c12c13_probe.json"  # 設計図27 §4/§6 でgen_id無しの固定名
+    probe_path = output_dir / "dft_validation_c12c13_probe.json"  # a fixed name without gen_id
     with open(probe_path, "w", encoding="utf-8") as f:
         json.dump(probe, f, indent=2, ensure_ascii=False)
     print(f"Wrote {probe_path}")
 
     n_c12_fail_as_expected = sum(1 for r in probe["c12"] if r["observed"] == "FAIL")
     print(
-        f"=== C12/C13 probe: {n_c12_fail_as_expected}/{len(probe['c12'])} 破壊入力がFAIL(期待通り), "
+        f"=== C12/C13 probe: {n_c12_fail_as_expected}/{len(probe['c12'])} destroyed inputs FAIL (as expected), "
         f"C13 real_input_all_pass={probe['c13']['real_input_all_pass']['observed']}, "
         f"C13 degenerate={probe['c13']['degenerate_facet_all_111']['observed']} ==="
     )

@@ -1,7 +1,7 @@
-"""AC-3 witness（設計図99 §5）: V3R_EVAL_ROOT が未設定・空・実在しないとき e_common の import が例外（rc≠0）になり、
-設定ありのときは import できて EV が設定値になること。落ちる入力と通る入力の両方を、同じ env（mace-mh）で実測する（C12）。
-例外の理由が「numpy が無い」等の別原因でないことを、stderr の文言で確認する。
-使い方（mace-mh env・SLURM の CPU ジョブで）: python ac3_witness.py <run root>
+"""Witness for the V3R_EVAL_ROOT check: when V3R_EVAL_ROOT is unset, empty or non-existent, importing e_common raises an exception (rc!=0),
+and when it is set the import works and EV equals the given value. Both a failing input and a passing input are measured in the same env (mace-mh).
+Check from the wording of stderr that the cause of the exception is not another one such as "numpy is missing".
+Usage (mace-mh env, as a CPU job of SLURM): python ac3_witness.py <run root>
 """
 import os
 import subprocess

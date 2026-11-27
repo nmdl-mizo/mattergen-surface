@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Stage 4 Step 3 surface ラベル修正の受け入れ条件（A1-A8）を自己検証する。
+"""Self-verification of the acceptance conditions (A1-A8) of the Stage 4 Step 3 surface-label fix.
 
-docs/design/05_stage4_surface_label_fix.md §3-5 / §5 準拠。
+(Acceptance conditions of the surface-label fix of the dataset stage.)
 
-既存の 04_dataset/output/cut/*.cif 349 件（+ 04_dataset/output/dataset.csv の
-facet/material_id/n_atoms 対応表）に対して**読み取りのみ**で新ラベルを計算し、
-A1-A8 を機械的に判定する。ロジックの二重実装を避けるため、ラベル計算自体は
-build_dataset.py の geometric_surface_label を import して使う。
+For the existing 349 files 04_dataset/output/cut/*.cif (+ the correspondence table of
+facet/material_id/n_atoms of 04_dataset/output/dataset.csv), compute the new labels **read-only**
+and judge A1-A8 mechanically. To avoid implementing the logic twice, the label computation itself
+imports and uses geometric_surface_label of build_dataset.py.
 
-04_dataset/output/ 配下へは一切書き込まない。出力は標準出力と
-tmp/surface_label_verify/verify_<UTC>.json のみ。
+Nothing is written under 04_dataset/output/. The output is only stdout and
+tmp/surface_label_verify/verify_<UTC>.json.
 
 CLI: python3 -u 04_dataset/scripts/verify_surface_label.py --config config/pipeline.yaml
 """
@@ -29,9 +29,9 @@ import yaml
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from build_dataset import geometric_surface_label  # noqa: E402  (ロジック二重実装を避けるためimport)
+from build_dataset import geometric_surface_label  # noqa: E402  (imported to avoid implementing the logic twice)
 
-# A3: facet x N x n_True の期待分布（docs/design/05_stage4_surface_label_fix.md §5 表を転記）
+# A3: expected distribution of facet x N x n_True (transcribed from the table of the design document)
 EXPECTED_A3: dict[tuple[str, int], dict[int, int]] = {
     ("100", 16): {7: 2},
     ("100", 17): {8: 15},
@@ -50,11 +50,11 @@ EXPECTED_A3: dict[tuple[str, int], dict[int, int]] = {
     ("111", 20): {11: 8},
 }
 
-# A2: n_bottom の期待ヒストグラムと唯一の例外構造
+# A2: expected histogram of n_bottom and the only exceptional structure
 EXPECTED_A2_HIST = {8: 1, 9: 348}
 EXPECTED_A2_EXCEPTION_ID = "Pt_110_3x3x1_v2-03_a2-183_Pt"
 
-# A5: 閾値頑健性の掃引値
+# A5: sweep values for threshold robustness
 A5_THRESHOLDS = [0.40, 0.45, 0.50, 0.55, 0.60, 0.65]
 
 
@@ -67,7 +67,7 @@ def load_dataset_rows(dataset_csv: Path) -> list[dict[str, str]]:
 
 
 def compute_labels(rows: list[dict[str, str]], z_gap_A: float) -> list[dict[str, Any]]:
-    """全構造に対して geometric_surface_label を計算し、突合に必要な情報を付与する。"""
+    """Compute geometric_surface_label for all structures and attach the information needed for the cross-check."""
     results = []
     for row in rows:
         cut_cif = row["cut_cif"]
@@ -91,8 +91,8 @@ def compute_labels(rows: list[dict[str, str]], z_gap_A: float) -> list[dict[str,
 
 
 def check_a1(results: list[dict[str, Any]]) -> dict[str, Any]:
-    """n_True == N - n_bottom が全構造で成立するか。Nは実際に読み込んだ構造の原子数
-    （dataset.csv の n_atoms 列とも一致するはず）。"""
+    """Check that n_True == N - n_bottom holds for all structures. N is the number of atoms of the structure actually read
+    (it should also agree with the n_atoms column of dataset.csv)."""
     fails = []
     for r in results:
         if r["n_true"] != r["n"] - r["n_bottom"]:
@@ -123,7 +123,7 @@ def build_a3_distribution(results: list[dict[str, Any]]) -> dict[str, dict[int, 
     for r in results:
         key = (r["facet"], r["n"])
         dist.setdefault(key, Counter())[r["n_true"]] += 1
-    # JSON化のためキーを文字列化
+    # convert the keys to strings for JSON
     out = {}
     for (facet, n), counter in sorted(dist.items()):
         out[f"{facet}_N{n}"] = dict(sorted(counter.items()))
@@ -182,10 +182,10 @@ def check_a5(rows: list[dict[str, str]]) -> dict[str, Any]:
 
 
 def check_a8(results: list[dict[str, Any]]) -> dict[str, Any]:
-    """05_cache/scripts/run.py:159-166 の flip 判定と同じ判定
-    （「surface==True が z 最大側 9 個か」= 「False側(=lab0) が z 最小側9個(=low9)と一致するか」）を
-    新ラベルに対して評価する。05_cache のコードは変更せず、同一の判定式のみをここで再現する
-    （CifParser の読み込み順は Structure.from_file と同じ実装系統のため一致する）。
+    """Same decision as the flip decision of 05_cache/scripts/run.py:159-166
+    ("is surface==True the 9 atoms on the largest-z side?" = "does the False side (=lab0) coincide with the 9 atoms on the smallest-z side (=low9)?")
+    evaluated for the new labels. The code of 05_cache is not changed; only the same decision formula is reproduced here
+    (the CIF read order is of the same implementation lineage as Structure.from_file, so they agree).
     """
     from pymatgen.io.cif import CifParser
 
@@ -209,7 +209,7 @@ def check_a8(results: list[dict[str, Any]]) -> dict[str, Any]:
             by_n[n]["fail"] += 1
             fail_ids.append(r["material_id"])
     return {
-        "note": "診断のみ。不通過があってもA8は失敗としない（設計図§9-3）。05_cacheは変更していない。",
+        "note": "Diagnostic only. A8 is not counted as failed even if some do not pass. 05_cache has not been changed.",
         "n_pass": n_pass,
         "n_fail": n_fail,
         "by_n_atoms": dict(sorted(by_n.items())),
@@ -218,7 +218,7 @@ def check_a8(results: list[dict[str, Any]]) -> dict[str, Any]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Stage 4 Step 3 surface label 受け入れ条件の自己検証")
+    ap = argparse.ArgumentParser(description="Self-verification of the acceptance conditions of the Stage 4 Step 3 surface label")
     ap.add_argument("--config", required=True, help="pipeline.yaml path")
     args = ap.parse_args()
 
@@ -231,7 +231,7 @@ def main() -> None:
         config = yaml.safe_load(f)
 
     dataset_cfg = config["dataset"]
-    z_gap_A = dataset_cfg["surface_z_gap_A"]  # KeyErrorで停止させる（silent fallback禁止, LESSONS C1）
+    z_gap_A = dataset_cfg["surface_z_gap_A"]  # stop with KeyError (no silent fallback)
 
     dataset_csv = PROJECT_ROOT / "04_dataset" / "output" / "dataset.csv"
     rows = load_dataset_rows(dataset_csv)
@@ -260,8 +260,8 @@ def main() -> None:
         "A8_downstream_flip_smoke": a8,
     }
 
-    print("\n=== 判定表 ===")
-    print(f"A1 (n_true == n - n_bottom, かつ n==dataset.csv n_atoms): {'PASS' if a1['pass'] else 'FAIL'}"
+    print("\n=== Judgement table ===")
+    print(f"A1 (n_true == n - n_bottom, and n == n_atoms of dataset.csv): {'PASS' if a1['pass'] else 'FAIL'}"
           f"  (n_fail={a1['n_fail']}/{a1['n_checked']})")
     print(f"A2 (n_bottom histogram == {{8:1, 9:348}}): {'PASS' if a2['pass'] else 'FAIL'}"
           f"  histogram={a2['n_bottom_histogram']}  exception_ids={a2['exception_ids']}")

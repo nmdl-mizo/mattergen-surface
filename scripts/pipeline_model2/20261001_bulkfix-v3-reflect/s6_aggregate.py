@@ -1,15 +1,15 @@
 #!/usr/bin/env python
-"""設計図71 §3-7 5.・6. 段S6（補助の腕 N52aux。判定なし）の集計: V3/results/aux_n52_summary.csv（1 行 1 構造・256 行）と aux_n52_summary.txt。
+"""Summary of the auxiliary arms N52aux (no verdict): V3/results/aux_n52_summary.csv (one row per structure, 256 rows) and aux_n52_summary.txt.
 
-入力: V3/gen/aux_{t1,q01}/（gen_v3.py の出力: gen_<i>.cif・samples.csv・gen_check.csv）、V3/relax_gen/aux_{t1,q01}/shard_*/summary.csv と緩和済み CIF、
-      V3/results/constants.json（MU・A・E_ASYM_CLEAN・label_offset）、SRC/templates/N56.cif（行の空孔数の基準サイト）。
-列: arm, idx, N, min_dist_pre, broken_pre（min_dist_pre < 2.0 Å）, converged, gamma_abs_post,
-    row_vac_pre, row_vac_post, is_MR_pre, is_MR_post。
-  gamma_abs_post = ((E - N*MU) - (E_clean - 56*MU)) / A * 16.02176634 + label_offset（r3: gamma_top_asym。E は緩和済み構造のエネルギー。収束したものだけ。E_clean = -319.66805）。
-  行の空孔数 = SRC/scripts/rowvac.py の定義（D65 §3-0: 清浄スラブ N56.cif の最表層の理想 8 サイトのうち、3D 最小映像距離 0.6 Å 以内に原子が無いものを空とし、
-  行ごとに数える）。is_MR = どれかの行の空孔数が 4。
-aux_n52_summary.txt: 腕×N の件数、近接件数、is_MR の件数（前・後）、N=52 の gamma_abs_post の分布、N=52 で MR になった構造の gamma_abs_post、収束件数。判定はしない。
-使い方（mace-mh の python・CPU）: python s6_aggregate.py --run <V3> --src <SRC> [--dry-run]
+Inputs: V3/gen/aux_{t1,q01}/ (output of gen_v3.py: gen_<i>.cif, samples.csv, gen_check.csv), V3/relax_gen/aux_{t1,q01}/shard_*/summary.csv and the relaxed CIFs,
+      V3/results/constants.json (MU, A, E_ASYM_CLEAN, label_offset), SRC/templates/N56.cif (reference sites for the row vacancy count).
+Columns: arm, idx, N, min_dist_pre, broken_pre (min_dist_pre < 2.0 A), converged, gamma_abs_post,
+    row_vac_pre, row_vac_post, is_MR_pre, is_MR_post.
+  gamma_abs_post = ((E - N*MU) - (E_clean - 56*MU)) / A * 16.02176634 + label_offset (gamma_top_asym; E is the energy of the relaxed structure; converged ones only; E_clean = -319.66805).
+  Row vacancy count = definition of SRC/scripts/rowvac.py (of the ideal 8 sites of the outermost layer of the clean slab N56.cif, a site with no atom within a 3D minimum-image distance of 0.6 A is empty;
+  counted per row). is_MR = the vacancy count of some row is 4.
+aux_n52_summary.txt: counts per arm x N, proximity counts, is_MR counts (before and after), distribution of gamma_abs_post at N=52, gamma_abs_post of structures that became MR at N=52, converged count. No verdict.
+Usage (python of mace-mh, CPU): python s6_aggregate.py --run <V3> --src <SRC> [--dry-run]
 """
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ def main() -> int:
         return 0
     for p in (out_csv, out_txt):
         if p.exists():
-            print(f"FATAL: {p} が既に存在（上書き禁止）", file=sys.stderr)
+            print(f"FATAL: {p} already exists (overwriting is forbidden)", file=sys.stderr)
             return 2
     sys.path.insert(0, str(src / "scripts"))
     import p2_common as pc  # noqa: E402
@@ -72,9 +72,9 @@ def main() -> int:
 
     consts = json.loads((run / "results" / "constants.json").read_text())
     MU, A, K, E_clean = (float(consts[k]) for k in ("MU", "A", "K_EV2J", "E_ASYM_CLEAN"))
-    if consts["label_offset_key"] != "gamma_top_asym":  # r3（キーが無ければ KeyError。C1）
+    if consts["label_offset_key"] != "gamma_top_asym":  # a missing key raises KeyError
         raise SystemExit(f"FATAL: label_offset_key={consts['label_offset_key']!r}")
-    gcs = float(consts["label_offset"])  # gamma_abs_post の定数（r3: gamma_top_asym）
+    gcs = float(consts["label_offset"])  # constant of gamma_abs_post (gamma_top_asym)
     clean = read(src / "templates" / "N56.cif")
     sites, rid = rv.top_layer_sites(clean, pc.NX, pc.NY)
 
@@ -86,7 +86,7 @@ def main() -> int:
             if r.get("src"):
                 k = key_of(r["src"])
                 if k in relax:
-                    print(f"FATAL: 緩和の summary に同じ src が複数: {k}", file=sys.stderr)
+                    print(f"FATAL: the relaxation summary has several rows with the same src: {k}", file=sys.stderr)
                     return 2
                 relax[k] = r
         for s in samples:
@@ -120,32 +120,32 @@ def main() -> int:
         print(s)
         lines.append(s)
 
-    w(f"aux_n52_summary.csv {len(recs)} 行（期待 {EXPECT_PER_ARM * len(ARMS)}）")
-    w("\n== 腕×N の件数・近接・収束・is_MR（前・後）==")
+    w(f"aux_n52_summary.csv {len(recs)} rows (expected {EXPECT_PER_ARM * len(ARMS)})")
+    w("\n== count, proximity, convergence, is_MR per arm x N (before and after) ==")
     for arm in ARMS:
         sel_a = [r for r in recs if r["arm"] == arm]
-        w(f"{arm}: n={len(sel_a)} N=52 の件数={sum(r['N'] == 52 for r in sel_a)} 収束={sum(r['converged'] == 'True' for r in sel_a)}")
+        w(f"{arm}: n={len(sel_a)} N=52 count={sum(r['N'] == 52 for r in sel_a)} converged={sum(r['converged'] == 'True' for r in sel_a)}")
         for N in sorted({r["N"] for r in sel_a}):
             sel = [r for r in sel_a if r["N"] == N]
             post = [r for r in sel if r["is_MR_post"] != ""]
-            w(f"   N={N}: n={len(sel)} 近接(<2.0 Å)={sum(r['broken_pre'] for r in sel)} 収束={sum(r['converged'] == 'True' for r in sel)} "
-              f"is_MR_pre={sum(r['is_MR_pre'] for r in sel)} is_MR_post={sum(bool(r['is_MR_post']) for r in post)}（緩和済み {len(post)} 件中）")
-    w("\n== N=52 の gamma_abs_post の分布（収束したものだけ）==")
+            w(f"   N={N}: n={len(sel)} near(<2.0 Å)={sum(r['broken_pre'] for r in sel)} converged={sum(r['converged'] == 'True' for r in sel)} "
+              f"is_MR_pre={sum(r['is_MR_pre'] for r in sel)} is_MR_post={sum(bool(r['is_MR_post']) for r in post)} (relaxed: {len(post)} total)")
+    w("\n== distribution of gamma_abs_post at N=52 (converged only) ==")
     for arm in ARMS:
         g = np.array([r["gamma_abs_post"] for r in recs if r["arm"] == arm and r["N"] == 52 and np.isfinite(r["gamma_abs_post"])])
         if len(g):
             q = np.quantile(g, [0, 0.25, 0.5, 0.75, 1])
             w(f"{arm}: n={len(g)} min={q[0]:.4f} q25={q[1]:.4f} median={q[2]:.4f} q75={q[3]:.4f} max={q[4]:.4f}")
         else:
-            w(f"{arm}: N=52 で緩和済みの構造なし")
-    w("\n== N=52 で MR になった構造の gamma_abs_post ==")
+            w(f"{arm}: no relaxed structure at N=52")
+    w("\n== gamma_abs_post of structures that became MR at N=52 ==")
     for arm in ARMS:
         mr = [r for r in recs if r["arm"] == arm and r["N"] == 52 and (r["is_MR_pre"] or r["is_MR_post"] is True)]
-        w(f"{arm}: 件数={len(mr)}")
+        w(f"{arm}: count={len(mr)}")
         for r in mr:
             w(f"   idx={r['idx']} is_MR_pre={r['is_MR_pre']} is_MR_post={r['is_MR_post']} row_vac_pre={r['row_vac_pre']} "
               f"row_vac_post={r['row_vac_post']} gamma_abs_post={r['gamma_abs_post']!r} converged={r['converged']}")
-    w("\n（判定はしない。記述のみ。MR の出現は学習外の N への外挿であり、主張の範囲外。）")
+    w("\n(No verdict; description only. The appearance of MR is an extrapolation to N outside the training range.)")
     out_txt.write_text("\n".join(lines) + "\n")
     w(f"S6_AGGREGATE_DONE rows={len(recs)} -> {out_csv}")
     return 0

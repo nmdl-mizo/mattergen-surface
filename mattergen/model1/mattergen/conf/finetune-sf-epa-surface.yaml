@@ -1,0 +1,18 @@
+hydra:
+  run:
+    dir: ${oc.env:OUTPUT_DIR,outputs/singlerun/${now:%Y-%m-%d}/${now:%H-%M-%S}}
+
+defaults:
+  - data_module: surf_epa_surface
+  - trainer: default
+  - lightning_module: sf
+  - adapter: sf_epa_surface
+
+trainer:
+  max_epochs: 750
+  logger:
+    job_type: train_finetune
+
+lightning_module:
+  optimizer_partial:
+    lr: 1e-4

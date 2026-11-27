@@ -10,10 +10,10 @@
 #SBATCH --output=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/logs/s0_sym_%j.out
 #SBATCH --error=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/logs/s0_sym_%j.err
 #
-# 設計図71 §3-1 段S0: 清浄上下対称スラブの緩和（MACE-MH-1・float64）。nfsix0-in の gpuix へ投入。
-# ヘッダの転用元: SRC/scripts/a6_csv2ds.sbatch（gpuix・shard:6・--time=00:30:00）。
-# --time の根拠（D3）: 設計図71 §3-1 5. が 00:30:00 と指定。56 原子の BFGS 緩和＋単点2回で数十秒の見込み。
-# 環境: mace-mh（SRC/scripts/a4_build.sbatch の PY と同じ）。
+# Relaxation of the clean up-down symmetric slab (MACE-MH-1, float64). Submit to the gpuix partition.
+# Header adapted from SRC/scripts/a6_csv2ds.sbatch (gpuix, shard:6, --time=00:30:00).
+# --time rationale: 00:30:00 as specified; the BFGS relaxation of 56 atoms plus two single points is expected to take tens of seconds.
+# Environment: mace-mh (same PY as in SRC/scripts/a4_build.sbatch).
 set -uo pipefail
 export PYTHONDONTWRITEBYTECODE=1
 RUN=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect

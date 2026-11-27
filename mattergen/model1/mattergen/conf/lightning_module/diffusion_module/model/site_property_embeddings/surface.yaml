@@ -1,0 +1,9 @@
+_target_: mattergen.property_embeddings.PropertyEmbedding
+name: surface
+unconditional_embedding_module:
+  _target_: mattergen.property_embeddings.EmbeddingVector
+  hidden_dim: ${lightning_module.diffusion_module.model.hidden_dim}
+conditional_embedding_module:
+  _target_: mattergen.diffusion.model_utils.CategoryValueEncoding
+  d_model: ${lightning_module.diffusion_module.model.hidden_dim}
+  n_classes: 2

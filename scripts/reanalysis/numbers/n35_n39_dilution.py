@@ -4,10 +4,10 @@ A=a*b; CONV=16.02176634
 dg=0.05  # J/m2
 dE=dg/CONV*A
 print('A',A,'dE eV',dE)
-for N,label in ((18,'EPA 定義の原子数 N_top=18（生成領域＝清浄 (110) の上 2 層）'),(63,'スラブ全体 63 原子')):
+for N,label in ((18,'number of atoms in the EPA definition N_top=18 (generation region = upper 2 layers above the clean (110))'),(63,'whole slab, 63 atoms')):
     print(label,N,dE/N)
 print('N_top=16..20:',[(n,round(dE/n,5)) for n in range(16,21)])
-# 参考: 目標 EPA 刻み 0.1 eV/atom、σ_train(EPA)=0.2212 (spec)
+# reference: target EPA step 0.1 eV/atom, sigma_train(EPA)=0.2212 (spec)
 # N39
 ideal=-0.071376  # au_MR2_2x3 δγ (arm1_summary.md:28)
 rows=list(csv.DictReader(open('${PROJECT_ROOT}/fcc-surface/runs/20260723_g3-dft-relaxation/gamma_relaxed_comparison.csv')))

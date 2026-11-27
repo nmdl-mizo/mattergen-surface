@@ -5,7 +5,7 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=2
 #SBATCH --mem=12000M
-# 設計図105 のスモーク（d105_smoke.py）。CPU（-p ix14-23、--time なし）。
+# Smoke test (d105_smoke.py). CPU (-p ix14-23, no --time).
 set -uo pipefail
 NFS=${PROJECT_ROOT}
 RUN=$NFS/fcc-surface/runs/20261031_v3-nontrain-confirm

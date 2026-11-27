@@ -1,21 +1,21 @@
 #!/usr/bin/env python
-"""e5_split_loss.py — 設計図72 §3-5 段E5（GPU 短時間）: 過学習の確認（記述のみ。判定しない）。
+"""e5_split_loss.py - stage E5 (short GPU job): check for overfitting (description only; no verdict).
 
-CK の最終 checkpoint で train/val/test の各 split の denoising 損失（SurfaceReflectMaterialsLoss の pos 成分＝MASTER のみ。
-SurfaceInpaintingDiffusionModule.calc_loss が MASTER マスクを渡す）を、**3 split で同じ t と同じノイズ seed** で評価し、5 反復の平均と sd を EV/results/split_loss.csv に書く。
+With the final checkpoint of CK, evaluate the denoising loss of each of train/val/test (the pos component of SurfaceReflectMaterialsLoss = MASTER only;
+SurfaceInpaintingDiffusionModule.calc_loss passes the MASTER mask) **with the same t and the same noise seed for the 3 splits**, and write the mean and sd over 5 repetitions to EV/results/split_loss.csv.
 
-評価の定義（設計図72 の文面「同じ t（一様に 1,000 点）と同じノイズ seed」を次のように具体化した。実装者判断。親は本番投入の前に確認すること）:
-  - 反復 r（0〜4）ごとに、t_j（j=0..999）を torch.Generator(seed=1000+r) の一様乱数で [min_t, max_t]（= 学習の UniformTimestepSampler と同じ範囲）から 1,000 点引く。**t_j は 3 split で同じ**。
-  - 各 split は 1,000 個の評価点を持ち、評価点 j は split の構造 (j mod n_split) 番目（データセットの順）に t_j を当てる（val/test は 102 構造を約 10 周）。
-  - 評価点 j のノイズは、損失を計算する直前に torch.manual_seed(10000×(r+1)+j)（CUDA も）で固定する。**seed は 3 split で同じ**（構造が違えば引かれるノイズの形も違うが、乱数の列は同じ）。
-  - 1 点ずつ（batch=1）評価し、損失の値をそのまま使う。反復の損失 = 1,000 点の平均。モデルは eval モード・勾配なし。pre_corruption_fn（γ の条件ドロップアウト p=0.2）は学習時と同じ関数なので、上の seed で固定された同じ抽選になる。
-split_loss.csv: split, rep（0〜4）, seed, n_points, loss の 15 行 + 各 split の rep=mean・rep=sd（ddof=1）。test/train 比は標準出力に出す。
-学習ログの val 損失の推移は e5_val_curve.py。
+Definition of the evaluation (a concrete reading of "the same t (uniformly 1,000 points) and the same noise seed"; implementer's choice; confirm before production submission):
+  - For each repetition r (0-4), draw 1,000 points t_j (j=0..999) from [min_t, max_t] (the same range as the UniformTimestepSampler of training) with uniform random numbers of torch.Generator(seed=1000+r). **t_j is the same for the 3 splits**.
+  - Each split has 1,000 evaluation points; evaluation point j assigns t_j to the (j mod n_split)-th structure of the split (in dataset order) (val/test with 102 structures go around about 10 times).
+  - The noise of evaluation point j is fixed with torch.manual_seed(10000*(r+1)+j) (CUDA too) right before the loss is computed. **The seed is the same for the 3 splits** (different structures get differently shaped noise, but the random sequence is the same).
+  - Evaluate one point at a time (batch=1) and use the loss value as is. Loss of a repetition = mean over the 1,000 points. The model is in eval mode with no gradients. pre_corruption_fn (conditioning dropout of gamma with p=0.2) is the same function as in training, so it gives the same draw fixed by the seed above.
+split_loss.csv: 15 rows of split, rep (0-4), seed, n_points, loss + rep=mean and rep=sd (ddof=1) for each split. The test/train ratio is printed to stdout.
+The trend of the val loss in the training log is in e5_val_curve.py.
 
---wiring-test-only: 配線確認専用（モデルの global_step・z の検査を飛ばす。出力先のパスに 'wiring_test' が必要）。現行モデル OLDCKPT と現行の dataset cache で、評価の機構が最後まで走ることだけを確かめる。
---dry-run: 引数・パス・dataset の件数だけ表示して終了（モデルを読まない）。
-使い方（WT の venv の python・GPU ノード。PYTHONPATH=WT）:
-  python e5_split_loss.py --ckpt <学習出力 dir> --expect-step 9750 --out EV/results/split_loss.csv [--dataset-cache WT/datasets/cache/Pt_110_gammatop_cell24_v3]
+--wiring-test-only: for wiring checks only (skips the checks of global_step and z of the model; 'wiring_test' is required in the output path). With the existing model OLDCKPT and the existing dataset cache, only checks that the evaluation machinery runs to the end.
+--dry-run: print only the arguments, paths and dataset counts and exit (the model is not loaded).
+Usage (python of the WT venv, on a GPU node. PYTHONPATH=WT):
+  python e5_split_loss.py --ckpt <training output dir> --expect-step 9750 --out EV/results/split_loss.csv [--dataset-cache WT/datasets/cache/Pt_110_gammatop_cell24_v3]
 """
 from __future__ import annotations
 
@@ -33,13 +33,13 @@ import numpy as np  # noqa: E402
 
 NFS = "${PROJECT_ROOT}"
 V3 = f"{NFS}/fcc-surface/runs/20261001_bulkfix-v3-reflect"
-WT_DEFAULT = f"{NFS}/mattergen/.claude/worktrees/bulkfix-cell23"
+WT_DEFAULT = f"{NFS}/${MATTERGEN_MODEL2}"
 DS_DEFAULT = f"{WT_DEFAULT}/datasets/cache/Pt_110_gammatop_cell24_v3"
 SPLITS = ("train", "val", "test")
 
 
 class FixedT:
-    """1 点ぶんの t を返すサンプラ（DiffusionModule.sample_timesteps の差し替え）。"""
+    """Sampler that returns t for one point (a replacement of DiffusionModule.sample_timesteps)."""
 
     def __init__(self, min_t, max_t):
         self.min_t, self.max_t, self.t = min_t, max_t, None
@@ -54,7 +54,7 @@ class FixedT:
 def load_gen_v3():
     spec = importlib.util.spec_from_file_location("gen_v3", f"{V3}/scripts/gen_v3.py")
     m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)   # main() は __main__ ガードの中なので走らない。resolve_ckpt・check_ckpt_config_z を再利用する（C22）
+    spec.loader.exec_module(m)   # main() is inside the __main__ guard so it does not run. Reuses resolve_ckpt and check_ckpt_config_z
     return m
 
 
@@ -84,27 +84,27 @@ def main() -> int:
     args = ap.parse_args()
     out = Path(args.out)
     if args.wiring_test_only and "wiring_test" not in str(out):
-        raise SystemExit("FATAL: --wiring-test-only は出力先のパスに 'wiring_test' を含むときだけ使える")
+        raise SystemExit("FATAL: --wiring-test-only can be used only when the output path contains 'wiring_test'")
     if out.exists():
-        raise SystemExit(f"FATAL: {out} が既に存在（上書き禁止）")
+        raise SystemExit(f"FATAL: {out} already exists (overwriting is forbidden)")
     gv = load_gen_v3()
     wt = Path(gv.resolve(args.wt))
     model_path = Path(gv.resolve(args.ckpt))
     import mattergen  # noqa: E402
 
     if wt.resolve() not in Path(mattergen.__file__).resolve().parents:
-        raise SystemExit(f"FATAL: mattergen.__file__={mattergen.__file__} は WT 配下でない")
+        raise SystemExit(f"FATAL: mattergen.__file__={mattergen.__file__} is not under WT")
     print(f"args: ckpt={model_path} expect_step={args.expect_step} dataset={args.dataset_cache} out={out} n_points={args.n_points} reps={args.reps} wiring={args.wiring_test_only}")
     dsets = {s: build_dataset(f"{args.dataset_cache}/{s}") for s in SPLITS}
     sizes = {s: len(d) for s, d in dsets.items()}
-    print(f"dataset sizes: {sizes}（新 train/val/test の期待は 810/102/102。wiring-test は現行の dataset）")
+    print(f"dataset sizes: {sizes} (expected for the new train/val/test: 810/102/102; the wiring test uses the existing dataset)")
     if args.dry_run:
         print("E5_SPLIT_LOSS_DRYRUN_OK")
         return 0
     import torch
 
     if args.wiring_test_only:
-        print("WARNING: --wiring-test-only: global_step と config の z_lo/z_hi の検査を飛ばす（配線確認専用。この出力を成果物として使わない）")
+        print("WARNING: --wiring-test-only: skipping the global_step and config z_lo/z_hi checks (for wiring checks only; do not use this output as a result)")
     else:
         ck = gv.resolve_ckpt(model_path, args.expect_step)
         consts = gv.json.loads(Path(f"{V3}/results/constants.json").read_text())
@@ -143,7 +143,7 @@ def main() -> int:
                 with torch.no_grad():
                     loss, _ = dm.calc_loss(batch)
                 if not torch.isfinite(loss):
-                    raise SystemExit(f"FATAL: 損失が有限でない: split={s} rep={r} j={j}")
+                    raise SystemExit(f"FATAL: loss is not finite: split={s} rep={r} j={j}")
                 vals.append(float(loss))
             m = float(np.mean(vals))
             per[s].append(m)
@@ -159,8 +159,8 @@ def main() -> int:
         w.writeheader()
         w.writerows(rows)
     mt, mtr = np.mean(per["test"]), np.mean(per["train"])
-    print(f"split_loss.csv: {len(rows)} 行 -> {out}")
-    print("平均 " + "  ".join(f"{s}={np.mean(per[s]):.6f}(sd {np.std(per[s], ddof=1):.6f})" for s in SPLITS) + f"  test/train={mt / mtr:.4f}  val/train={np.mean(per['val']) / mtr:.4f}")
+    print(f"split_loss.csv: {len(rows)} rows -> {out}")
+    print("mean " + "  ".join(f"{s}={np.mean(per[s]):.6f}(sd {np.std(per[s], ddof=1):.6f})" for s in SPLITS) + f"  test/train={mt / mtr:.4f}  val/train={np.mean(per['val']) / mtr:.4f}")
     print("E5_SPLIT_LOSS_DONE")
     return 0
 

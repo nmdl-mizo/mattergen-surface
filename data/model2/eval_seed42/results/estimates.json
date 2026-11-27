@@ -9,10 +9,10 @@
  "n_boot": 10000,
  "boot_seed": 1,
  "definitions": {
-  "d_gamma_relax": "gamma_post − gamma_pre（設計図72 §3-0）",
-  "hit": "|γ − t_k| ≤ 0.10。分母はその腕の非 broken 件数（pre は broken_pre、post は broken_post）",
-  "hit_diff_ci": "Newcombe の hybrid score（Wilson 区間を合成）95% CI（設計図72 の「Wilson 95% CI」を 2 割合の差に拡張した実装者判断）",
-  "gamma_config": "key_post → material_id → csv_top のラベル、無ければ key2gamma の gamma_rel_post + label_offset。1 つの key に複数の material_id があれば中央値（実装者判断）"
+  "d_gamma_relax": "gamma_post - gamma_pre",
+  "hit": "|γ − t_k| ≤ 0.10. The denominator is the number of non-broken structures of that arm (broken_pre for pre, broken_post for post)",
+  "hit_diff_ci": "95% CI by Newcombe's hybrid score (combining Wilson intervals); the Wilson 95% CI of the preregistration is extended to the difference of two proportions (implementer's choice)",
+  "gamma_config": "Label from key_post → material_id → csv_top, otherwise gamma_rel_post of key2gamma + label_offset. If one key has several material_id values, the median is used (implementer's choice)"
  },
  "arm_stats": {
   "pre": {

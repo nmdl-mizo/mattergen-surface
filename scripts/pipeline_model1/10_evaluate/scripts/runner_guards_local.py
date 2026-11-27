@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""runner_guards.py — ランナー自衛ガード共有ライブラリ
+"""runner_guards.py - shared library of runner self-defence guards
 
-LESSONS.md B3（偽完了マーカ）・B4(1)（ステージ間相乗りOOM）・B4(2)（pgrep自己一致偽陽性）・
-D6（物理VRAM実査）に対応する共有ガード関数群。python3 stdlib のみ使用。import・CLI両用。
+Shared guard functions for: false completion markers, OOM from stacking stages (shared use of one GPU), false positives of pgrep self-match, and
+actual checks of the physical VRAM. Uses only the python3 stdlib. Usable both as an import and as a CLI.
 
-設計図: docs/design/07_runner_guards.md
-設計図: docs/design/37_runner_guards_local_nonrecursive_default.md（成果物計数の既定を非再帰へ。共有版 ${PROJECT_ROOT}/docs/design/74_runner_guards_nonrecursive_default.md に追従）
+Design: runner guards
+Design: the default of the artifact count is non-recursive (follows the shared version)
 """
 from __future__ import annotations
 
@@ -22,13 +22,13 @@ _META_CHARS = set(".*+?()[]{}|^$\\")
 
 
 class GuardError(RuntimeError):
-    """ガード検査失敗。メッセージに検査名・実測値・要求値を含める"""
+    """Guard check failure. The message contains the check name, the measured value and the required value"""
 
 
 def assert_artifacts(dir: str, glob: str, min_count: int, *, recursive: bool = False) -> int:
-    """B3: 成果物実在検査。合格時は成果物数を返す。
-    既定は --dir 直下のみを数える（非再帰・共有版 設計図74／本プロジェクト設計図37）。
-    サブディレクトリの成果物を数える必要がある呼び出しは recursive=True（CLI: --recursive）を明示する。"""
+    """Artifact existence check. Returns the number of artifacts if it passes.
+    By default only the files directly under --dir are counted (non-recursive).
+    A caller that needs to count artifacts in subdirectories must explicitly specify recursive=True (CLI: --recursive)."""
     d = Path(dir)
     if not d.is_dir():
         raise GuardError(f"dir not found: {dir}")
@@ -50,7 +50,7 @@ def assert_artifacts(dir: str, glob: str, min_count: int, *, recursive: bool = F
 def write_done_marker(
     dir: str, glob: str, min_count: int, marker: str = "ALL_DONE", *, recursive: bool = False
 ) -> Path:
-    """B3: 検査合格時のみ完了マーカを書く（検査とマーカ書出しを不可分にする）。"""
+    """Write the completion marker only if the check passes (the check and the writing of the marker are made inseparable)."""
     n = assert_artifacts(dir, glob, min_count, recursive=recursive)
     marker_path = Path(dir) / marker
     ts = datetime.datetime.now().astimezone().isoformat()
@@ -61,7 +61,7 @@ def write_done_marker(
 
 
 def _parse_cuda_visible_devices(raw: str) -> Optional[List[int]]:
-    """カンマ区切り整数のみ想定。パース不能ならNoneを返す（全GPU対象フォールバック用）。"""
+    """Only comma-separated integers are expected. Returns None if it cannot be parsed (fallback for targeting all GPUs)."""
     parts = [p.strip() for p in raw.split(",") if p.strip() != ""]
     if not parts:
         return None
@@ -74,7 +74,7 @@ def _parse_cuda_visible_devices(raw: str) -> Optional[List[int]]:
 
 
 def vram_precheck(min_free_gib: float, wait_minutes: float = 0) -> float:
-    """B4(1)/D6: nvidia-smi実測による物理VRAM空き検査。"""
+    """Physical VRAM free-space check by nvidia-smi measurement."""
 
     def _measure() -> float:
         try:
@@ -173,7 +173,7 @@ def vram_precheck(min_free_gib: float, wait_minutes: float = 0) -> float:
 
 
 def alive_pattern(name: str) -> str:
-    """B4(2): pgrep -f 用の自己不一致パターン生成。"""
+    """Generate a self-non-matching pattern for pgrep -f."""
     if not name:
         raise GuardError("alive_pattern: name must not be empty")
     first = name[0]
@@ -213,31 +213,31 @@ def _cmd_alive_pattern(args: argparse.Namespace) -> int:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="runner_guards.py",
-        description="ランナー自衛ガード共有ライブラリ（LESSONS B3/B4/D6対応）",
+        description="Shared library of runner self-defence guards",
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_aa = sub.add_parser("assert-artifacts", help="成果物実在検査（B3）")
+    p_aa = sub.add_parser("assert-artifacts", help="artifact existence check")
     p_aa.add_argument("--dir", required=True)
     p_aa.add_argument("--glob", required=True)
     p_aa.add_argument("--min-count", required=True, type=int)
-    p_aa.add_argument("--recursive", action="store_true", help="サブディレクトリも再帰的に数える（既定は --dir 直下のみ・設計図74）")
+    p_aa.add_argument("--recursive", action="store_true", help="also count subdirectories recursively (default: only directly under --dir)")
     p_aa.set_defaults(func=_cmd_assert_artifacts)
 
-    p_wd = sub.add_parser("write-done-marker", help="検査合格時のみ完了マーカ書出し（B3）")
+    p_wd = sub.add_parser("write-done-marker", help="write the completion marker only if the check passes")
     p_wd.add_argument("--dir", required=True)
     p_wd.add_argument("--glob", required=True)
     p_wd.add_argument("--min-count", required=True, type=int)
     p_wd.add_argument("--marker", default="ALL_DONE")
-    p_wd.add_argument("--recursive", action="store_true", help="サブディレクトリも再帰的に数える（既定は --dir 直下のみ・設計図74）")
+    p_wd.add_argument("--recursive", action="store_true", help="also count subdirectories recursively (default: only directly under --dir)")
     p_wd.set_defaults(func=_cmd_write_done_marker)
 
-    p_vp = sub.add_parser("vram-precheck", help="nvidia-smi実測による物理VRAM空き検査（B4(1)/D6）")
+    p_vp = sub.add_parser("vram-precheck", help="physical VRAM free-space check by nvidia-smi measurement")
     p_vp.add_argument("--min-free-gib", required=True, type=float)
     p_vp.add_argument("--wait-minutes", default=0, type=float)
     p_vp.set_defaults(func=_cmd_vram_precheck)
 
-    p_ap = sub.add_parser("alive-pattern", help="pgrep自己不一致パターン生成（B4(2)）")
+    p_ap = sub.add_parser("alive-pattern", help="generate a self-non-matching pattern for pgrep")
     p_ap.add_argument("--name", required=True)
     p_ap.set_defaults(func=_cmd_alive_pattern)
 

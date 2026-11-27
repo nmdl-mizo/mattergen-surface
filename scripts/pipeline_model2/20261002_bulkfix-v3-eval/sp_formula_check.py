@@ -1,7 +1,7 @@
 #!/usr/bin/env python
-"""sp_formula_check.py — γ の式（e_common.gamma_abs・定数は V3/results/constants.json）の実測検算（設計図72 §3-0）。
-新 train の緩和済み構造（FIXED は緩和で動かない）を MACE-MH-1(omat_pbe, float64) で単点にかけた E_sp から γ を計算し、csv_top のラベルと比べる。
-緩和済み構造の単点は緩和後のエネルギーと一致するはずなので、|γ − ラベル| は MACE の再現性（CPU/GPU・丸め）の範囲に収まる。CPU で 12 構造。成果物ではない（ログ EV/logs/sp_formula_check.txt）。
+"""sp_formula_check.py - numerical check of the formula of gamma (e_common.gamma_abs; constants in V3/results/constants.json).
+Compute gamma from E_sp obtained by running MACE-MH-1(omat_pbe, float64) single points on the relaxed structures of the new train set (FIXED atoms do not move on relaxation) and compare with the labels of csv_top.
+A single point of a relaxed structure should agree with the energy after relaxation, so |gamma - label| should fall within the reproducibility of MACE (CPU/GPU, rounding). 12 structures on CPU. Not a deliverable (log EV/logs/sp_formula_check.txt).
 """
 import sys
 from pathlib import Path
@@ -24,5 +24,5 @@ for j in pick:
     g = ec.gamma_abs(E, len(a), C)
     out.append(abs(g - rows[j]["gamma"]))
     print(f"{rows[j]['material_id']} N={len(a)} E_sp={E:.6f} gamma_from_E={g:.6f} label={rows[j]['gamma']:.6f} diff={g - rows[j]['gamma']:+.2e}")
-print(f"最大 |γ(E_sp) − ラベル| = {max(out):.3e} J/m^2（12 構造・CPU float64。期待 < 1e-3）")
+print(f"max |gamma(E_sp) - label| = {max(out):.3e} J/m^2 (12 structures, CPU float64; expected < 1e-3)")
 print("SP_FORMULA_CHECK_DONE")

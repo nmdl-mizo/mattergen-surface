@@ -1,52 +1,52 @@
 #!/usr/bin/env python3
-"""Stage 10b: novelty / unique 判定 + unwrap_z 合成テスト（novelty_unique.py）。
+"""Stage 10b: novelty / unique decision + unwrap_z synthetic test (novelty_unique.py).
 
-prerelax（Stage 7 生成直後 CIF）と postrelax（10a の topn/ 切り出し後）の
-2 評価点で、学習参照 349 件（split 不問、`evaluate.novelty.reference_split:
-all`）に対する novelty（新規性）と、cond 内での unique（重複除去）を判定する。
-併せて `unwrap_z` 合成テスト（G10-2 の判別力検算）を出す。
+At the two evaluation points prerelax (CIFs right after Stage 7 generation) and postrelax (after the cutting of topn/ in 10a),
+decide the novelty (against the 349 training references, regardless of split, `evaluate.novelty.reference_split:
+all`) and the uniqueness (duplicate removal) within a cond.
+Also output the `unwrap_z` synthetic test (a check of the discriminating power of the gate).
 
-入力:
+Input:
   prerelax:  07_generate/output/<gen_id>/generated_index.csv
              + <cond>/cif/<cif_name>
-             + 08_epa_raw/output/<gen_id>/epa_raw.csv（n_nonPt 引き継ぎ、r2追加）
+             + 08_epa_raw/output/<gen_id>/epa_raw.csv (n_nonPt carried over)
   postrelax: 10_evaluate/output/<gen_id>/topn/<cond>/<id>_topN.cif
-             + 10_evaluate/output/<gen_id>/relax_generated_summary.csv（facet引き継ぎ）
-             + 08_epa_raw/output/<gen_id>/epa_raw.csv（n_nonPt 引き継ぎ、r2追加）
-  参照:      04_dataset/output/dataset.csv の cut_cif 列（349件）
+             + 10_evaluate/output/<gen_id>/relax_generated_summary.csv (facet carried over)
+             + 08_epa_raw/output/<gen_id>/epa_raw.csv (n_nonPt carried over)
+  reference: cut_cif column of 04_dataset/output/dataset.csv (349 structures)
 
-出力: 10_evaluate/stats/{novelty_unique_prerelax,novelty_unique_postrelax,
+Output: 10_evaluate/stats/{novelty_unique_prerelax,novelty_unique_postrelax,
       unwrap_synthetic_test}_<gen_id>.csv
-      列: id, cond, facet, n_atoms, n_nonPt, novel, unique,
-      matched_ref_material_id, matched_dup_id（n_nonPt は r2 追加、設計図13 §3-2点6）
+      columns: id, cond, facet, n_atoms, n_nonPt, novel, unique,
+      matched_ref_material_id, matched_dup_id (n_nonPt is an added column)
 
-設計図13 §3-2 の前処理順序（厳守）: unwrap_z() -> vac_normalize()。
+Preprocessing order (strict): unwrap_z() -> vac_normalize().
 
-r2改訂（2026-08-09、設計図13 §12 r2-3）: Stage 8 全量実行で 2,944 構造中 23 構造
-に非 Pt が混入していたことが判明。novelty/unique の**計算ロジックは変更しない**
-（全構造で計算し、非Pt構造を除外しない。参照349件はすべてPt純なので非Pt構造は
-定義上ほぼ自動的にnovelになる。それを新規性の成果と読み違えないための
-可視化として n_nonPt 列を追加するのみ）。
+Revision: in the full Stage 8 run, 23 of 2,944 structures
+turned out to contain non-Pt atoms. The **calculation logic of novelty/unique is not changed**
+(it is computed for all structures; non-Pt structures are not excluded. All 349 references are pure Pt, so non-Pt structures
+become novel almost automatically by definition. Only the n_nonPt column is added, as a
+visualization so that this is not misread as a novelty achievement).
 
-移植元（出典。自己完結の原則#2に従いロジックを読んで理解した上で物理的に
-再実装。import しない）: 旧環境
+Source (reference; following the self-containment rule, the logic was read and understood and then physically
+re-implemented. Not imported): the old environment
 ${PROJECT_ROOT}/MatterGen_Pt_v2/06_evaluate/scripts/02_novelty.py:45-84
-（`unwrap_z` の最大ギャップ分割アルゴリズム、`vac_normalize` の PAD=12.0
-規約）。設計図13 §11 r1-2（2026-08-09改訂）でこの移植元アルゴリズムへの
-変更が正式に受理されている。
+(the maximum-gap splitting algorithm of `unwrap_z` and the PAD=12.0 convention of
+`vac_normalize`). A change to this source algorithm
+was formally accepted at an earlier revision of the design.
 
-実装者判断（委任報告に明記。詳細は最終報告「設計図の曖昧さ・矛盾」参照）:
-- prerelax の facet 列は空欄にした。設計図13 §10 の依存表は「10b prerelax は
-  Stage 7 + Stage 4 のみに依存し Stage 9 を待たない」と明記しており、
-  Stage 7 の generated_index.csv には facet 列が無いため、Stage 9 の
-  recon_summary.csv を読まずに facet を決めることはできない。
-- `NOVELTY_VAC_PAD_A`（vac_normalize の pad_A、legacy 02_novelty.py の
-  PAD=12.0 を踏襲）は設計図§2-5 に対応する yaml キーが無いためモジュール
-  定数にした（struct_utils.py の docstring も参照）。
-- unwrap_z 合成テストのシフト量は設計図13 §3-2点7（r1改訂）のデータ依存式
-  `s = (1 - (z_min+z_max)/2) mod 1` を使う。固定値 +0.5（r0）は参照349件の
-  z frac 範囲が [0.5397, 0.7130]（0.5 をまたぐ行 0/349）にクラスタするため
-  分裂を作れず、r1 で撤回・是正された（設計図§11 r1-1）。
+Implementer's decisions:
+- The facet column of prerelax is left blank. The dependency table of the design states that "10b prerelax
+  depends only on Stage 7 + Stage 4 and does not wait for Stage 9", and
+  generated_index.csv of Stage 7 has no facet column, so
+  the facet cannot be decided without reading recon_summary.csv of Stage 9.
+- `NOVELTY_VAC_PAD_A` (pad_A of vac_normalize, following PAD=12.0 of the legacy 02_novelty.py)
+  has no corresponding yaml key in the design, so it was made a module
+  constant (see also the docstring of struct_utils.py).
+- The shift amount of the unwrap_z synthetic test uses the data-dependent formula
+  `s = (1 - (z_min+z_max)/2) mod 1`. The fixed value +0.5 (initial version) cannot create a split because the
+  z frac range of the 349 references clusters at [0.5397, 0.7130]
+  (0/349 rows straddle 0.5), so it was withdrawn and corrected.
 """
 from __future__ import annotations
 
@@ -63,18 +63,18 @@ import struct_utils
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 STATS_DIR = PROJECT_ROOT / "10_evaluate" / "stats"
 
-# 旧環境 ${PROJECT_ROOT}/MatterGen_Pt_v2/06_evaluate/scripts/02_novelty.py: PAD=12.0
-# (幾何定数。設計図§2-5にyamlキーなし。struct_utils.py docstring参照)
+# old environment ${PROJECT_ROOT}/MatterGen_Pt_v2/06_evaluate/scripts/02_novelty.py: PAD=12.0
+# (a geometric constant; there is no yaml key in the design; see the docstring of struct_utils.py)
 NOVELTY_VAC_PAD_A = 12.0
 
 def _synthetic_shift_params(zf) -> tuple[float, float, float]:
-    """設計図13 §3-2点7（r1改訂）: シフト量はデータ依存式で決める。
+    """The shift amount is decided by a data-dependent formula.
 
     s = (1 - (z_min + z_max)/2) mod 1
-    スラブの分率 z 中点をちょうどセル境界 z=0≡1 に乗せるため、
-    シフト後のスラブは必ず c≈0 側と c≈1 側の2群に分裂する。
-    固定値 +0.5 は参照データの分率 z が [0.5397, 0.7130] にクラスタするため
-    分裂を作れず使用禁止（r0 で実測発覚、design 13 §11 r1-1）。
+    To put the fractional-z midpoint of the slab exactly on the cell boundary z=0=1,
+    the shifted slab always splits into two groups, one near c~0 and one near c~1.
+    The fixed value +0.5 cannot create a split because the fractional z of the reference data clusters at [0.5397, 0.7130],
+    so it must not be used (found by measurement in the initial version).
 
     Returns:
         (z_min, z_max, shift_frac)
@@ -90,8 +90,8 @@ def _bool_str(v: str | None) -> bool:
 
 
 def load_reference_buckets(config: dict[str, Any]) -> dict[int, list[tuple[str, Any]]]:
-    """04_dataset/output/dataset.csv の cut_cif 列を読み、unwrap->vac_normalize
-    済みの pymatgen Structure を n_atoms でバケット化して返す。"""
+    """Read the cut_cif column of 04_dataset/output/dataset.csv and return the pymatgen Structures,
+    already unwrapped -> vac_normalized, bucketed by n_atoms."""
     novelty_cfg = config["evaluate"]["novelty"]
     ref_split = novelty_cfg["reference_split"]
 
@@ -123,11 +123,11 @@ def load_reference_buckets(config: dict[str, Any]) -> dict[int, list[tuple[str, 
 
 
 def load_nonpt_lookup(gen_id: str) -> dict[tuple[str, str], int]:
-    """08_epa_raw/output/<gen_id>/epa_raw.csv の (id, cond) -> n_nonPt（r2追加）。
+    """(id, cond) -> n_nonPt of 08_epa_raw/output/<gen_id>/epa_raw.csv.
 
-    設計図13 §3-2点6: novelty_unique_<phase>_<GEN>.csv に n_nonPt 列を追加する
-    ためだけに使う。novelty/unique の判定ロジック自体はこの値を参照しない
-    （全構造で計算し、非Pt構造を除外しない）。
+    Used only to add the n_nonPt column to novelty_unique_<phase>_<GEN>.csv.
+    The decision logic of novelty/unique itself does not refer to this value
+    (it is computed for all structures; non-Pt structures are not excluded).
     """
     epa_raw_csv = PROJECT_ROOT / "08_epa_raw" / "output" / gen_id / "epa_raw.csv"
     if not epa_raw_csv.exists():
@@ -162,8 +162,8 @@ def load_prerelax_targets(gen_id: str, nonpt_lookup: dict[tuple[str, str], int])
                     f"ERROR: id={struct_id!r} cond={cond!r} (generated_index.csv) not found in "
                     "epa_raw.csv (n_nonPt lookup)."
                 )
-            # facet は Stage 9 なしには決まらない（10b prerelax は Stage 9 に
-            # 依存しない。設計図13 §10 依存表）。空欄で記録する。
+            # The facet cannot be decided without Stage 9 (10b prerelax does not
+            # depend on Stage 9). Record it as blank.
             targets.append(
                 {
                     "id": struct_id,
@@ -223,7 +223,7 @@ def evaluate_phase(
     matcher,
     unique_scope: str,
 ) -> list[dict[str, Any]]:
-    """novelty (設計図§3-2点4) + unique (点5) を判定する。"""
+    """Decide novelty and unique."""
     if unique_scope != "within_cond":
         sys.exit(
             f"ERROR: evaluate.novelty.unique_scope={unique_scope!r} not supported "
@@ -257,8 +257,8 @@ def evaluate_phase(
             }
         )
 
-    # unique: novel=True の構造どうしを cond 内で総当たり比較して重複除去
-    # （先に出現した方を "unique=True" として残し、後発の一致は dup とする）。
+    # unique: compare the novel=True structures within a cond against each other (all pairs) and remove duplicates
+    # (the one that appears first is kept as "unique=True", and later matches are treated as dup).
     by_cond: dict[str, list[int]] = {}
     for idx, r in enumerate(rows):
         if r["novel"]:
@@ -299,7 +299,7 @@ def write_phase_csv(rows: list[dict[str, Any]], out_path: Path) -> None:
 
 
 def run_synthetic_test(config: dict[str, Any], matcher) -> list[dict[str, Any]]:
-    """設計図13 §3-2点7 / G10-2: unwrap_z 合成テスト。"""
+    """unwrap_z synthetic test."""
     novelty_cfg = config["evaluate"]["novelty"]
     n_cases = novelty_cfg["synthetic_test_cases"]
 

@@ -7,7 +7,7 @@
   "targets": "${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/targets.json",
   "calc_root": "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/calc/"
  },
- "gamma_dft_definition": "gamma_dft_abs = 1.8949 + delta_gamma_dft（d_aggregate.py の GAMMA_OFFSET。1.8949 は MLIP 清浄面 γ の label_offset。Δγ は DFT 同士の差）",
+ "gamma_dft_definition": "gamma_dft_abs = 1.8949 + delta_gamma_dft (GAMMA_OFFSET of d_aggregate.py. 1.8949 is the label_offset of the gamma of the MLIP clean surface. Δγ is a difference between DFT values)",
  "target_check": {
   "L1": {
    "targets_json": 2.0853643209924995,
@@ -59,13 +59,13 @@
   },
   "U": {
    "targets_json": null,
-   "note": "U は無条件生成で自腕の目標なし（eval_samples の target 列は空）。窓は L1〜L4 の各目標に対して別々に数える"
+   "note": "U is unconditional generation and has no target of its own arm (the target column of eval_samples is empty). The window is counted separately for each of the targets L1 to L4"
   },
   "half_width": {
    "value": 0.1,
    "numbers_yaml_N15": 0.1,
    "match": true,
-   "rule": "|gamma - target| <= 0.10（g99_gate.py:124 と同じ）"
+   "rule": "|gamma - target| <= 0.10 (same as g99_gate.py:124)"
   }
  },
  "a_selection": {
@@ -110,8 +110,8 @@
    "L4": 10,
    "U": 10
   },
-  "rule_text_d_select_py_L5": "規則: L1〜L4 の4腕すべてで broken_post でない共通の i を昇順に 10 件。U は i < 64 のうち broken_post でない i を昇順に 10 件。計 50 件。",
-  "READ_COLS_L22": "READ_COLS = (\"arm\", \"i\", \"N\", \"broken_post\")   # これ以外の列（γ 列を含む）は値を取り出さない",
+  "rule_text_d_select_py_L5": "Rule: the first 10 (ascending) common i for which broken_post is false in all 4 arms L1 to L4. For U, the first 10 (ascending) i with i < 64 for which broken_post is false. 50 in total.",
+  "READ_COLS_L22": "READ_COLS = (\"arm\", \"i\", \"N\", \"broken_post\")   # values of the other columns (including the gamma column) are not extracted",
   "l_idx_L67": "    l_idx = common[:N_L]",
   "u_idx_L68": "    u_idx = sorted(r[\"i\"] for r in rows if r[\"arm\"] == \"U\" and r[\"i\"] < U_MAX_I and not r[\"broken_post\"])[:N_U]",
   "pool": {

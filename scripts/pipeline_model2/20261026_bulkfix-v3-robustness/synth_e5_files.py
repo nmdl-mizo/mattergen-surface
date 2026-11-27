@@ -1,4 +1,4 @@
-"""合成の split_loss.csv・val_curve.csv（e7 の F8 のドライラン用。EV/tmp/synth/results 以下。成果物ではない）。形式は e5_split_loss.py の出力と同じ。"""
+"""Synthetic split_loss.csv and val_curve.csv (for the dry run of F8 of e7; under EV/tmp/synth/results; not a deliverable). The format is the same as the output of e5_split_loss.py."""
 import sys
 from pathlib import Path
 sys.dont_write_bytecode = True

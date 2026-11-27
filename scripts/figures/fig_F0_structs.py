@@ -1,8 +1,8 @@
-"""Fig. 1 (F0) 用の補助モジュール: 構造の選定・読込と、正射影による原子の描画。
+"""Helper module for Fig. 1 (F0): structure selection and loading, and drawing of atoms by orthographic projection.
 
-描画規約は fig_F2_pt110_stable_candidates.py に合わせる（原子半径 1.30 Å、縁 0.25 灰・線幅 0.35、
-z の低い原子を先に描く、上端の持ち上がり原子は黒縁）。F2 は上面図、ここでは側面図（視線は表面に平行で列方向）。
-実行環境: ase, pandas, numpy, matplotlib が必要。
+The drawing conventions follow fig_F2_pt110_stable_candidates.py (atom radius 1.30 Å, edge gray 0.25 and line width 0.35,
+atoms with low z are drawn first, raised atoms at the top have black edges). F2 is a top view; here it is a side view (the line of sight is parallel to the surface, along the column direction).
+Requirements: ase, pandas, numpy, matplotlib.
 """
 import glob
 import os
@@ -20,14 +20,14 @@ RELAXED_DIR = f"{DATA}/model1/training/relaxed_examples"
 GEN23 = f"{DATA}/model1/dft/relax_trackg/cand_epa_-4.8_gen_23/CONTCAR"
 TRAIN_CSV = f"{DATA}/model2/training/train.csv"
 EVAL_DIR = f"{DATA}/model2/eval_seed42"
-R_ATOM = 1.30  # Å（F2 と同じ）
+R_ATOM = 1.30  # Å (same as F2)
 
 
-# ---------------------------------------------------------------- 構造の選定・読込
+# ---------------------------------------------------------------- structure selection and loading
 def load_model1_training():
-    """Model 1 学習データ（dataset.csv, split=train）から各面方位の清浄面（空孔 0・吸着 0）。
-    (100) には清浄面が無いので欠陥数最小のもの。全スラブは 03_relax の緩和済み CIF、
-    断片は cut CIF の原子数 n_atoms（上位 z の n_atoms 原子）。固定 45 原子 = 残り。"""
+    """Clean surface (0 vacancies, 0 adsorbates) for each facet from the Model 1 training data (dataset.csv, split=train).
+    (100) has no clean surface, so the one with the fewest defects is used. All slabs are relaxed CIFs;
+    the fragment is the n_atoms atoms of the cut CIF (the n_atoms atoms with the highest z). The 45 fixed atoms = the rest."""
     import csv
     rows = list(csv.DictReader(open(DS_CSV)))
     out, info = {}, []
@@ -59,7 +59,7 @@ def load_gen23():
 
 
 def load_model2_training_example():
-    """Model 2 学習 CSV(train)の 1 件: 空孔 1・吸着 1（v1-01_a1-01）の 56 原子。surface_role: 0=固定 / 1=可動。"""
+    """One entry of the Model 2 training CSV (train): 1 vacancy, 1 adsorbate (v1-01_a1-01), 56 atoms. surface_role: 0=fixed / 1=mobile."""
     import ast
     import io
 
@@ -76,14 +76,14 @@ def load_model2_training_example():
 
 
 def load_eval_levels():
-    """L1..L4 各水準から、非 broken_post の γ_post が水準の中央値に最も近い 1 構造（緩和後 CIF）。"""
+    """For each level L1..L4, the one structure (relaxed CIF) whose non-broken_post gamma_post is closest to the median of the level."""
     import pandas as pd
     df = pd.read_csv(f"{EVAL_DIR}/results/eval_samples.csv")
     picks = []
     for arm in ("L1", "L2", "L3", "L4"):
         d = df[(df.arm == arm) & (~df.broken_post.astype(bool))]
         med = float(d.gamma_post.median())
-        # 同距離（偶数件の中央値は中点なので上下の 2 点が同距離になりうる）は i の小さい方（距離は 1e-9 で丸めて比較）
+        # Ties in distance (the median of an even count is a midpoint, so two points can be equidistant) go to the smaller i (distances are rounded to 1e-9 before comparison)
         key = sorted(zip(np.round(np.abs(d.gamma_post.to_numpy(float) - med), 9), d.i.to_numpy(int)))[0]
         r = d[d.i == key[1]].iloc[0]
         f = glob.glob(f"{EVAL_DIR}/relax/{arm}/shard_*/{arm}__gen_{int(r.i)}_relaxed.cif")
@@ -95,13 +95,13 @@ def load_eval_levels():
     return picks, df
 
 
-# ---------------------------------------------------------------- 正射影
+# ---------------------------------------------------------------- orthographic projection
 def project(atoms, iv=None, elev=0.0, azim=0.0, tile=True):
-    """正射影した (u, v, depth, idx) の配列を返す。
+    """Return an array of orthographically projected (u, v, depth, idx).
 
-    iv: 視線方向に取るセルベクトル（0 か 1。表面内の列方向）。elev=0 なら側面図。
-    elev>0 は斜視（上から見下ろす角度 [deg]）。azim は視線を z 軸まわりに回す角度 [deg]。
-    tile=True: 周期方向の像を加えて、1 周期＋両端の像の窓に切り出す（elev=0 のとき）。
+    iv: cell vector taken as the line-of-sight direction (0 or 1; column direction within the surface). elev=0 gives a side view.
+    elev>0 gives an oblique view (angle of looking down from above [deg]). azim is the angle by which the line of sight is rotated about the z axis [deg].
+    tile=True: add images in the periodic direction and cut out a window of one period plus the images at both ends (when elev=0).
     """
     cell = atoms.cell.array
     pos = atoms.get_positions()
@@ -139,12 +139,12 @@ def project(atoms, iv=None, elev=0.0, azim=0.0, tile=True):
 
 
 def draw_atoms(ax, proj, idx, colors, s, x0, y0, edge_special=None, shade=0.0):
-    """proj の (u,v,d) を原点 (x0,y0)＝(u 最小, v 最小) 基準・縮尺 s [units/Å] で ax に描く。
-    colors: 原子ごとの色（idx で引く）。edge_special: 原子ごとの bool（黒縁）。
-    戻り値: (幅, 高さ)  [units。Å × s]"""
+    """Draw proj (u,v,d) on ax with origin (x0,y0) = (min u, min v) and scale s [units/Å].
+    colors: color per atom (indexed by idx). edge_special: bool per atom (black edge).
+    Returns: (width, height)  [units; Å x s]"""
     umin, vmin = proj[:, 0].min() - R_ATOM, proj[:, 1].min() - R_ATOM
     dmin, dmax = proj[:, 2].min(), proj[:, 2].max()
-    order = np.argsort(-proj[:, 2])  # 奥(大きい d)から先に描く
+    order = np.argsort(-proj[:, 2])  # draw from the back (large d) first
     for j in order:
         i = idx[j]
         col = colors[i]

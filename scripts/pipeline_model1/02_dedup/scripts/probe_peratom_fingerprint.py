@@ -1,34 +1,34 @@
 #!/usr/bin/env python3
-"""Stage 2 dedup: per-atom 距離プロファイル fingerprint 置換の検算スクリプト。
+"""Stage 2 dedup: verification script for the replacement of the fingerprint by the per-atom distance profile.
 
-docs/reviews/2026-08-07_stage2-dedup-strategist-round2.md 論点3 に基づく
-dedup.py fp_one() のdist_hash置換(全対距離の平坦ソートベクトル → per-atom
-距離プロファイル行列)後、以下を検証する
-(実装依頼「Stage 2 dedup の fingerprint を per-atom 距離プロファイル hash に
-置換」完遂条件2/3/5):
+Based on the fingerprint design review,
+after the dist_hash of dedup.py fp_one() was replaced (flat sorted vector of all pair distances -> per-atom
+distance-profile matrix), this script verifies the following
+(the replacement of the fingerprint by the per-atom distance-profile hash):
 
-1. 新指紋(dedup.py fp_one, per-atom版)で全facetのバケットを再構築し、
-   サイズ上位10バケットの一覧を出力する。
-   (--fingerprint-only のヒストグラム出力は {サイズ: 個数} の集計のみで、
-   個々のバケットの実サイズ降順リストが読み取りにくいため、ここで明示する)
-2. 校正equivalentペア(02_dedup/calibration/equivalent_translated_{A,B}.cif)が
-   新指紋で同一バケットに入る(dist_hash・n_atoms・site_typesが一致)ことを
-   確認する。校正ペアCIFは enumerate_ledger.csv に存在しない(新規生成物)
-   ため、fp_one()のkey全体ではなく、そのうちdist_hash/site_types/n_atoms
-   の3成分(ledger非依存)を直接比較する。
-3. 旧方式(置換前のdist_hash: 全対距離を1本に平坦化してソートしたmd5)の
-   大バケット(>100構造)のうち、111 facetの274件バケット(旧rough group 207)
-   を除いて最大のものを1つ選び、新指紋でどう分割されるかを確認したうえで、
-   異なるサブバケット間の代表ペアを5組 sm_presets.dedup_prerelax 設定で
-   SM.fit 検算する(過分割検査。1組でもTrueが出たら真の等価ペアを誤って
-   分離した=過分割の兆候)。
 
-実行環境: ssh nfsxx-in, conda activate mace-mh
+1. Rebuild the buckets of all facets with the new fingerprint (dedup.py fp_one, per-atom version)
+   and print the list of the 10 largest buckets.
+   (The histogram output of --fingerprint-only is only an aggregation of {size: count}, so a
+   list of the actual bucket sizes in descending order is hard to read from it; it is made explicit here.)
+2. Confirm that the calibration equivalent pair (02_dedup/calibration/equivalent_translated_{A,B}.cif)
+   falls into the same bucket under the new fingerprint (dist_hash, n_atoms and site_types agree).
+   The calibration-pair CIFs are not in enumerate_ledger.csv (newly generated), so
+   instead of the whole fp_one() key, the three components dist_hash/site_types/n_atoms
+   (independent of the ledger) are compared directly.
+3. Among the large buckets (>100 structures) of the old scheme (dist_hash before the replacement: md5 of the sorted vector
+   of all pair distances flattened into one), pick the largest one other than the 274-member bucket of facet 111
+   (old rough group 207), check how it is split under the new fingerprint, and then
+   check 5 representative pairs between different sub-buckets with SM.fit using the sm_presets.dedup_prerelax settings
+   (over-splitting check: if even one pair gives True, a truly equivalent pair was wrongly
+   separated, a sign of over-splitting).
+
+Execution environment: ssh to the compute server, conda activate mace-mh
   (source ${PROJECT_ROOT}/miniconda3/etc/profile.d/conda.sh && conda activate mace-mh)
-  dedup.py / run.py と同一の本番env。統括機では実行しないこと(LESSONS D1、
-  重い計算はnfsxx-inで)。
+  same production env as dedup.py / run.py. Do not run it on the login host
+  (heavy computation goes to the compute server).
 
-使い方: python 02_dedup/scripts/probe_peratom_fingerprint.py --config config/pipeline.yaml
+Usage: python 02_dedup/scripts/probe_peratom_fingerprint.py --config config/pipeline.yaml
 """
 import sys
 import random
@@ -47,9 +47,9 @@ from site_type_recovery import recover_site_types
 
 
 def old_dist_hash_one(path):
-    """旧方式(置換前の dedup.py fp_one 相当): 全対距離を1本に平坦化してソートした
-    ベクトルの md5。置換の前後比較のためにここで再現する(dedup.py 本体は変更後の
-    per-atom 版のみを持つ)。"""
+    """Old scheme (equivalent to dedup.py fp_one before the replacement): md5 of the vector in which all pair distances
+    are flattened into one and sorted. Reproduced here for the before/after comparison (dedup.py itself has
+    only the per-atom version after the change)."""
     a = ase_read(path)
     d = a.get_all_distances(mic=True)
     iu = np.triu_indices(len(a), 1)
@@ -58,8 +58,8 @@ def old_dist_hash_one(path):
 
 
 def new_dist_hash_one(path):
-    """新方式: dedup.py 現行 fp_one() の dist_hash 計算部分と同一ロジック
-    (per-atom 距離プロファイル行列の md5)。"""
+    """New scheme: same logic as the dist_hash computation of the current dedup.py fp_one()
+    (md5 of the per-atom distance-profile matrix)."""
     a = ase_read(path)
     d = a.get_all_distances(mic=True)
     n = d.shape[0]
@@ -69,8 +69,8 @@ def new_dist_hash_one(path):
 
 
 def top10_buckets(ledger, nproc):
-    """完遂条件2: 全facetの新指紋(dedup.py fp_one, multi-key込み)バケットを
-    再構築し、サイズ降順で上位10個を抽出・表示する。"""
+    """Completion condition 2: rebuild the buckets of the new fingerprint (dedup.py fp_one, including multi-key) for all facets
+    and extract and print the top 10 in descending order of size."""
     all_sizes = []
     for facet in ["111", "100", "110"]:
         cifs = list_cifs(facet)
@@ -85,16 +85,16 @@ def top10_buckets(ledger, nproc):
         for members in buckets.values():
             all_sizes.append((len(members), facet))
     all_sizes.sort(key=lambda x: -x[0])
-    print("=== サイズ上位10バケット(新指紋, multi-key込み, 全facet統合) ===")
+    print("=== Top 10 buckets by size (new fingerprint, including multi-key, all facets merged) ===")
     for size, facet in all_sizes[:10]:
         print(f"  size={size} facet={facet}")
     return all_sizes
 
 
 def check_calibration_bucket(config):
-    """完遂条件3: 校正equivalentペアが新指紋で同一バケットに入るか確認
-    (dist_hash / site_types / n_atoms の3成分一致で判定、ledger非依存)。"""
-    print("\n=== 校正equivalentペアの新指紋バケット一致確認 ===")
+    """Completion condition 3: check whether the calibration equivalent pair falls into the same bucket under the new fingerprint
+    (decided by agreement of the three components dist_hash / site_types / n_atoms, independent of the ledger)."""
+    print("\n=== Check that the calibration equivalent pair is in the same bucket under the new fingerprint ===")
     pairs_cfg = config["sm_presets"]["calibration_pairs"]
     all_ok = True
     for path_a, path_b in pairs_cfg.get("equivalent", []):
@@ -107,21 +107,21 @@ def check_calibration_bucket(config):
         na = len(ase_read(pa))
         nb = len(ase_read(pb))
         same_bucket = (ha == hb) and (sa == sb) and (na == nb)
-        status = "同一バケット" if same_bucket else "別バケット(異常、過分割の疑い)"
-        print(f"  {path_a} vs {path_b}: dist_hash {'一致' if ha == hb else '不一致'}, "
-              f"site_types {'一致' if sa == sb else '不一致'}({sa} vs {sb}), "
-              f"n_atoms {'一致' if na == nb else '不一致'}({na} vs {nb}) -> {status}")
+        status = "same bucket" if same_bucket else "different buckets (abnormal, suspected over-splitting)"
+        print(f"  {path_a} vs {path_b}: dist_hash {'match' if ha == hb else 'mismatch'}, "
+              f"site_types {'match' if sa == sb else 'mismatch'}({sa} vs {sb}), "
+              f"n_atoms {'match' if na == nb else 'mismatch'}({na} vs {nb}) -> {status}")
         if not same_bucket:
             all_ok = False
     return all_ok
 
 
 def check_oversplit(config, ledger, nproc, target_facet="111", exclude_size=274):
-    """完遂条件5: 旧distハッシュ(置換前)の大バケット(>100構造、274件を除く)の
-    うち target_facet で最大のものを1つ選び、新指紋での分割を確認したうえで、
-    異なるサブバケット間の代表ペアを5組 SM(dedup_prerelax設定)で検算する。"""
-    print(f"\n=== 過分割検査: 旧distハッシュ大バケット({target_facet} facet, "
-          f"{exclude_size}件を除く)を新指紋で検算 ===")
+    """Completion condition 5: among the large buckets (>100 structures, excluding the 274-member one) of the old dist hash (before the replacement),
+    pick the largest one for target_facet, check its split under the new fingerprint, and then
+    check 5 representative pairs between different sub-buckets with SM (dedup_prerelax settings)."""
+    print(f"\n=== Over-splitting check: large old-dist-hash bucket ({target_facet} facet, "
+          f"excluding {exclude_size} members) re-checked with the new fingerprint ===")
     cifs = list_cifs(target_facet)
     joined = join_ledger(cifs, ledger, target_facet)
     paths = [p for p, _row in joined]
@@ -135,29 +135,29 @@ def check_oversplit(config, ledger, nproc, target_facet="111", exclude_size=274)
     candidates = [(len(m), h, m) for h, m in old_buckets.items() if len(m) != exclude_size]
     candidates.sort(key=lambda x: -x[0])
     if not candidates:
-        print("  該当なし(指定サイズ以外の大バケットが存在しない)")
+        print("  Not applicable (there is no large bucket other than the specified size)")
         return None
     size, old_hash, members = candidates[0]
-    print(f"  選択: 旧バケット size={size} (旧dist_hash={old_hash[:12]}...)")
+    print(f"  Selected: old bucket size={size} (old dist_hash={old_hash[:12]}...)")
 
     with Pool(nproc) as pool:
         new_results = pool.map(new_dist_hash_one, members, chunksize=5)
     new_buckets = defaultdict(list)
     for p, h in new_results:
         new_buckets[h].append(p)
-    print(f"  新指紋での分割: {len(new_buckets)} サブバケット, "
-          f"サイズ分布(降順)={sorted([len(m) for m in new_buckets.values()], reverse=True)}")
+    print(f"  Split under the new fingerprint: {len(new_buckets)} sub-buckets, "
+          f"size distribution (descending)={sorted([len(m) for m in new_buckets.values()], reverse=True)}")
 
     sub_keys = list(new_buckets.keys())
     reps = [new_buckets[k][0] for k in sub_keys]
     if len(reps) < 2:
-        print("  サブバケットが1個のみのため過分割検査不可(そもそも分割されていない)")
+        print("  Only one sub-bucket, so the over-splitting check is impossible (it was not split in the first place)")
         return None
     all_pairs = [(i, j) for i in range(len(reps)) for j in range(i + 1, len(reps))]
     random.seed(42)
     random.shuffle(all_pairs)
     sample_pairs = all_pairs[:5]
-    print(f"  サブバケット間ペア候補={len(all_pairs)}組から5組を seed=42 で抽出")
+    print(f"  Candidate pairs between sub-buckets={len(all_pairs)}; 5 drawn with seed=42")
 
     from pymatgen.io.ase import AseAtomsAdaptor
     from pymatgen.analysis.structure_matcher import StructureMatcher
@@ -172,7 +172,7 @@ def check_oversplit(config, ledger, nproc, target_facet="111", exclude_size=274)
         sa = AseAtomsAdaptor.get_structure(ase_read(pa))
         sb = AseAtomsAdaptor.get_structure(ase_read(pb))
         fit = SM.fit(sa, sb)
-        status = "PASS(非等価)" if not fit else "FAIL(過分割の疑い: SM.fit=True)"
+        status = "PASS (non-equivalent)" if not fit else "FAIL (suspected over-splitting: SM.fit=True)"
         print(f"  sub[{i}]={pa}\n    vs sub[{j}]={pb}\n    SM.fit={fit} -> {status}")
         if fit:
             all_false = False
@@ -193,10 +193,10 @@ def main():
     calib_ok = check_calibration_bucket(config)
     oversplit_ok = check_oversplit(config, ledger, args.nproc, target_facet="111", exclude_size=274)
 
-    print("\n=== まとめ ===")
-    print(f"  校正equivalentペア同一バケット: {'OK' if calib_ok else 'NG(停止対象)'}")
-    print(f"  過分割検査(5組すべてFalse期待): "
-          f"{'OK' if oversplit_ok else 'NG(停止対象、過分割の疑い)' if oversplit_ok is False else '未実施'}")
+    print("\n=== Summary ===")
+    print(f"  Calibration equivalent pair in the same bucket: {'OK' if calib_ok else 'NG (stop condition)'}")
+    print(f"  Over-splitting check (all 5 pairs expected False): "
+          f"{'OK' if oversplit_ok else 'NG (stop condition, suspected over-splitting)' if oversplit_ok is False else 'not run'}")
 
 
 if __name__ == "__main__":

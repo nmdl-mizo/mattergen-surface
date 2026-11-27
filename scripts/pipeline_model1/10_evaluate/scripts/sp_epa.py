@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
-"""Stage 10a: 切り出し後の single-point -> post-relax EPA（sp_epa.py）。
+"""Stage 10a: single point after cutting -> post-relax EPA (sp_epa.py).
 
-移植元（MACEロード規約）: 03_relax/scripts/relax_slabs.py / 08_epa_raw/scripts/run.py。
-切り出しで原子数・セルが変わるため、緩和最終エネルギーを流用せず single-point を取り直す
-（設計図13 §3-1点11）。
+Source (MACE loading convention): 03_relax/scripts/relax_slabs.py / 08_epa_raw/scripts/run.py.
+The cutting changes the number of atoms and the cell, so the final relaxation energy is not reused, and a single point is taken again
+(see the design).
 
-入力: 10_evaluate/output/<gen_id>/topn/<cond>/<id>_topN.cif
-      + 10_evaluate/output/<gen_id>/relax_generated_summary.csv（facet の引き継ぎ元）
-出力: 10_evaluate/output/<gen_id>/post_relax_epa.csv
-      列: id, cond, facet, N_top, E_SP, EPA_post
+Input: 10_evaluate/output/<gen_id>/topn/<cond>/<id>_topN.cif
+      + 10_evaluate/output/<gen_id>/relax_generated_summary.csv (source of the facet carry-over)
+Output: 10_evaluate/output/<gen_id>/post_relax_epa.csv
+      columns: id, cond, facet, N_top, E_SP, EPA_post
 
-呼び出し: run.py の --substage 10a-merge が、cut_topn.run() の後に本モジュールの
-run() を呼ぶ（詳細は cut_topn.py 冒頭の実装者判断の注記を参照）。
+Call: --substage 10a-merge of run.py calls run() of this module after cut_topn.run()
+(see the note on the implementer's decision at the top of cut_topn.py).
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 
 def resolve_mace_model(mace_model_cfg: dict[str, Any]) -> str | None:
-    """00_raw/scripts/run.py, 03_relax/scripts/relax_slabs.py, 08_epa_raw/scripts/run.py と同方式。"""
+    """Same approach as 00_raw/scripts/run.py, 03_relax/scripts/relax_slabs.py and 08_epa_raw/scripts/run.py."""
     path = mace_model_cfg.get("path")
     if path is None or path == "<FILL>":
         print(
@@ -38,9 +38,9 @@ def resolve_mace_model(mace_model_cfg: dict[str, Any]) -> str | None:
 
 
 def load_calc(config: dict[str, Any], device: str):
-    """MACE calculator を1回ロードして返す。
+    """Load the MACE calculator once and return it.
 
-    MACE を実際にロードする経路。統括機（GPU なし）では呼び出さないこと（LESSONS D1）。
+    This is the path that actually loads MACE. Do not call it on the login host (no GPU).
     """
     from mace.calculators import mace_mp
 
@@ -50,7 +50,7 @@ def load_calc(config: dict[str, Any], device: str):
 
 
 def _load_facet_lookup(relax_summary_csv: Path) -> dict[tuple[str, str], str]:
-    """relax_generated_summary.csv の (id, cond) -> facet 引き継ぎテーブル。"""
+    """Carry-over table (id, cond) -> facet of relax_generated_summary.csv."""
     if not relax_summary_csv.exists():
         sys.exit(f"ERROR: {relax_summary_csv} not found. Run --substage 10a-merge first.")
     lookup: dict[tuple[str, str], str] = {}
@@ -106,7 +106,7 @@ def run(config: dict[str, Any]) -> None:
                 "facet": facet,
                 "N_top": n_top,
                 "E_SP": e_sp,
-                # 設計図13 §3-1点11: EPA の分母は実原子数（固定18で割らない）。
+                # The denominator of EPA is the actual number of atoms (do not divide by a fixed 18).
                 "EPA_post": e_sp / n_top,
             }
         )
@@ -116,9 +116,9 @@ def run(config: dict[str, Any]) -> None:
         w = csv.DictWriter(f, fieldnames=["id", "cond", "facet", "N_top", "E_SP", "EPA_post"])
         w.writeheader()
         for r in rows:
-            # 実測値をそのまま書く（丸めない）: A10「EPA_post x N_top == E_SP
-            # を相対誤差1e-9以内で検算する」を満たすため、Python の float repr
-            # (round-trip exact) をそのまま使う。.6f 等への丸めは行わない。
+            # Write the measured value as it is (no rounding): to satisfy the check that "EPA_post x N_top == E_SP
+            # within a relative error of 1e-9", the Python float repr
+            # (round-trip exact) is used as it is. No rounding to .6f etc. is done.
             w.writerow(
                 {
                     "id": r["id"],

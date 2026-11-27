@@ -1,24 +1,24 @@
 #!/usr/bin/env python
-"""g99_gate.py — 設計図99 §9（ゲート事前登録表）・§9-1（witness）・§9-2（読み方）の判定スクリプト。
+"""g99_gate.py - decision script for the gate preregistration table, the witnesses and the reading rules of the robustness evaluation.
 
-使い方（mace-mh env・SLURM の CPU ジョブで。統括機では実行しない）:
-  python g99_gate.py --run <run root> gate    [--out <g99_gate.json>] [--md <g99_gate.md>]   実データを読んで全ゲートを判定し、合成規則と §9-2 の読み方を出力する
-  python g99_gate.py --run <run root> witness [--out-dir <tmp/g99_witness>]                      §9-1 の witness を全部実測して保存する（AC-9）。e4_judge.py judge を子プロセスで走らせる
+Usage (mace-mh env, as a CPU job of SLURM; not run on the login host):
+  python g99_gate.py --run <run root> gate    [--out <g99_gate.json>] [--md <g99_gate.md>]   read the real data, judge all gates, and output the composition rules and the reading rules
+  python g99_gate.py --run <run root> witness [--out-dir <tmp/g99_witness>]                      measure and save all witnesses. Runs e4_judge.py judge as a child process
 
-入力（run root からの相対。無いゲートは「未入力」と出す。FLAG にも PASS にも数えない）:
-  gen_s43/results/{eval_samples.csv,judge.json}   A(43)          gen_s44/results/…  A(44)          gen_m43/results/…  B（学習 seed 43 のモデル、生成 seed 42）
-  gen_m44/results/…  B（学習 seed 44 のモデル、生成 seed 42。設計図101。eval_samples.csv が無ければ『未入力』、あって n_rows が 576 でなければ FATAL）
-  dft/results/dft_table.csv   列: struct_id, arm, k, i, N, gamma_mace_post, E_dft, delta_gamma_dft, gamma_dft_abs, converged, role（sample|clean）   D1・D2
-  r1rep/results/facet_counts.json   {"rep1": {"-5.2": {"target": "111", "match": int, "requested": 128}, "-5.0": {…}, "-4.9": {…}}, "rep2": {…}}   E(1)・E(2)
-  seed 42（既存・読み取りのみ）: E_/results/eval_samples.csv と judge.json（§9-2 (i) の「42（既存）」の A_hit に使う）
-定義（設計図99 §9・§3-D）:
-  G-99-0(s)  e4_lib.health（緩和後の broken_post。A_T の正本 decide が使う G_72_2 の健全性と同じ集計）。PASS=flag が false、FAIL=ある腕で broken 率 > 0.50、それ以外 FLAG。
-  A_hit(s)   緩和後の L3・L4 の hit 差（Newcombe 95%、条件付き − U。分母は腕の非 broken 件数、hit は |γ_post − t_k| ≤ 0.10）。PASS=L3 と L4 の両方で L95 > 0、FAIL=一方でも U95 < 0、他は FLAG。
-  A_T(s)     judge.json の G_72_2.verdict をそのまま読む（正本 e4_lib.decide の出力）。
-  D1  ρ_DM = Spearman(γ_DFT_abs, γ_MACE_post)（sample 行、converged、最大 50 件）。PASS=L95 ≥ 0.60 かつ n_valid ≥ 30、FAIL=U95 < 0.30、他は FLAG（n_valid < 30 は PASS にしない＝FLAG。FAIL は n に依らず U95 < 0.30 で成立）。
-  D2  ρ_kD = Spearman(k, γ_DFT_abs)（L 腕の sample 行）。PASS=L95 > 0、FAIL=U95 < 0、他は FLAG。D1 が FAIL のときは判定しない。
-  E(r) 3 目標の面一致率 match/requested（Wilson 95%）。PASS=3 目標すべて L95 ≥ 0.70、FAIL=どれか 1 つでも U95 < 0.50、他は FLAG。分母は要求数 128 に固定（C45）。
-  CI（D1・D2）は構造を単位にしたブートストラップ 10000 回（seed 1）の percentile（設計図99 §3-D 5.）。判定順は全ゲート FAIL → PASS → FLAG（C35）。
+Inputs (relative to the run root; a gate without input is reported as "no input" and counted neither as FLAG nor as PASS):
+  gen_s43/results/{eval_samples.csv,judge.json}   A(43)          gen_s44/results/...  A(44)          gen_m43/results/...  B (model of training seed 43, generation seed 42)
+  gen_m44/results/...  B (model of training seed 44, generation seed 42; "no input" if eval_samples.csv is missing, FATAL if it exists and n_rows is not 576)
+  dft/results/dft_table.csv   columns: struct_id, arm, k, i, N, gamma_mace_post, E_dft, delta_gamma_dft, gamma_dft_abs, converged, role (sample|clean)   D1, D2
+  r1rep/results/facet_counts.json   {"rep1": {"-5.2": {"target": "111", "match": int, "requested": 128}, "-5.0": {…}, "-4.9": {…}}, "rep2": {…}}   E(1), E(2)
+  seed 42 (existing; read-only): E_/results/eval_samples.csv and judge.json (used for the A_hit of "42 (existing)" in reading rule (i))
+Definitions:
+  G-99-0(s)  e4_lib.health (broken_post after relaxation; the same aggregation as the soundness used by decide of A_T, G_72_2). PASS = flag is false, FAIL = the broken rate of some arm > 0.50, otherwise FLAG.
+  A_hit(s)   hit difference of L3 and L4 after relaxation (Newcombe 95%, conditioned - U. The denominator is the number of non-broken samples of the arm, and hit means |gamma_post - t_k| <= 0.10). PASS = L95 > 0 for both L3 and L4, FAIL = U95 < 0 for either, otherwise FLAG.
+  A_T(s)     reads G_72_2.verdict of judge.json as it is (output of the canonical e4_lib.decide).
+  D1  rho_DM = Spearman(gamma_DFT_abs, gamma_MACE_post) (sample rows, converged, at most 50). PASS = L95 >= 0.60 and n_valid >= 30, FAIL = U95 < 0.30, otherwise FLAG (n_valid < 30 is not PASS = FLAG. FAIL holds with U95 < 0.30 regardless of n).
+  D2  rho_kD = Spearman(k, gamma_DFT_abs) (sample rows of the L arms). PASS = L95 > 0, FAIL = U95 < 0, otherwise FLAG. Not judged when D1 is FAIL.
+  E(r) face agreement rate match/requested for the 3 targets (Wilson 95%). PASS = L95 >= 0.70 for all 3 targets, FAIL = U95 < 0.50 for any one, otherwise FLAG. The denominator is fixed to the requested number 128.
+  The CI of D1 and D2 is the percentile of a structure-level bootstrap with 10000 resamplings (seed 1). The decision order is FAIL -> PASS -> FLAG for all gates.
 """
 from __future__ import annotations
 
@@ -33,31 +33,31 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 
-THR_IN = 0.2941424852371579            # 設計図99 §3-0（E_/results/calibration.json の paired.thr_in。全桁で固定。再較正しない）
+THR_IN = 0.2941424852371579            # fixed with all digits (paired.thr_in of E_/results/calibration.json; not recalibrated)
 HIT_A = 0.10
 BROKEN_FAIL = 0.50
 N_BOOT = 10000
 BOOT_SEED = 1
 D1_PASS_L95, D1_FAIL_U95, D1_MIN_N = 0.60, 0.30, 30
 E_PASS_L95, E_FAIL_U95, E_REQUESTED = 0.70, 0.50, 128
-E_TARGETS = {"-5.2": "111", "-5.0": "100", "-4.9": "110"}   # 設計図99 §2-0（R1 の資産の行）: −5.2→(111)、−5.0→(100)、−4.9→(110)
-ER1_ORIG = {"-5.2": 111, "-5.0": 121, "-4.9": 112}           # 元の R1（F1B.json:46-77。分母 128）
-GAMMA_OFFSET = 1.8949                                          # 設計図99 §3-D 5.: γ_DFT_abs = 1.8949 + Δγ_DFT
-NFS_E = "${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval"      # 計算ノード視点。統括機視点（${NFS_MOUNT_LOCAL}）との切替は rs() で行う
+E_TARGETS = {"-5.2": "111", "-5.0": "100", "-4.9": "110"}   # the 3 targets (rows of the earlier assets): -5.2 -> (111), -5.0 -> (100), -4.9 -> (110)
+ER1_ORIG = {"-5.2": 111, "-5.0": 121, "-4.9": 112}           # original face-selection counts (denominator 128)
+GAMMA_OFFSET = 1.8949                                          # gamma_DFT_abs = 1.8949 + delta_gamma_DFT
+NFS_E = "${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval"      # seen from the compute node. Switching with the login-host view (${NFS_MOUNT_LOCAL}) is done by rs()
 SEED42_EVAL = f"{NFS_E}/results/eval_samples.csv"
 SEED42_JUDGE = f"{NFS_E}/results/judge.json"
 ARMS_L = ("L1", "L2", "L3", "L4")
-M44_ROWS = 128 * 4 + 64   # 設計図101 §3-D: m44 の eval_samples.csv の期待行数（L1〜L4 各 128 件＋U 64 件）。あるのに行数が違えば FATAL（腕が欠けたまま判定しない）
-M44_NOTE = "m44 は、m43 が FLAG だったために足した（逐次追加）。"   # 設計図101 §9: どの分岐でも文頭の同じ位置に置く
+M44_ROWS = 128 * 4 + 64   # expected number of rows of eval_samples.csv of m44 (128 each for L1-L4 plus 64 for U). If it exists with a different row count, FATAL (no judgement with missing arms)
+M44_NOTE = "m44 was added because m43 was FLAG (sequential addition). "   # placed at the same position at the start of the sentence in every branch
 K_OF = {"L1": 1, "L2": 2, "L3": 3, "L4": 4}
 
-_L = {}   # 遅延ロードしたライブラリ（V3R_EVAL_ROOT を設定した後で import する）
+_L = {}   # lazily loaded libraries (imported after V3R_EVAL_ROOT is set)
 
 
 def libs(run: str):
     if _L:
         return _L
-    os.environ["V3R_EVAL_ROOT"] = run     # --run は必須引数。ここで明示的に設定する（既定値には落とさない）
+    os.environ["V3R_EVAL_ROOT"] = run     # --run is a required argument. Set it explicitly here (no fallback to a default)
     sys.path.insert(0, str(Path(run) / "scripts"))
     import numpy as np
     import pandas as pd
@@ -72,7 +72,7 @@ def libs(run: str):
 
 
 def rs(p: str) -> str:
-    """${NFS_MOUNT_SERVER} ⇔ ${NFS_MOUNT_LOCAL} の実在する方を返す（e_common.resolve と同じ）。"""
+    """Return whichever of ${NFS_MOUNT_SERVER} and ${NFS_MOUNT_LOCAL} exists (same as e_common.resolve)."""
     return libs(_L["run"])["ec"].resolve(p)
 
 
@@ -84,7 +84,7 @@ def _json_default(o):
         return int(o)
     if isinstance(o, np.floating):
         return float(o)
-    raise TypeError(f"JSON 化できない型: {type(o)}")
+    raise TypeError(f"type that cannot be converted to JSON: {type(o)}")
 
 
 def sha256(p) -> str:
@@ -96,10 +96,10 @@ def sha256(p) -> str:
 
 
 # ----------------------------------------------------------------------------------------------
-# 個別ゲート（入力は DataFrame・数値。witness もこれらを直接呼ぶ）
+# individual gates (the input is a DataFrame or numbers. The witnesses also call these directly)
 # ----------------------------------------------------------------------------------------------
 def gate_g990(df) -> dict:
-    """G-99-0: e4_lib.health（緩和後）。FAIL → PASS → FLAG の順。"""
+    """G-99-0: e4_lib.health (after relaxation). In the order FAIL -> PASS -> FLAG."""
     h = libs(_L["run"])["e4j"].health_from(df, "post")
     rates = h["rates"]
     if any(r > BROKEN_FAIL for r in rates.values()):
@@ -112,7 +112,7 @@ def gate_g990(df) -> dict:
 
 
 def hit_table(df, t) -> dict:
-    """緩和後の水準別の hit（分母は腕の非 broken_post 件数）と U との差（Newcombe 95%）。k=1..4 すべて出す（判定は 3・4 だけ）。"""
+    """Hit per level after relaxation (the denominator is the number of non-broken_post samples of the arm) and the difference from U (Newcombe 95%). All of k=1..4 are output (the judgement uses only 3 and 4)."""
     L = libs(_L["run"])
     np, lib = L["np"], L["lib"]
     out = {}
@@ -129,7 +129,7 @@ def hit_table(df, t) -> dict:
 
 
 def gate_ahit(df, t, g990_verdict: str | None = None) -> dict:
-    """A_hit / B_hit。raw は G-99-0 を見ない判定。final は合成規則（G-99-0 FAIL→判定不能、FLAG→PASS を FLAG に頭打ち）を適用した値。"""
+    """A_hit / B_hit. raw is the judgement that does not look at G-99-0. final is the value after the composition rule (G-99-0 FAIL -> not judgeable, FLAG -> PASS capped to FLAG)."""
     ht = hit_table(df, t)
     neg = [k for k in (3, 4) if ht[k]["hi"] < 0]
     pos = [k for k in (3, 4) if ht[k]["lo"] > 0]
@@ -137,37 +137,37 @@ def gate_ahit(df, t, g990_verdict: str | None = None) -> dict:
     final = raw
     note = ""
     if g990_verdict == "FAIL":
-        final, note = "判定不能", "G-99-0 が FAIL（合成規則）"
+        final, note = "not judgeable", "G-99-0 is FAIL (composition rule)"
     elif g990_verdict == "FLAG" and raw == "PASS":
-        final, note = "FLAG", "G-99-0 が FLAG のため PASS を FLAG に頭打ち（合成規則）"
+        final, note = "FLAG", "PASS capped to FLAG because G-99-0 is FLAG (composition rule)"
     return dict(raw=raw, verdict=final, note=note, L3=ht[3], L4=ht[4], levels=ht)
 
 
 def gate_at(judge: dict, g990: dict | None = None) -> dict:
-    """A_T / B_T: judge.json の G_72_2.verdict をそのまま使う（正本 e4_lib.decide）。thr_in が THR_IN と全桁で違えば例外（再較正の混入）。"""
+    """A_T / B_T: use G_72_2.verdict of judge.json as it is (canonical e4_lib.decide). An exception if thr_in differs from THR_IN in any digit (recalibration crept in)."""
     g = judge.get("G_72_2")
     thr = judge.get("G_72_K", {}).get("thr_in")
     if thr is None or float(thr) != THR_IN:
-        raise SystemExit(f"FATAL: judge.json の thr_in={thr!r} が {THR_IN!r} と全桁で一致しない（再較正の混入）")
+        raise SystemExit(f"FATAL: thr_in={thr!r} of judge.json does not match {THR_IN!r} in all digits (recalibration crept in)")
     if g is None:
-        return dict(verdict="FLAG", reasons=["G-72-K discriminable=false（G_72_2 なし）"], mode=judge.get("analysis_mode"))
+        return dict(verdict="FLAG", reasons=["discriminable=false (no G_72_2)"], mode=judge.get("analysis_mode"))
     out = dict(verdict=g["verdict"], reasons=list(g["reasons"]), mode=judge.get("analysis_mode"), T=g["T"], nq=g["nq"], T_worst=g["T_worst"],
                T_best=g["T_best"], T_34=g.get("T_34"), nq_34=g.get("nq_34"), tied_rate=g.get("tied_rate"), health_flag=g.get("health_flag"))
     if g990 is not None:
         if g990["verdict"] == "FAIL":
-            out["final"] = "判定不能"
-            out["note"] = "G-99-0 が FAIL（合成規則）"
+            out["final"] = "not judgeable"
+            out["note"] = "G-99-0 is FAIL (composition rule)"
         else:
             out["final"] = g["verdict"]
         if bool(g.get("health_flag")) != bool(g990["flag"]):
-            raise SystemExit("FATAL: G-99-0 の flag と judge.json G_72_2.health_flag が食い違う（同じ集計のはず）")
+            raise SystemExit("FATAL: flag of G-99-0 and G_72_2.health_flag of judge.json disagree (they should be the same aggregation)")
     if judge.get("analysis_mode") != "paired":
-        out["warn"] = f"analysis_mode={judge.get('analysis_mode')!r}（paired でない。thr_in は paired の値を検査済みだが対の成立を確認すること）"
+        out["warn"] = f"analysis_mode={judge.get('analysis_mode')!r} (not paired. thr_in was checked against the paired value, but confirm that pairing holds)"
     return out
 
 
 def boot_spearman(x, y, n_boot: int = N_BOOT, seed: int = BOOT_SEED):
-    """構造を単位にしたブートストラップ（復元抽出）の percentile 95% 区間。戻り値 (rho, lo, hi, n_boot_valid)。"""
+    """Percentile 95% interval of a structure-level bootstrap (resampling with replacement). Returns (rho, lo, hi, n_boot_valid)."""
     L = libs(_L["run"])
     np, rankdata, lib = L["np"], L["rankdata"], L["lib"]
     x, y = np.asarray(x, float), np.asarray(y, float)
@@ -196,7 +196,7 @@ def gate_d1(tab) -> dict:
     v = _valid_rows(tab)
     n = len(v)
     if n < 3:
-        return dict(verdict="FLAG", n_valid=n, reason="n_valid < 3（ρ を定義できない）")
+        return dict(verdict="FLAG", n_valid=n, reason="n_valid < 3 (rho cannot be defined)")
     rho, lo, hi, nb = boot_spearman(v["gamma_dft_abs"].astype(float), v["gamma_mace_post"].astype(float))
     if hi < D1_FAIL_U95:
         verdict = "FAIL"
@@ -206,24 +206,24 @@ def gate_d1(tab) -> dict:
         verdict = "FLAG"
     d = dict(verdict=verdict, rho=rho, L95=lo, U95=hi, n_valid=n, n_boot_valid=nb)
     if n < D1_MIN_N:
-        d["reason"] = f"n_valid={n} < {D1_MIN_N}（PASS にしない）"
+        d["reason"] = f"n_valid={n} < {D1_MIN_N} (not PASS)"
     return d
 
 
 def gate_d2(tab, d1: dict | None) -> dict:
     if d1 is not None and d1.get("verdict") == "FAIL":
-        return dict(verdict="判定せず", reason="D1 が FAIL（MACE と DFT が別の尺度。合成規則）")
+        return dict(verdict="not judged", reason="D1 is FAIL (MACE and DFT are on different scales. Composition rule)")
     L = libs(_L["run"])
     v = _valid_rows(tab)
     v = v[v["arm"].isin(ARMS_L)]
     n = len(v)
     if n < 3:
-        return dict(verdict="FLAG", n_valid=n, reason="L 腕の有効行 < 3")
+        return dict(verdict="FLAG", n_valid=n, reason="valid rows of the L arms < 3")
     k = v["arm"].map(K_OF).to_numpy(float)
     g = v["gamma_dft_abs"].astype(float).to_numpy()
     rho, lo, hi, nb = boot_spearman(k, g)
     verdict = "FAIL" if hi < 0 else ("PASS" if lo > 0 else "FLAG")
-    # 記述（判定に使わない）: ρ(k, N)、ρ(k, 吸着原子数)、DFT の hit
+    # description (not used for verdicts): rho(k, N), rho(k, number of adsorbed atoms), hit of DFT
     t = L["ec"].load_targets()
     Nn = v["N"].astype(float).to_numpy()
     desc = dict(rho_k_N=L["lib"].spearman_fast(k, Nn), rho_k_nads=L["lib"].spearman_fast(k, Nn - 56.0),
@@ -232,21 +232,21 @@ def gate_d2(tab, d1: dict | None) -> dict:
 
 
 def gate_e(counts_r: dict) -> dict:
-    """E(r): counts_r = {"-5.2": {"target": "111", "match": int, "requested": 128}, …}。キーと target は設計図99 §2-0 の 3 目標に固定。分母は要求数 128。"""
+    """E(r): counts_r = {"-5.2": {"target": "111", "match": int, "requested": 128}, ...}. The keys and targets are fixed to the 3 targets. The denominator is the requested number 128."""
     L = libs(_L["run"])
     lib = L["lib"]
     if set(counts_r) != set(E_TARGETS):
-        raise SystemExit(f"FATAL: facet_counts の目標キー {sorted(counts_r)} が {sorted(E_TARGETS)} でない")
+        raise SystemExit(f"FATAL: target keys of facet_counts {sorted(counts_r)} differ from {sorted(E_TARGETS)} (expected)")
     per = {}
     for key, tf in E_TARGETS.items():
         c = counts_r[key]
         if str(c["target"]) != tf:
-            raise SystemExit(f"FATAL: 目標 {key} の面が {c['target']!r}（期待 {tf!r}）")
+            raise SystemExit(f"FATAL: target {key} has face {c['target']!r} (expected {tf!r})")
         if int(c["requested"]) != E_REQUESTED:
-            raise SystemExit(f"FATAL: 目標 {key} の requested={c['requested']} が {E_REQUESTED} でない（分母は要求数に固定・C45）")
+            raise SystemExit(f"FATAL: target {key} requested={c['requested']} is not {E_REQUESTED} (the denominator is fixed to the requested number)")
         m = int(c["match"])
         if not 0 <= m <= E_REQUESTED:
-            raise SystemExit(f"FATAL: 目標 {key} の match={m} が範囲外")
+            raise SystemExit(f"FATAL: target {key} match={m} is out of range")
         p, lo, hi = lib.wilson(m, E_REQUESTED)
         per[key] = dict(target=tf, match=m, requested=E_REQUESTED, rate=p, L95=lo, U95=hi)
     if any(v["U95"] < E_FAIL_U95 for v in per.values()):
@@ -259,12 +259,12 @@ def gate_e(counts_r: dict) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------
-# 実データの読み込みと合成規則・読み方
+# loading of real data, composition rules and reading rules
 # ----------------------------------------------------------------------------------------------
 READING_TEXT = {
-    "2c": "2c は記述のみ（ゲートなし）。読み方（§3-C 5.）: 『gs とともに単調に増える』と書いてよいのは両水準（L3・L4）で Theil–Sen の傾きの L95 > 0 のときだけ。"
-          "gs 4 の broken 率が gs 2 より 0.10 以上高ければ『強度を上げると崩れが増える』と併記する。e4_lib.health の基準（腕の broken 率 > 0.20）に当たる腕は傾きから外して書く。"
-          "腕が外れて gs の点が 3 点になったときは傾きを出すが『3 点』と明記する。再緩和（ctrl_relax）と E_ の γ_post の差は記述（中央値と最大値）のみで判定に使わない。",
+    "2c": "2c is descriptive only (no gate). How to read it: 'increases monotonically with gs' may be written only if the L95 of the Theil–Sen slope is > 0 at both levels (L3 and L4). "
+          "If the broken rate at gs 4 is higher than at gs 2 by 0.10 or more, add 'more breakage at higher strength'. Arms meeting the e4_lib.health criterion (arm broken rate > 0.20) are left out of the slope. "
+          "If an arm is dropped and only 3 gs points remain, give the slope but state '3 points'. The difference between the re-relaxation (ctrl_relax) and the γ_post of E_ is descriptive only (median and maximum) and is not used for judgement.",
 }
 
 
@@ -272,13 +272,13 @@ def _seed_block(run: Path, rel: str, t, expect_rows: int | None = None) -> dict:
     d = run / rel / "results"
     ev, jd = d / "eval_samples.csv", d / "judge.json"
     out = dict(inputs=dict(eval_samples=str(ev), judge=str(jd), eval_present=ev.exists(), judge_present=jd.exists()),
-               G990=dict(verdict="未入力"), A_hit=dict(verdict="未入力"), A_T=dict(verdict="未入力"))
+               G990=dict(verdict="no input"), A_hit=dict(verdict="no input"), A_T=dict(verdict="no input"))
     L = libs(_L["run"])
     if ev.exists():
         df = L["e4j"].read_eval(str(ev))
         out["n_rows"] = int(len(df))
         if expect_rows is not None and out["n_rows"] != expect_rows:
-            raise SystemExit(f"FATAL: {ev} の n_rows={out['n_rows']} が {expect_rows} でない（腕が欠けたまま判定しない。設計図101 §3-D）")
+            raise SystemExit(f"FATAL: {ev}: n_rows={out['n_rows']}, expected {expect_rows} (no judgement with missing arms)")
         out["G990"] = gate_g990(df)
         out["A_hit"] = gate_ahit(df, t, out["G990"]["verdict"])
         out["inputs"]["eval_sha256"] = sha256(ev)
@@ -289,7 +289,7 @@ def _seed_block(run: Path, rel: str, t, expect_rows: int | None = None) -> dict:
 
 
 def _num(x, sign: bool = False) -> str:
-    """設計図101 §9 の表記: 負は U+2212（−）、sign=True なら正に + を付ける（例 +0.142、−0.070）。"""
+    """Notation: negative numbers use U+2212 (−), and with sign=True a plus is added to positive numbers (e.g. +0.142, −0.070)."""
     return ("−" if x < 0 else ("+" if sign else "")) + f"{abs(x):.3f}"
 
 
@@ -298,61 +298,61 @@ def _diff_ci(d: dict) -> str:
 
 
 def _sign_word(d: dict, first: bool) -> str:
-    """差の信頼区間が 0 に対してどこにあるか。first=True は文の前半（読点で続く形）。"""
+    """Where the confidence interval of the difference lies relative to 0. first=True is the first half of a sentence (the form that continues with a comma)."""
     if d["lo"] > 0:
-        return "正で、" if first else "正"
+        return "positive, and " if first else "positive"
     if d["hi"] < 0:
-        return "負で、" if first else "負"
-    return "信頼区間が 0 をまたぎ、" if first else "信頼区間が 0 をまたぐ"
+        return "negative, and " if first else "negative"
+    return "uncertain because the confidence interval spans 0, and " if first else "uncertain because the confidence interval spans 0"
 
 
 def reading_ii(res: dict) -> dict:
-    """設計図101 §9 (ii') 学習 seed に対する頑健性。seed 42（発見標本）・m43・m44 を合算せずに読む。どの分岐も M44_NOTE（逐次追加の開示）を文頭に置く。
-    m44 の B_hit（合成規則適用後）に応じた5分岐: PASS / FLAG / FAIL / 判定不能（G-99-0(m44) が FAIL）/ 未入力（凍結時）。"""
+    """Robustness to the training seed. Read seed 42 (discovery sample), m43 and m44 without pooling. Every branch puts M44_NOTE (disclosure of the sequential addition) at the start of the sentence.
+    Five branches according to B_hit of m44 (after the composition rule): PASS / FLAG / FAIL / not judgeable (G-99-0(m44) is FAIL) / no input (at freeze time)."""
     m43, m44 = res["m43"], res["m44"]
     b43, b44 = m43["A_hit"].get("verdict"), m44["A_hit"].get("verdict")
     out = dict(B_hit=b43, B_hit_m43=b43, B_hit_m44=b44)
     if b43 != "FLAG":
-        out["text"] = f"(ii') は m43 の B_hit が FLAG であることが前提（設計図101 §9）。B_hit(m43)={b43} なので設計図99 §9-2(ii) に戻って読む（B_hit(m44)={b44}）"
+        out["text"] = f"(ii') presupposes that B_hit of m43 is FLAG. B_hit(m43)={b43}, so read according to the earlier rule (ii) (B_hit(m44)={b44})"
         return out
     if b44 == "PASS":
         a43 = m43["A_hit"]
-        out["text"] = (M44_NOTE + "学習 seed 42（発見標本）で見た L3・L4 の取り出しは、独立な学習 seed 2 本のうち 1 本（44）で再現した。"
-                       f"もう 1 本（43）では、L4 の差 {_diff_ci(a43['L4'])} は{_sign_word(a43['L4'], True)}L3 の差 {_diff_ci(a43['L3'])} は{_sign_word(a43['L3'], False)}"
-                       f"（m44: L3 の差 {_diff_ci(m44['A_hit']['L3'])}、L4 の差 {_diff_ci(m44['A_hit']['L4'])}。3 モデルの値は記述の表）")
+        out["text"] = (M44_NOTE + "The retrieval at L3 and L4 seen for training seed 42 (discovery sample) reproduced for one (44) of the two independent training seeds. "
+                       f"For the other (43), the L4 difference {_diff_ci(a43['L4'])} is {_sign_word(a43['L4'], True)}the L3 difference {_diff_ci(a43['L3'])} is {_sign_word(a43['L3'], False)}"
+                       f" (m44: L3 difference {_diff_ci(m44['A_hit']['L3'])}, L4 difference {_diff_ci(m44['A_hit']['L4'])}. The values of the three models are in the descriptive table)")
     elif b44 == "FLAG":
         a = m44["A_hit"]
-        txt = (M44_NOTE + "独立な学習 seed 2 本（43・44）のどちらでも、L3・L4 の両方で差は確定しない。"
-               f"各本の L3・L4・U の値は記述の表のとおり（m43: L3 の差 {_diff_ci(m43['A_hit']['L3'])}、L4 の差 {_diff_ci(m43['A_hit']['L4'])}。"
-               f"m44: L3 の差 {_diff_ci(a['L3'])}、L4 の差 {_diff_ci(a['L4'])}）。主張は学習 seed 42 のモデルに限る")
-        if a.get("raw") == "PASS":   # G-99-0(m44) が FLAG による頭打ち。理由を併記する
+        txt = (M44_NOTE + "Neither of the two independent training seeds (43, 44) settles the difference at both L3 and L4. "
+               f"The values of L3, L4 and U of each are as in the descriptive table (m43: L3 difference {_diff_ci(m43['A_hit']['L3'])}, L4 difference {_diff_ci(m43['A_hit']['L4'])}. "
+               f"m44: L3 difference {_diff_ci(a['L3'])}, L4 difference {_diff_ci(a['L4'])}). The claim is limited to the model of training seed 42")
+        if a.get("raw") == "PASS":   # capped to FLAG by G-99-0(m44) being FLAG. Add the reason
             g = m44["G990"]
-            txt += ("。この FLAG は頭打ち（raw は PASS）: G-99-0(m44) が FLAG のため PASS を FLAG に頭打ち。G-99-0 の理由: "
-                    f"broken 率 {', '.join(f'{k}={v:.3f}' for k, v in g['rates'].items())}、flag_abs={g.get('flag_abs')}、flag_spread={g.get('flag_spread')}（spread_L={g.get('spread_L')}）")
+            txt += (". This FLAG is a cap (raw is PASS): PASS is capped to FLAG because G-99-0(m44) is FLAG. Reason for G-99-0: "
+                    f"broken rate {', '.join(f'{k}={v:.3f}' for k, v in g['rates'].items())}, flag_abs={g.get('flag_abs')}, flag_spread={g.get('flag_spread')} (spread_L={g.get('spread_L')})")
         out["text"] = txt
     elif b44 == "FAIL":
-        out["text"] = M44_NOTE + "m44 では、L3 か L4 で条件付きが無条件を下回る（U95 < 0）。L3・L4 の取り出しは学習 seed に依存する"
-    elif b44 == "判定不能":
+        out["text"] = M44_NOTE + "In m44, the conditioned arm falls below the unconditioned arm (U95 < 0) at L3 or L4. The retrieval at L3 and L4 depends on the training seed"
+    elif b44 == "not judgeable":
         rates = m44["G990"]["rates"]
         over = ", ".join(f"{k}={v:.3f}" for k, v in rates.items() if v > BROKEN_FAIL)
-        out["text"] = M44_NOTE + f"学習 seed の頑健性は未確定（m44 は有効性検査で不成立。broken 率が {BROKEN_FAIL:.2f} を超えた腕: {over}）"
-    elif b44 == "未入力":
-        out["text"] = (M44_NOTE + "凍結時の未入力: 学習 seed 42 以外の 1 本（43）では確定しない。m44 は学習（投入 ID）中で未完。"
-                       "投稿前に B_hit(m44) が出れば (ii') で差し替える（m44 の結果を待つために凍結を遅らせない）")
+        out["text"] = M44_NOTE + f"Robustness to the training seed is not settled (m44 fails the validity check; arms with a broken rate above {BROKEN_FAIL:.2f}: {over})"
+    elif b44 == "no input":
+        out["text"] = (M44_NOTE + "Missing at freeze time: the one training seed other than 42 (43) does not settle it. m44 is still training and incomplete. "
+                       "If B_hit(m44) is available before submission, it replaces this in (ii') (the freeze is not delayed to wait for the result of m44)")
     else:
-        out["text"] = f"想定外の B_hit(m44)={b44!r}"
+        out["text"] = f"unexpected B_hit(m44)={b44!r}"
     return out
 
 
 def hit_rate_table(res: dict) -> dict:
-    """設計図101 §3-D（R2）の記述: 3 モデル（seed 42・m43・m44）× {L3, L4, U} の緩和後 hit 率（Wilson 95%）。判定に使わない。
-    U は目標ごとに hit の判定が変わるので U@t3（L3 の目標で数えた U）と U@t4 の2列に分ける。分母は腕の非 broken_post 件数（gate_ahit の hit_table と同じ）。"""
+    """Description: post-relaxation hit rates of 3 models (seed 42, m43, m44) x {L3, L4, U} (Wilson 95%). Not used for judgement.
+    The judgement of hit for U changes with the target, so U is split into two columns, U@t3 (U counted with the target of L3) and U@t4. The denominator is the number of non-broken_post samples of the arm (same as hit_table of gate_ahit)."""
     lib = libs(_L["run"])["lib"]
     out = {}
     for key in ("seed42", "m43", "m44"):
         a = res[key]["A_hit"]
         if "levels" not in a:
-            out[key] = dict(verdict="未入力")
+            out[key] = dict(verdict="no input")
             continue
         row = {}
         for k in (3, 4):
@@ -365,110 +365,110 @@ def hit_rate_table(res: dict) -> dict:
 
 
 def reading(res: dict) -> dict:
-    """§9-2 の読み方（規則型）。入力が欠けていれば『未確定』にする。"""
+    """Reading rules (rule type). If an input is missing, the result is 'not settled'."""
     r = {}
-    # (i) 生成 seed
+    # (i) generation seeds
     ah = {"42": res["seed42"]["A_hit"]["verdict"], "43": res["s43"]["A_hit"].get("verdict"), "44": res["s44"]["A_hit"].get("verdict")}
-    missing = [s for s, v in ah.items() if v == "未入力"]
+    missing = [s for s, v in ah.items() if v == "no input"]
     n_pass = sum(1 for v in ah.values() if v == "PASS")
     if missing:
-        txt = f"未確定（入力待ち: seed {','.join(missing)}）。現時点で PASS は {n_pass} 本"
+        txt = f"Not settled (waiting for input: seed {','.join(missing)}). PASS so far: {n_pass} seeds"
     elif n_pass == 3:
-        txt = "生成 seed 3 本で、L3・L4 の取り出しが再現する（seed 42 は発見標本、43・44 は確認標本）"
+        txt = "with 3 generation seeds, the retrieval at L3 and L4 reproduces (seed 42 is the discovery sample, 43 and 44 are confirmation samples)"
     elif n_pass == 2:
-        txt = "3 本中 2 本で再現と書き、3 本の値を全部表に出す"
+        txt = "write 'reproduced in 2 of 3' and show the values of all 3 in the table"
     else:
-        txt = "seed 42 に依存した結果とみなし、R2 の主張を弱めて書き直す"
+        txt = "treat it as a result that depends on seed 42, and rewrite the claim more weakly"
     r["i_generation_seed"] = dict(A_hit=ah, n_pass=n_pass, text=txt)
-    # (ii') 学習 seed（設計図101 §9。設計図99 §9-2(ii) を置き換える）
+    # (ii') training seeds (replaces the earlier rule (ii))
     r["ii_ckpt"] = reading_ii(res)
-    # (iii) 順序の限定句
+    # (iii) qualifier on the ordering
     lim = {}
     for lbl, key in (("A(43)", "s43"), ("A(44)", "s44"), ("B(m43)", "m43"), ("B(m44)", "m44")):
         h, tv = res[key]["A_hit"].get("verdict"), res[key]["A_T"].get("final", res[key]["A_T"].get("verdict"))
         reasons = res[key]["A_T"].get("reasons") or []
         if h != "PASS":
-            s = "限定句は付けない（hit が PASS でない）"
+            s = "no qualifier is added (hit is not PASS)"
         elif tv == "PASS":
-            s = "『順序も保たれる』と添えてよい"
-        elif tv == "FLAG" and any(x.startswith("片側") for x in reasons):
-            s = "hit の差は再現する。隣接水準の順序は未解決"
-        elif tv in ("未入力",):
-            s = "未確定（T の入力待ち）"
+            s = "'the ordering is also preserved' may be added"
+        elif tv == "FLAG" and any(x.startswith("one_sided") for x in reasons):
+            s = "the difference in hit reproduces. The ordering of adjacent levels is unresolved"
+        elif tv in ("no input",):
+            s = "Not settled (waiting for input of T)"
         else:
-            s = f"順序の判定は {tv}（理由 {reasons}）。限定句に使うが主張の本体には使わない"
+            s = f"the ordering verdict is {tv} (reasons {reasons}). Used as a qualifier but not as the core of the claim"
         lim[lbl] = dict(A_hit=h, T=tv, text=s)
     r["iii_order_qualifier"] = lim
     # (iv) MLIP
     d1, d2 = res["D1"], res["D2"]
-    if d1["verdict"] == "未入力":
-        t4 = "未確定（DFT の入力待ち）"
+    if d1["verdict"] == "no input":
+        t4 = "Not settled (waiting for DFT input)"
     elif d2["verdict"] == "PASS":
-        t4 = "DFT でも水準の順序が一致する（n=40）"
+        t4 = "the ordering of levels also agrees in DFT (n=40)"
     elif d2["verdict"] == "FLAG":
-        t4 = "n=40 では DFT の順序を確定できない（ρ と CI をそのまま書き、主張は MACE の上に限定する）"
+        t4 = "with n=40 the DFT ordering cannot be established (report ρ and the CI as they are, and limit the claim to the MACE level)"
     elif d2["verdict"] == "FAIL":
-        t4 = "主張を MACE の上に限定し、DFT で順序が消えることを明記する"
+        t4 = "limit the claim to the MACE level and state that the ordering disappears in DFT"
     else:
-        t4 = "D1 が FAIL のため D2 は判定しない。MACE と DFT が別の尺度なので、主張を MACE の上に限定する"
+        t4 = "D2 is not judged because D1 is FAIL. MACE and DFT are on different scales, so limit the claim to the MACE level"
     r["iv_mlip"] = dict(D1=d1["verdict"], D2=d2["verdict"], text=t4)
     # (v) R1
     e1, e2 = res["E"]["rep1"]["verdict"], res["E"]["rep2"]["verdict"]
-    if "未入力" in (e1, e2):
-        t5 = "未確定（R1 再生成の入力待ち）"
+    if "no input" in (e1, e2):
+        t5 = "Not settled (waiting for input of the regeneration)"
     elif e1 == e2 == "PASS":
-        t5 = "独立な再生成 2 回でも面選択が再現する（Wilson 95%）。学習 seed は 1 本"
+        t5 = "the face selection reproduces in two independent regenerations (Wilson 95%). There is only one training seed"
     else:
-        t5 = "どちらかが FLAG・FAIL。両方の値を併記する"
+        t5 = "one of the two is FLAG or FAIL. Report both values"
     r["v_r1"] = dict(E1=e1, E2=e2, text=t5)
     r["2c"] = READING_TEXT["2c"]
     return r
 
 
 def evaluate(run: str, m44_root: str | None = None) -> dict:
-    """m44_root: witness 用。m44 の入力（gen_m44/results/…）だけをこの root から読む（既定は run。本番では使わない）。"""
+    """m44_root: for witnesses. Only the inputs of m44 (gen_m44/results/...) are read from this root (default is run; not used in production)."""
     L = libs(run)
     ec, pd = L["ec"], L["pd"]
     t = ec.load_targets()
     runp = Path(run)
     res = {"created": time.strftime("%FT%T"), "run": run, "thr_in": THR_IN, "targets": {str(k): v for k, v in t.items()}}
-    # seed 42（既存）
+    # seed 42 (existing)
     e42 = L["e4j"].read_eval(rs(SEED42_EVAL))
     g42 = gate_g990(e42)
     res["seed42"] = dict(G990=g42, A_hit=gate_ahit(e42, t, g42["verdict"]), A_T=gate_at(json.loads(Path(rs(SEED42_JUDGE)).read_text()), g42),
                          inputs=dict(eval_samples=rs(SEED42_EVAL), eval_sha256=sha256(rs(SEED42_EVAL)), judge=rs(SEED42_JUDGE), judge_sha256=sha256(rs(SEED42_JUDGE))))
     for key, rel in (("s43", "gen_s43"), ("s44", "gen_s44"), ("m43", "gen_m43"), ("m44", "gen_m44")):
         res[key] = _seed_block(Path(m44_root) if (key == "m44" and m44_root) else runp, rel, t, M44_ROWS if key == "m44" else None)
-    # D1・D2
+    # D1 and D2
     dft = runp / "dft" / "results" / "dft_table.csv"
     if dft.exists():
         tab = pd.read_csv(dft, keep_default_na=False, na_values=[""])
         need = {"struct_id", "arm", "k", "i", "N", "gamma_mace_post", "E_dft", "delta_gamma_dft", "gamma_dft_abs", "converged", "role"}
         if not need <= set(tab.columns):
-            raise SystemExit(f"FATAL: dft_table.csv の列が足りない: {sorted(need - set(tab.columns))}")
+            raise SystemExit(f"FATAL: columns of dft_table.csv are missing: {sorted(need - set(tab.columns))}")
         res["D1"] = gate_d1(tab)
         res["D2"] = gate_d2(tab, res["D1"])
         res["D_inputs"] = dict(path=str(dft), sha256=sha256(dft), n_rows=int(len(tab)), n_sample=int((tab["role"] == "sample").sum()), n_clean=int((tab["role"] == "clean").sum()))
     else:
-        res["D1"] = dict(verdict="未入力", path=str(dft))
-        res["D2"] = dict(verdict="未入力", path=str(dft))
+        res["D1"] = dict(verdict="no input", path=str(dft))
+        res["D2"] = dict(verdict="no input", path=str(dft))
     # E
     fc = runp / "r1rep" / "results" / "facet_counts.json"
     res["E"] = {}
     if fc.exists():
         j = json.loads(fc.read_text())
         for rep in ("rep1", "rep2"):
-            res["E"][rep] = gate_e(j[rep]) if rep in j else dict(verdict="未入力", reason=f"{rep} が facet_counts.json に無い")
+            res["E"][rep] = gate_e(j[rep]) if rep in j else dict(verdict="no input", reason=f"{rep} is not in facet_counts.json")
         res["E_inputs"] = dict(path=str(fc), sha256=sha256(fc))
     else:
         for rep in ("rep1", "rep2"):
-            res["E"][rep] = dict(verdict="未入力", path=str(fc))
-    res["2c"] = dict(verdict="記述のみ", reading=READING_TEXT["2c"])
+            res["E"][rep] = dict(verdict="no input", path=str(fc))
+    res["2c"] = dict(verdict="descriptive only", reading=READING_TEXT["2c"])
     res["composite_rules"] = [
-        "G-99-0(s) が FAIL の seed: A_hit(s)・A_T(s) は判定しない（判定不能と記録）",
-        "G-99-0(s) が FLAG の seed: A_hit(s) は計算するが PASS でも上限を FLAG にする。A_T(s) は正本 decide が『健全性』で FLAG にする",
-        "D1 が FAIL のときは D2 を判定しない",
-        "seed を合算した値は判定に使わない。入力が無いゲートは『未入力』（FLAG にも PASS にも数えない）",
+        "Seeds with G-99-0(s) = FAIL: A_hit(s) and A_T(s) are not judged (recorded as not judgeable)",
+        "Seeds with G-99-0(s) = FLAG: A_hit(s) is computed, but the cap is FLAG even if it is PASS. A_T(s) is set to FLAG by the canonical decide as 'soundness'",
+        "D2 is not judged when D1 is FAIL",
+        "Values pooled over seeds are not used for judgement. A gate without input is 'no input' (counted neither as FLAG nor as PASS)",
     ]
     res["description_hit_rates"] = hit_rate_table(res)
     res["reading"] = reading(res)
@@ -479,52 +479,52 @@ def render_text(res: dict) -> str:
     def f(x, nd=3):
         return "NA" if x is None else (f"{x:.{nd}f}" if isinstance(x, float) else str(x))
 
-    lines = ["# g99_gate（設計図99 §9）", f"- 作成: {res['created']}  run: {res['run']}  thr_in={res['thr_in']!r}", ""]
-    lines += ["## ゲート判定", "| ゲート | 対象 | verdict | 数値 |", "|---|---|---|---|"]
-    for key, lbl in (("seed42", "42（既存）"), ("s43", "43"), ("s44", "44"), ("m43", "m43(生成 seed 42)"), ("m44", "m44(生成 seed 42)")):
+    lines = ["# g99_gate", f"- Created: {res['created']}  run: {res['run']}  thr_in={res['thr_in']!r}", ""]
+    lines += ["## Gate verdicts", "| gate | target | verdict | values |", "|---|---|---|---|"]
+    for key, lbl in (("seed42", "42(existing)"), ("s43", "43"), ("s44", "44"), ("m43", "m43(generation seed 42)"), ("m44", "m44(generation seed 42)")):
         b = res[key]
         g = b["G990"]
-        lines.append(f"| G-99-0 | {lbl} | {g['verdict']} | broken 率 " + (", ".join(f"{a}={f(v)}" for a, v in g["rates"].items()) if "rates" in g else "") + " |")
+        lines.append(f"| G-99-0 | {lbl} | {g['verdict']} | broken rate " + (", ".join(f"{a}={f(v)}" for a, v in g["rates"].items()) if "rates" in g else "") + " |")
         a = b["A_hit"]
         if "L3" in a:
-            lines.append(f"| A_hit(B_hit) | {lbl} | {a['verdict']}（raw {a['raw']}） | L3 {f(a['L3']['diff'])} [{f(a['L3']['lo'])}, {f(a['L3']['hi'])}] ({a['L3']['x']}/{a['L3']['n']} vs {a['L3']['xu']}/{a['L3']['nu']}); "
+            lines.append(f"| A_hit(B_hit) | {lbl} | {a['verdict']}(raw {a['raw']}) | L3 {f(a['L3']['diff'])} [{f(a['L3']['lo'])}, {f(a['L3']['hi'])}] ({a['L3']['x']}/{a['L3']['n']} vs {a['L3']['xu']}/{a['L3']['nu']}); "
                          f"L4 {f(a['L4']['diff'])} [{f(a['L4']['lo'])}, {f(a['L4']['hi'])}] ({a['L4']['x']}/{a['L4']['n']} vs {a['L4']['xu']}/{a['L4']['nu']}) {a['note']} |")
         else:
             lines.append(f"| A_hit(B_hit) | {lbl} | {a['verdict']} | |")
         t = b["A_T"]
-        lines.append(f"| A_T(B_T) | {lbl} | {t.get('final', t['verdict'])}（正本 {t['verdict']}） | " + (f"T={f(t.get('T'))} nq={f(t.get('nq'))} T_34={f(t.get('T_34'))} nq_34={f(t.get('nq_34'))} 理由={t.get('reasons')} {t.get('warn', '')}" if 'T' in t else "") + " |")
+        lines.append(f"| A_T(B_T) | {lbl} | {t.get('final', t['verdict'])}(canonical {t['verdict']}) | " + (f"T={f(t.get('T'))} nq={f(t.get('nq'))} T_34={f(t.get('T_34'))} nq_34={f(t.get('nq_34'))} reasons={t.get('reasons')} {t.get('warn', '')}" if 'T' in t else "") + " |")
     d1, d2 = res["D1"], res["D2"]
     lines.append(f"| D1 | ρ_DM | {d1['verdict']} | " + (f"ρ={f(d1.get('rho'))} [{f(d1.get('L95'))}, {f(d1.get('U95'))}] n_valid={d1.get('n_valid')} {d1.get('reason', '')}" if 'rho' in d1 or 'n_valid' in d1 else "") + " |")
     lines.append(f"| D2 | ρ_kD | {d2['verdict']} | " + (f"ρ={f(d2.get('rho'))} [{f(d2.get('L95'))}, {f(d2.get('U95'))}] n_valid={d2.get('n_valid')} {d2.get('reason', '')}" if 'rho' in d2 else d2.get('reason', '')) + " |")
     for rep in ("rep1", "rep2"):
         e = res["E"][rep]
-        lines.append(f"| E({rep[-1]}) | 面一致率 | {e['verdict']} | " + (", ".join(f"{k}→{v['target']}: {v['match']}/{v['requested']} [{f(v['L95'])}, {f(v['U95'])}]" for k, v in e["per_target"].items()) if "per_target" in e else e.get("reason", "")) + " |")
-    lines.append("| 2c | gs 掃引 | 記述のみ | |")
-    lines += ["", "## 合成規則"] + [f"- {x}" for x in res["composite_rules"]]
+        lines.append(f"| E({rep[-1]}) | facet agreement rate | {e['verdict']} | " + (", ".join(f"{k}→{v['target']}: {v['match']}/{v['requested']} [{f(v['L95'])}, {f(v['U95'])}]" for k, v in e["per_target"].items()) if "per_target" in e else e.get("reason", "")) + " |")
+    lines.append("| 2c | gs sweep | descriptive only | |")
+    lines += ["", "## Composition rules"] + [f"- {x}" for x in res["composite_rules"]]
 
     def cell(d):
         return f"{d['x']}/{d['n']} = {f(d['rate'])} [{f(d['L95'])}, {f(d['U95'])}]"
 
-    lines += ["", "## 記述: 3 モデル × {L3, L4, U} の緩和後 hit 率（Wilson 95%。判定に使わない。設計図101 §3-D）",
-              "| モデル（学習 seed） | L3 | U（目標 t3） | L4 | U（目標 t4） |", "|---|---|---|---|---|"]
-    for key, lbl in (("seed42", "42（発見標本・GPU14）"), ("m43", "m43（GPU14）"), ("m44", "m44（gpuix RTX6000PRO）")):
+    lines += ["", "## Description: post-relaxation hit rates for 3 models × {L3, L4, U} (Wilson 95%; not used for judgement)",
+              "| model (training seed) | L3 | U (target t3) | L4 | U (target t4) |", "|---|---|---|---|---|"]
+    for key, lbl in (("seed42", "42 (discovery sample)"), ("m43", "m43"), ("m44", "m44")):
         d = res["description_hit_rates"][key]
-        lines.append(f"| {lbl} | " + (" | ".join(cell(d[c]) for c in ("L3", "U@t3", "L4", "U@t4")) if "L3" in d else " | ".join(["未入力"] * 4)) + " |")
+        lines.append(f"| {lbl} | " + (" | ".join(cell(d[c]) for c in ("L3", "U@t3", "L4", "U@t4")) if "L3" in d else " | ".join(["no input"] * 4)) + " |")
     r = res["reading"]
-    lines += ["", "## §9-2 の読み方（適用結果）",
-              f"- (i) 生成 seed: A_hit = {r['i_generation_seed']['A_hit']}、PASS {r['i_generation_seed']['n_pass']} 本 → {r['i_generation_seed']['text']}",
-              f"- (ii') 学習 seed: B_hit(m43) = {r['ii_ckpt']['B_hit_m43']}、B_hit(m44) = {r['ii_ckpt']['B_hit_m44']} → {r['ii_ckpt']['text']}"]
+    lines += ["", "## How to read the preregistered rules (applied result)",
+              f"- (i) Generation seeds: A_hit = {r['i_generation_seed']['A_hit']}, {r['i_generation_seed']['n_pass']} PASS → {r['i_generation_seed']['text']}",
+              f"- (ii') Training seeds: B_hit(m43) = {r['ii_ckpt']['B_hit_m43']}, B_hit(m44) = {r['ii_ckpt']['B_hit_m44']} → {r['ii_ckpt']['text']}"]
     for lbl, v in r["iii_order_qualifier"].items():
-        lines.append(f"- (iii) 順序の限定句 {lbl}: hit={v['A_hit']} T={v['T']} → {v['text']}")
+        lines.append(f"- (iii) Qualifier on the ordering {lbl}: hit={v['A_hit']} T={v['T']} → {v['text']}")
     lines += [f"- (iv) MLIP: D1={r['iv_mlip']['D1']} D2={r['iv_mlip']['D2']} → {r['iv_mlip']['text']}",
               f"- (v) R1: E(1)={r['v_r1']['E1']} E(2)={r['v_r1']['E2']} → {r['v_r1']['text']}",
               f"- 2c: {r['2c']}", "",
-              "完璧なモデルの検算（C18）: hit の差が大きく DFT とも一致するモデルなら A_hit・B_hit・D2・E はすべて PASS。A_T は T_34 の余裕が小さく FLAG になりうるが、(iii) により主張の本体は弱まらない。"]
+              "Check with a perfect model: for a model with a large hit difference that also agrees with DFT, A_hit, B_hit, D2 and E are all PASS. A_T has little margin in T_34 and can be FLAG, but by (iii) the core of the claim is not weakened."]
     return "\n".join(lines) + "\n"
 
 
 # ----------------------------------------------------------------------------------------------
-# witness（§9-1。AC-9）
+# witness
 # ----------------------------------------------------------------------------------------------
 def _payload_cols(df):
     keep = {"arm", "i", "N", "target", "in_range", "tied_group"}
@@ -532,7 +532,7 @@ def _payload_cols(df):
 
 
 def _apply_src(df, src_idx):
-    """out の第 j 行の『ラベル以外の中身』を df の第 src_idx[j] 行から取る（列ごとに dtype を保つ）。"""
+    """Take the 'content other than the label' of row j of out from row src_idx[j] of df (keeping the dtype of each column)."""
     out = df.copy()
     for c in _payload_cols(df):
         out[c] = df[c].to_numpy()[src_idx]
@@ -540,7 +540,7 @@ def _apply_src(df, src_idx):
 
 
 def permute_pairs(df, seed: int):
-    """対 i ごとに、L1〜L4 の 4 行の『ラベル以外の中身』（γ・broken・構造キーなど）を並べ替える（k ラベルを対の中で置換）。"""
+    """For each pair i, permute the 'content other than the label' (gamma, broken, structure key etc.) of the 4 rows L1-L4 (permute the k labels within the pair)."""
     L = libs(_L["run"])
     np = L["np"]
     rng = np.random.default_rng(seed)
@@ -555,7 +555,7 @@ def permute_pairs(df, seed: int):
 
 
 def swap_l3_l4(df):
-    """対 i ごとに L3 と L4 の中身（γ・broken など）を入れ替える。"""
+    """For each pair i, swap the contents (gamma, broken etc.) of L3 and L4."""
     L = libs(_L["run"])
     np = L["np"]
     src = np.arange(len(df))
@@ -574,7 +574,7 @@ def post_from_pre(df):
 
 
 def synth_hits(df, t, x3, x4, xu3, xu4):
-    """合成の hit 数: L3 を x3 件・L4 を x4 件（先頭行から）、U を t3 で xu3 件・t4 で xu4 件にする。ほかは hit にならない値（t_k+0.5、U は 1.0）。broken_post は全 False。"""
+    """Synthetic hit counts: x3 for L3 and x4 for L4 (from the first rows), xu3 for U at t3 and xu4 at t4. The others get values that are not hits (t_k+0.5, 1.0 for U). broken_post is all False."""
     out = df.copy()
     out["broken_post"] = False
     for k, x in ((3, x3), (4, x4)):
@@ -588,7 +588,7 @@ def synth_hits(df, t, x3, x4, xu3, xu4):
 
 
 def set_broken(df, arm_rates: dict):
-    """broken_post を、腕ごとに先頭（i 昇順）の n 行だけ True にする（arm_rates: arm -> 件数）。"""
+    """Set broken_post to True only for the first n rows (ascending i) of each arm (arm_rates: arm -> count)."""
     out = df.copy()
     out["broken_post"] = False
     for a, n in arm_rates.items():
@@ -598,8 +598,8 @@ def set_broken(df, arm_rates: dict):
 
 
 def make_dft_table(e42, n_u=10, per_arm=10):
-    """§3-D 1. の規則で 50 件を選び（L1〜L4 の 4 腕すべてで非 broken_post の共通 i を昇順に per_arm 件、U は i<64 の非 broken を昇順に n_u 件。γ は見ない）、
-    dft_table.csv と同じ列の DataFrame を作る。gamma_mace_post は E_ seed 42 の値。DFT 側の値は呼び出し側が入れる。"""
+    """Choose 50 by the rule (per_arm each over the common i that are non-broken_post in all 4 arms L1-L4 in ascending order, and n_u non-broken rows with i<64 for U in ascending order; gamma is not looked at),
+    and build a DataFrame with the same columns as dft_table.csv. gamma_mace_post is the value of E_ seed 42. The DFT-side values are filled in by the caller."""
     L = libs(_L["run"])
     np, pd = L["np"], L["pd"]
     ok = e42[~e42["broken_post"]]
@@ -651,39 +651,39 @@ def run_witness(run: str, outdir: Path) -> int:
 
     # ---- G-99-0 ----
     g = gate_g990(e42)
-    rec("G-99-0", "PASS: E_ seed 42 そのまま", "PASS", g["verdict"], f"rates={g['rates']} flag={g['flag']}")
+    rec("G-99-0", "PASS: E_ seed 42 as it is", "PASS", g["verdict"], f"rates={g['rates']} flag={g['flag']}")
     d = set_broken(e42, {"L2": 71})
     g = gate_g990(d)
-    rec("G-99-0", "FAIL: L2 の broken を 71/128=55.5% にする", "FAIL", g["verdict"], f"rates={ {a: round(v, 4) for a, v in g['rates'].items()} }")
+    rec("G-99-0", "FAIL: set broken of L2 to 71/128=55.5%", "FAIL", g["verdict"], f"rates={ {a: round(v, 4) for a, v in g['rates'].items()} }")
     d = set_broken(e42, {"L1": 32, "L2": 13, "L3": 13, "L4": 13, "U": 6})
     g = gate_g990(d)
-    rec("G-99-0", "FLAG: L1 の broken を 32/128=25%、他は 13/128≈10%（U 6/64）", "FLAG", g["verdict"], f"rates={ {a: round(v, 4) for a, v in g['rates'].items()} } spread_L={g['spread_L']:.4f}")
+    rec("G-99-0", "FLAG: broken of L1 25% (32/128), others about 10% (13/128) (U 6/64)", "FLAG", g["verdict"], f"rates={ {a: round(v, 4) for a, v in g['rates'].items()} } spread_L={g['spread_L']:.4f}")
     g990_fail_data, g990_flag_data = set_broken(e42, {"L2": 71}), set_broken(e42, {"L1": 32, "L2": 13, "L3": 13, "L4": 13, "U": 6})
 
     # ---- A_hit ----
     a = gate_ahit(e42, t, "PASS")
     ok_nums = (abs(a["L3"]["diff"] - 0.180) < 5e-4 and abs(a["L3"]["lo"] - 0.082) < 5e-4 and abs(a["L3"]["hi"] - 0.261) < 5e-4
                and abs(a["L4"]["diff"] - 0.164) < 5e-4 and abs(a["L4"]["lo"] - 0.086) < 5e-4 and abs(a["L4"]["hi"] - 0.238) < 5e-4)
-    rec("A_hit", "PASS: E_ seed 42（審査者の値 L3 +0.180 [0.082, 0.261]、L4 +0.164 [0.086, 0.238] と一致）", "PASS", a["verdict"] if ok_nums else "数値不一致",
+    rec("A_hit", "PASS: E_ seed 42 (agrees with the reference values L3 +0.180 [0.082, 0.261], L4 +0.164 [0.086, 0.238])", "PASS", a["verdict"] if ok_nums else "numbers mismatch",
         f"L3 {a['L3']['diff']:.4f} [{a['L3']['lo']:.4f}, {a['L3']['hi']:.4f}] ({a['L3']['x']}/{a['L3']['n']} vs {a['L3']['xu']}/{a['L3']['nu']}); L4 {a['L4']['diff']:.4f} [{a['L4']['lo']:.4f}, {a['L4']['hi']:.4f}] ({a['L4']['x']}/{a['L4']['n']} vs {a['L4']['xu']}/{a['L4']['nu']})")
     d = synth_hits(e42, t, 0, 0, 10, 10)
     a = gate_ahit(d, t, "PASS")
-    rec("A_hit", "FAIL: L3・L4 の hit を 0 件、U を 10/64（t3 で 10・t4 で 10）にする", "FAIL", a["verdict"],
+    rec("A_hit", "FAIL: set the hits of L3 and L4 to 0 and U to 10/64 (10 at t3 and 10 at t4)", "FAIL", a["verdict"],
         f"L3 {a['L3']['diff']:.4f} [{a['L3']['lo']:.4f}, {a['L3']['hi']:.4f}]; L4 {a['L4']['diff']:.4f} [{a['L4']['lo']:.4f}, {a['L4']['hi']:.4f}]")
     d = synth_hits(e42, t, int(e42.loc[(e42['arm'] == 'L3') & (abs(e42['gamma_post'] - t[3]) <= HIT_A)].shape[0]), 6, 0, 0)
-    # L3 は E_ の実際の hit 数（27/128）に合わせ、L4 を 6/128、U を 0/64 にする
+    # make L3 match the actual number of hits of E_ (27/128), and set L4 to 6/128 and U to 0/64
     a = gate_ahit(d, t, "PASS")
     ok_nums = abs(a["L4"]["diff"] - 0.047) < 5e-4 and abs(a["L4"]["lo"] + 0.015) < 5e-4 and abs(a["L4"]["hi"] - 0.098) < 5e-4
-    rec("A_hit", "FLAG: L4 を 6/128、U を 0/64 にする（審査者の値 +0.047 [−0.015, 0.098]）", "FLAG", a["verdict"] if ok_nums else "数値不一致",
+    rec("A_hit", "FLAG: set L4 to 6/128 and U to 0/64 (reference value +0.047 [−0.015, 0.098])", "FLAG", a["verdict"] if ok_nums else "numbers mismatch",
         f"L3 {a['L3']['diff']:.4f} [{a['L3']['lo']:.4f}, {a['L3']['hi']:.4f}] ({a['L3']['x']}/{a['L3']['n']}); L4 {a['L4']['diff']:.4f} [{a['L4']['lo']:.4f}, {a['L4']['hi']:.4f}] ({a['L4']['x']}/{a['L4']['n']} vs {a['L4']['xu']}/{a['L4']['nu']})")
-    # 合成規則
+    # composition rules
     a = gate_ahit(g990_fail_data, t, "FAIL")
-    rec("合成規則", "G-99-0 FAIL の seed は A_hit を判定不能にする", "判定不能", a["verdict"], a["note"])
+    rec("composition rule", "a seed with G-99-0 FAIL makes A_hit not judgeable", "not judgeable", a["verdict"], a["note"])
     a = gate_ahit(g990_flag_data, t, "FLAG")
-    rec("合成規則", "G-99-0 FLAG の seed は A_hit の PASS を FLAG に頭打ちにする（raw が PASS のデータ）", "FLAG", a["verdict"], f"raw={a['raw']} {a['note']}")
-    rec("合成規則", "（上の頭打ちの前提: raw が PASS）", "PASS", a["raw"], "G-99-0 FLAG 合成データの A_hit raw")
+    rec("composition rule", "a seed with G-99-0 FLAG caps PASS of A_hit to FLAG (data whose raw is PASS)", "FLAG", a["verdict"], f"raw={a['raw']} {a['note']}")
+    rec("composition rule", "(precondition of the cap above: raw is PASS)", "PASS", a["raw"], "A_hit raw of the synthetic data with G-99-0 FLAG")
 
-    # ---- A_T（子プロセスで e4_judge.py judge を走らせる。判定の正本は e4_lib.decide）----
+    # ---- A_T (run e4_judge.py judge as a child process. The canonical decision is e4_lib.decide) ----
     def judge_case(name, df):
         d = outdir / "judge" / name
         d.mkdir(parents=True, exist_ok=True)
@@ -695,51 +695,51 @@ def run_witness(run: str, outdir: Path) -> int:
         (d / "stdout.txt").write_text(p.stdout)
         (d / "stderr.txt").write_text(p.stderr)
         if p.returncode != 0 or not (d / "judge.json").exists():
-            raise SystemExit(f"FATAL: e4_judge judge が失敗 rc={p.returncode} ({name}): {p.stderr[-500:]}")
+            raise SystemExit(f"FATAL: e4_judge judge failed rc={p.returncode} ({name}): {p.stderr[-500:]}")
         return json.loads((d / "judge.json").read_text()), e4j.read_eval(str(d / "eval_samples.csv"))
 
     ej = json.loads(Path(rs(SEED42_JUDGE)).read_text())
     r = gate_at(ej, gate_g990(e42))
-    rec("A_T", "PASS: E_ seed 42（緩和後。正本 G_72_2=PASS）をそのまま", "PASS", r["verdict"], f"T={r['T']:.4f} nq={r['nq']:.4f} T_34={r['T_34']:.4f} nq_34={r['nq_34']:.4f}")
+    rec("A_T", "PASS: E_ seed 42 (after relaxation. Canonical G_72_2=PASS) as it is", "PASS", r["verdict"], f"T={r['T']:.4f} nq={r['nq']:.4f} T_34={r['T_34']:.4f} nq_34={r['nq_34']:.4f}")
     j, dfr = judge_case("pass_pre_as_post", post_from_pre(e42))
     r = gate_at(j, gate_g990(dfr))
     same = abs(r["T"] - ej["G_72_1"]["T"]) < 1e-12 and abs(r["nq"] - ej["G_72_1"]["nq"]) < 1e-12
-    rec("A_T", "PASS: E_ seed 42 の緩和前（γ_post:=γ_pre、broken_post:=broken_pre。設計図99 §9-1 の字義どおり）", "PASS", r["verdict"] if same else "E_ G_72_1 と不一致",
-        f"T={r['T']:.4f} nq={r['nq']:.4f}（E_ の G_72_1: T={ej['G_72_1']['T']:.4f} nq={ej['G_72_1']['nq']:.4f}）")
+    rec("A_T", "PASS: E_ seed 42 before relaxation (gamma_post:=gamma_pre, broken_post:=broken_pre; literal reading of the rule)", "PASS", r["verdict"] if same else "differs from G_72_1 of E_",
+        f"T={r['T']:.4f} nq={r['nq']:.4f} (G_72_1 of E_: T={ej['G_72_1']['T']:.4f} nq={ej['G_72_1']['nq']:.4f})")
     fail_seed = None
     for seed in range(0, 6):
         dfp = permute_pairs(e42, seed)
         j, dfr = judge_case(f"fail_perm_seed{seed}", dfp)
         r = gate_at(j, gate_g990(dfr))
-        print(f"   (k ラベル置換 seed={seed}: verdict={r['verdict']} T={r['T']:.4f} nq={r['nq']:.4f} T_best={r['T_best']:.4f})", flush=True)
+        print(f"   (k-label permutation seed={seed}: verdict={r['verdict']} T={r['T']:.4f} nq={r['nq']:.4f} T_best={r['T_best']:.4f})", flush=True)
         if r["verdict"] == "FAIL":
             fail_seed = seed
             break
-    rec("A_T", f"FAIL: k ラベルを対の中で置換（permutation seed={fail_seed}。seed 0 から順に最初に T<nq となったもの）", "FAIL", r["verdict"], f"T={r['T']:.4f} nq={r['nq']:.4f} T_best={r['T_best']:.4f} thr_in={THR_IN}")
+    rec("A_T", f"FAIL: permute the k labels within each pair (permutation seed={fail_seed}; the first one with T<nq counting from seed 0)", "FAIL", r["verdict"], f"T={r['T']:.4f} nq={r['nq']:.4f} T_best={r['T_best']:.4f} thr_in={THR_IN}")
     dfs = swap_l3_l4(e42)
     j, dfr = judge_case("flag_swap34", dfs)
     r = gate_at(j, gate_g990(dfr))
-    has34 = any(x == "片側(T_34)" for x in r["reasons"])
-    rec("A_T", "FLAG: E_ の L3 と L4 の γ を対の中で入れ替える（片側 T_34 < nq_34）", "FLAG", r["verdict"] if has34 else f"FLAG だが理由に 片側(T_34) なし: {r['reasons']}" if r["verdict"] == "FLAG" else r["verdict"],
+    has34 = any(x == "one_sided(T_34)" for x in r["reasons"])
+    rec("A_T", "FLAG: swap gamma of L3 and L4 of E_ within each pair (one_sided T_34 < nq_34)", "FLAG", r["verdict"] if has34 else f"FLAG but the reasons lack one_sided(T_34): {r['reasons']}" if r["verdict"] == "FLAG" else r["verdict"],
         f"T={r['T']:.4f} nq={r['nq']:.4f} T_34={r['T_34']:.4f} nq_34={r['nq_34']:.4f} reasons={r['reasons']}")
     j2, dfr2 = judge_case("g990_fail_l2_broken55", g990_fail_data)
     r2 = gate_at(j2, gate_g990(dfr2))
-    rec("合成規則", "G-99-0 FAIL の seed（L2 の broken 55%）は A_T を判定不能にする（final。正本の verdict は別に記録）", "判定不能", r2["final"], f"正本 verdict={r2['verdict']} reasons={r2['reasons']} {r2.get('note', '')}")
+    rec("composition rule", "a seed with G-99-0 FAIL (55% broken in L2) makes A_T not judgeable (final; the canonical verdict is recorded separately)", "not judgeable", r2["final"], f"canonical verdict={r2['verdict']} reasons={r2['reasons']} {r2.get('note', '')}")
     j3, dfr3 = judge_case("g990_flag_l1_broken25", g990_flag_data)
     r3 = gate_at(j3, gate_g990(dfr3))
-    rec("合成規則", "G-99-0 FLAG の seed（L1 の broken 25%）は A_T を正本 decide が『健全性』で FLAG にする", "FLAG", r3["verdict"] if "健全性" in r3["reasons"] else f"{r3['verdict']}（理由に健全性なし: {r3['reasons']}）",
+    rec("composition rule", "a seed with G-99-0 FLAG (25% broken in L1) gets FLAG for A_T from the canonical decide with 'soundness'", "FLAG", r3["verdict"] if "soundness" in r3["reasons"] else f"{r3['verdict']} (reasons lack soundness: {r3['reasons']})",
         f"T={r3['T']:.4f} nq={r3['nq']:.4f} T_worst={r3['T_worst']:.4f} reasons={r3['reasons']}")
 
-    # ---- D1・D2 ----
+    # ---- D1 and D2 ----
     base = make_dft_table(e42)
     n_sel = len(base)
-    rec("D1/D2 入力", "選定は 4 腕×10 + U 10 = 50 件（§3-D 1.）", "50", str(n_sel), f"arm 別: {base['arm'].value_counts().to_dict()}")
+    rec("D1/D2 input", "selection is 4 arms x 10 + U 10 = 50", "50", str(n_sel), f"per arm: {base['arm'].value_counts().to_dict()}")
     gm = base["gamma_mace_post"].to_numpy(float)
     z = np.random.default_rng(0).normal(0.0, 1.0, size=n_sel)
     d1 = gate_d1(_fill(base, gm + 0.01 * z))
-    rec("D1", "PASS: γ_DFT := γ_MACE + N(0, 0.01)、seed 0", "PASS", d1["verdict"], f"ρ={d1['rho']:.4f} [{d1['L95']:.4f}, {d1['U95']:.4f}] n_valid={d1['n_valid']}")
+    rec("D1", "PASS: gamma_DFT := gamma_MACE + N(0, 0.01), seed 0", "PASS", d1["verdict"], f"ρ={d1['rho']:.4f} [{d1['L95']:.4f}, {d1['U95']:.4f}] n_valid={d1['n_valid']}")
     d1f = gate_d1(_fill(base, -gm))
-    rec("D1", "FAIL: γ_DFT := −γ_MACE（ρ=−1）", "FAIL", d1f["verdict"], f"ρ={d1f['rho']:.4f} [{d1f['L95']:.4f}, {d1f['U95']:.4f}]")
+    rec("D1", "FAIL: gamma_DFT := -gamma_MACE (rho=-1)", "FAIL", d1f["verdict"], f"ρ={d1f['rho']:.4f} [{d1f['L95']:.4f}, {d1f['U95']:.4f}]")
     grid = []
     for s100 in range(1, 121):
         sg = s100 / 200.0
@@ -747,25 +747,25 @@ def run_witness(run: str, outdir: Path) -> int:
         grid.append((sg, dd["rho"], dd["L95"], dd["U95"], dd["verdict"]))
     cand = [x for x in grid if 0.30 <= x[2] <= 0.60]
     if not cand:
-        raise SystemExit("FATAL: D1 FLAG witness: σ の走査範囲に L95 が 0.30〜0.60 に入るものが無い（d1_flag_sigma_scan.txt を確認）")
+        raise SystemExit("FATAL: D1 FLAG witness: no sigma in the scan range gives L95 in 0.30-0.60 (check d1_flag_sigma_scan.txt)")
     pick = min(cand, key=lambda x: abs(x[2] - 0.45))
     (outdir / "d1_flag_sigma_scan.txt").write_text("sigma rho L95 U95 verdict  (seed 0, N(0,sigma))\n" + "\n".join(f"{a:.3f} {b:.4f} {c:.4f} {d_:.4f} {e}" for a, b, c, d_, e in grid) + "\n")
     d1l = gate_d1(_fill(base, gm + pick[0] * z))
-    rec("D1", f"FLAG: γ_DFT := γ_MACE + N(0, σ={pick[0]:.3f})、seed 0。L95 が 0.30〜0.60（σ 走査は d1_flag_sigma_scan.txt）", "FLAG", d1l["verdict"],
+    rec("D1", f"FLAG: gamma_DFT := gamma_MACE + N(0, sigma={pick[0]:.3f}), seed 0. L95 in 0.30-0.60 (sigma scan in d1_flag_sigma_scan.txt)", "FLAG", d1l["verdict"],
         f"σ={pick[0]:.3f} ρ={d1l['rho']:.4f} [{d1l['L95']:.4f}, {d1l['U95']:.4f}] n_valid={d1l['n_valid']}")
-    # n_valid < 30 → PASS にしない（FLAG）
+    # n_valid < 30 -> not PASS (FLAG)
     small = _fill(base, gm + 0.01 * z)
-    small.loc[small.index[:25], "converged"] = False      # 50 件中 25 件を未収束にして有効 25 件
+    small.loc[small.index[:25], "converged"] = False      # make 25 of the 50 not converged, leaving 25 valid
     d1s = gate_d1(small)
-    rec("D1", "FLAG: n_valid=25 < 30（データ自体は PASS 相当）", "FLAG", d1s["verdict"], f"ρ={d1s['rho']:.4f} [{d1s['L95']:.4f}, {d1s['U95']:.4f}] n_valid={d1s['n_valid']} {d1s.get('reason', '')}")
-    rec("D1", "（上の前提: n≥30 で同じデータは PASS）", "PASS", d1["verdict"], "")
+    rec("D1", "FLAG: n_valid=25 < 30 (the data itself is equivalent to PASS)", "FLAG", d1s["verdict"], f"ρ={d1s['rho']:.4f} [{d1s['L95']:.4f}, {d1s['U95']:.4f}] n_valid={d1s['n_valid']} {d1s.get('reason', '')}")
+    rec("D1", "(precondition of the above: the same data with n>=30 is PASS)", "PASS", d1["verdict"], "")
     Lm = base["arm"].isin(ARMS_L).to_numpy()
     kk = base["k"].to_numpy()
     order = np.argsort(kk[Lm], kind="stable")
     gl = np.sort(gm[Lm])
     asc = np.full(n_sel, np.nan)
     asc_L = np.empty(Lm.sum())
-    asc_L[order] = gl                       # k 昇順の並びに γ を昇順で割り当てる
+    asc_L[order] = gl                       # assign gamma in ascending order to the ascending order of k
     asc[Lm] = asc_L
     asc[~Lm] = gm[~Lm]
     desc_ = np.full(n_sel, np.nan)
@@ -774,9 +774,9 @@ def run_witness(run: str, outdir: Path) -> int:
     desc_[Lm] = desc_L
     desc_[~Lm] = gm[~Lm]
     r = gate_d2(_fill(base, asc), None)
-    rec("D2", "PASS: γ を k の昇順に並べたもの", "PASS", r["verdict"], f"ρ={r['rho']:.4f} [{r['L95']:.4f}, {r['U95']:.4f}] n={r['n_valid']}")
+    rec("D2", "PASS: gamma arranged in ascending order of k", "PASS", r["verdict"], f"ρ={r['rho']:.4f} [{r['L95']:.4f}, {r['U95']:.4f}] n={r['n_valid']}")
     r = gate_d2(_fill(base, desc_), None)
-    rec("D2", "FAIL: γ を k の降順に並べたもの", "FAIL", r["verdict"], f"ρ={r['rho']:.4f} [{r['L95']:.4f}, {r['U95']:.4f}] n={r['n_valid']}")
+    rec("D2", "FAIL: gamma arranged in descending order of k", "FAIL", r["verdict"], f"ρ={r['rho']:.4f} [{r['L95']:.4f}, {r['U95']:.4f}] n={r['n_valid']}")
     pick2 = None
     scan2 = []
     for s in range(0, 200):
@@ -789,51 +789,51 @@ def run_witness(run: str, outdir: Path) -> int:
         scan2.append((s, rr["rho"], rr["L95"], rr["U95"], rr["verdict"]))
         if pick2 is None and abs(rr["rho"]) < 0.3 and rr["verdict"] == "FLAG":
             pick2 = (s, g_, rr)
-    (outdir / "d2_flag_seed_scan.txt").write_text("seed rho L95 U95 verdict  (default_rng(seed).permutation で L 腕の γ を並べ替え)\n" + "\n".join(f"{a} {b:.4f} {c:.4f} {d_:.4f} {e}" for a, b, c, d_, e in scan2) + "\n")
+    (outdir / "d2_flag_seed_scan.txt").write_text("seed rho L95 U95 verdict  (permute gamma of the L arms with default_rng(seed).permutation)\n" + "\n".join(f"{a} {b:.4f} {c:.4f} {d_:.4f} {e}" for a, b, c, d_, e in scan2) + "\n")
     if pick2 is None:
-        raise SystemExit("FATAL: D2 FLAG witness: |ρ|<0.3 かつ FLAG になる seed が 0〜199 に無い")
-    rec("D2", f"FLAG: γ を置換して |ρ|<0.3 になる seed={pick2[0]}（seed 0 から走査して最初の FLAG。d2_flag_seed_scan.txt）", "FLAG", pick2[2]["verdict"],
+        raise SystemExit("FATAL: D2 FLAG witness: no seed in 0-199 gives |ρ|<0.3 and FLAG")
+    rec("D2", f"FLAG: seed={pick2[0]} that gives |ρ|<0.3 after permuting gamma (the first FLAG found by scanning from seed 0; d2_flag_seed_scan.txt)", "FLAG", pick2[2]["verdict"],
         f"seed={pick2[0]} ρ={pick2[2]['rho']:.4f} [{pick2[2]['L95']:.4f}, {pick2[2]['U95']:.4f}] n={pick2[2]['n_valid']}")
     r = gate_d2(_fill(base, desc_), d1f)
-    rec("合成規則", "D1 が FAIL のとき D2 は判定しない", "判定せず", r["verdict"], r.get("reason", ""))
+    rec("composition rule", "D2 is not judged when D1 is FAIL", "not judged", r["verdict"], r.get("reason", ""))
 
     # ---- E ----
     cnt = lambda a, b, c: {"-5.2": dict(target="111", match=a, requested=128), "-5.0": dict(target="100", match=b, requested=128), "-4.9": dict(target="110", match=c, requested=128)}
     e = gate_e(cnt(111, 121, 112))
-    rec("E", "PASS: 元の R1（111・121・112 / 128）", "PASS", e["verdict"], ", ".join(f"{k}: {v['match']}/128 [{v['L95']:.3f}, {v['U95']:.3f}]" for k, v in e["per_target"].items()))
+    rec("E", "PASS: original (111, 121, 112 / 128)", "PASS", e["verdict"], ", ".join(f"{k}: {v['match']}/128 [{v['L95']:.3f}, {v['U95']:.3f}]" for k, v in e["per_target"].items()))
     e = gate_e(cnt(111, 121, 50))
-    rec("E", "FAIL: 1 目標を 50/128 にする", "FAIL", e["verdict"], ", ".join(f"{k}: {v['match']}/128 [{v['L95']:.3f}, {v['U95']:.3f}]" for k, v in e["per_target"].items()))
+    rec("E", "FAIL: set one target to 50/128", "FAIL", e["verdict"], ", ".join(f"{k}: {v['match']}/128 [{v['L95']:.3f}, {v['U95']:.3f}]" for k, v in e["per_target"].items()))
     e = gate_e(cnt(111, 121, 96))
-    rec("E", "FLAG: 1 目標を 96/128 にする", "FLAG", e["verdict"], ", ".join(f"{k}: {v['match']}/128 [{v['L95']:.3f}, {v['U95']:.3f}]" for k, v in e["per_target"].items()))
+    rec("E", "FLAG: set one target to 96/128", "FLAG", e["verdict"], ", ".join(f"{k}: {v['match']}/128 [{v['L95']:.3f}, {v['U95']:.3f}]" for k, v in e["per_target"].items()))
     try:
         gate_e({"-5.2": dict(target="111", match=111, requested=127), "-5.0": dict(target="100", match=121, requested=128), "-4.9": dict(target="110", match=112, requested=128)})
-        rec("E", "分母が 128 でない入力は例外にする（C45）", "FATAL", "通ってしまった", "")
+        rec("E", "an input whose denominator is not 128 raises an exception", "FATAL", "passed through", "")
     except SystemExit as ex:
-        rec("E", "分母が 128 でない入力は例外にする（C45）", "FATAL", "FATAL", str(ex))
+        rec("E", "an input whose denominator is not 128 raises an exception", "FATAL", "FATAL", str(ex))
 
-    # ---- 未入力（FLAG にも PASS にも数えない）----
+    # ---- no input (counted neither as FLAG nor as PASS) ----
     emp = outdir / "empty_run"
     (emp / "results").mkdir(parents=True, exist_ok=True)
     for f in ("targets.json", "calibration.json"):
         if not (emp / "results" / f).exists():
             (emp / "results" / f).write_bytes((Path(run) / "results" / f).read_bytes())
     res = evaluate_with_empty(run, emp)
-    unent = [k for k in ("D1", "D2") if res[k]["verdict"] == "未入力"] + [f"E.{k}" for k, v in res["E"].items() if v["verdict"] == "未入力"] + [k for k in ("s43", "s44", "m43", "m44") if res[k]["A_hit"]["verdict"] == "未入力"]
-    rec("未入力", "入力が無いゲートは『未入力』と出し、PASS にも FLAG にも数えない", "D1,D2,E.rep1,E.rep2,s43,s44,m43,m44", ",".join(unent), f"reading(i)={res['reading']['i_generation_seed']['text']}")
-    rec("未入力", "読み方 (i): 未入力 seed があれば結論を出さない", "True", str("未確定" in res["reading"]["i_generation_seed"]["text"]), "")
+    unent = [k for k in ("D1", "D2") if res[k]["verdict"] == "no input"] + [f"E.{k}" for k, v in res["E"].items() if v["verdict"] == "no input"] + [k for k in ("s43", "s44", "m43", "m44") if res[k]["A_hit"]["verdict"] == "no input"]
+    rec("no input", "a gate without input is reported as 'no input' and counted neither as PASS nor as FLAG", "D1,D2,E.rep1,E.rep2,s43,s44,m43,m44", ",".join(unent), f"reading(i)={res['reading']['i_generation_seed']['text']}")
+    rec("no input", "reading (i): no conclusion is drawn if some seed has no input", "True", str("Not settled" in res["reading"]["i_generation_seed"]["text"]), "")
 
     allok = all(r_["ok"] for r_ in rows)
     (outdir / "witness_results.json").write_text(json.dumps(rows, ensure_ascii=False, indent=1) + "\n")
-    md = ["# g99_gate witness（設計図99 §9-1。AC-9）", f"- 実測: {time.strftime('%FT%T')}  run: {run}", "", "| ゲート | ケース | 期待 | 実測 | OK | 数値 |", "|---|---|---|---|---|---|"]
+    md = ["# g99_gate witness", f"- Measured: {time.strftime('%FT%T')}  run: {run}", "", "| gate | case | expected | measured | OK | numbers |", "|---|---|---|---|---|---|"]
     md += [f"| {r_['gate']} | {r_['case']} | {r_['expected']} | {r_['actual']} | {'OK' if r_['ok'] else 'NG'} | {r_['detail']} |" for r_ in rows]
-    md += ["", f"- FLAG witness の確定値: D1 σ={pick[0]:.3f}（seed 0）／D2 permutation seed={pick2[0]}／A_T の k ラベル置換 seed={fail_seed}"]
+    md += ["", f"- Fixed values of the FLAG witnesses: D1 σ={pick[0]:.3f} (seed 0) / D2 permutation seed={pick2[0]} / k-label permutation seed of A_T={fail_seed}"]
     (outdir / "witness_table.md").write_text("\n".join(md) + "\n")
     print(("G99_WITNESS_ALL_OK" if allok else "G99_WITNESS_HAS_NG"), f"n={len(rows)} ng={sum(1 for r_ in rows if not r_['ok'])}")
     return 0 if allok else 1
 
 
 def evaluate_with_empty(run: str, empty_run: Path) -> dict:
-    """入力が何も無い run root に対する evaluate（『未入力』の witness 用）。scripts は本物を使う（libs は run で初期化済み）。"""
+    """Evaluate for a run root with no input at all (for the 'no input' witness). The scripts are the real ones (the libs have been initialized with run)."""
     L = libs(run)
     ec = L["ec"]
     t = ec.load_targets()
@@ -843,16 +843,16 @@ def evaluate_with_empty(run: str, empty_run: Path) -> dict:
     res["seed42"] = dict(G990=g42, A_hit=gate_ahit(e42, t, g42["verdict"]), A_T=gate_at(json.loads(Path(rs(SEED42_JUDGE)).read_text()), g42))
     for key, rel in (("s43", "gen_s43"), ("s44", "gen_s44"), ("m43", "gen_m43"), ("m44", "gen_m44")):
         res[key] = _seed_block(empty_run, rel, t)
-    res["D1"] = dict(verdict="未入力")
-    res["D2"] = dict(verdict="未入力")
-    res["E"] = {"rep1": dict(verdict="未入力"), "rep2": dict(verdict="未入力")}
+    res["D1"] = dict(verdict="no input")
+    res["D2"] = dict(verdict="no input")
+    res["E"] = {"rep1": dict(verdict="no input"), "rep2": dict(verdict="no input")}
     res["reading"] = reading(res)
     return res
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--run", required=True, help="run root（V3R_EVAL_ROOT に設定される。scripts/・results/ がある場所）")
+    ap.add_argument("--run", required=True, help="run root (set in V3R_EVAL_ROOT; the place that has scripts/ and results/)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     g = sub.add_parser("gate")
     g.add_argument("--out", default=None)
@@ -868,11 +868,11 @@ def main():
         print(txt)
         if a.out:
             if Path(a.out).exists():
-                raise SystemExit(f"FATAL: {a.out} が既に存在（上書き禁止）")
+                raise SystemExit(f"FATAL: {a.out} already exists (overwriting is forbidden)")
             Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=1, default=_json_default) + "\n")
         if a.md:
             if Path(a.md).exists():
-                raise SystemExit(f"FATAL: {a.md} が既に存在（上書き禁止）")
+                raise SystemExit(f"FATAL: {a.md} already exists (overwriting is forbidden)")
             Path(a.md).write_text(txt)
         return 0
     od = Path(a.out_dir) if a.out_dir else Path(run) / "tmp" / "g99_witness"

@@ -7,7 +7,7 @@ import json, os
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = "${PROJECT_ROOT}/pt-surface-model-for-paper/12_paper/output/delta_gamma_mace_gen-epasurf-s42-20260808.json"
 OUT = os.path.join(HERE, "n57_lowgamma_by_target.json")
-# (110) training EPA maximum: numbers.yaml N45 population ("最大 -4.599780"; dataset.csv facet=110)
+# (110) training EPA maximum: numbers.yaml N45 population ("max -4.599780"; dataset.csv facet=110)
 TRAIN_110_EPA_MAX = -4.599780
 
 d = json.load(open(SRC))

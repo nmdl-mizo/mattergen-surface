@@ -3,23 +3,23 @@
 
 Design reference: docs/design/14_stage11_dft.md §3-3.
 
-収束判定の実体検査について（LESSONS C2, 設計図§5b(ii)）:
-`converged` はマーカ文字列ではなく実体で判定する:
-  relax: 「ionic steps < NSW（継続後）かつ max|F| <= |EDIFFG| かつ
-          電子ループ < NELM（最終イオンステップ）」
-  SP:    「電子ループ < NELM」
-トラックV（`_SP_ONLY_TRACKS`、設計図26 §3-1 I-3）は relax を経ないため、
-「収束」判定は SP の電子ループ < NELM のみで行う（relax由来の条件は評価
-しない。relax_dir が無いことを relax条件「不成立」と扱うと全件非収束に
-化ける ── I-3 の警告どおりで、A-G4 で検算する）。
-`run_verify_job_sh()`（dft_utils 経由で `${PROJECT_ROOT}/bin/verify_job.sh
--t vasp -d <dir>` を第一候補として流用）は同じ実体（OSZICAR存在・最終ステップ
-SCF反復数<NELM・OUTCAR完走痕跡・OOM/Traceback不在）を独立に確認するための
-参考記録として `verify_job_verdict` 列（relax/sp）に残すが、`status` 列の
-確定判定自体は本ファイル独自の数値パース（dft_utils.count_ionic_steps /
-last_step_scf_count / parse_last_total_force / parse_last_toten）で行う
-（verify_job.sh は残留力の数値を返さないため「不足分のみ独自パース」
-= 最大残留力・イオンステップ数・エネルギー値は本ファイル固有の実装）。
+About the check of the actual convergence criteria:
+`converged` is decided from the actual contents, not from a marker string:
+  relax: "ionic steps < NSW (after continuation) AND max|F| <= |EDIFFG| AND
+          electronic loop < NELM (last ionic step)"
+  SP:    "electronic loop < NELM"
+Track V (`_SP_ONLY_TRACKS`) does not go through a relax, so
+the "convergence" decision is made only by the SP electronic loop < NELM (the relax-derived conditions are not
+evaluated. If the absence of relax_dir were treated as the relax condition "not satisfied", all entries would
+turn non-converged; this is checked by a dedicated test).
+`run_verify_job_sh()` (via dft_utils, reuses `${PROJECT_ROOT}/bin/verify_job.sh
+-t vasp -d <dir>` as the first choice) independently confirms the same contents (existence of OSZICAR, the number of
+SCF iterations of the last step < NELM, the trace of a completed OUTCAR, the absence of OOM/Traceback), and is
+kept in the `verify_job_verdict` column (relax/sp) as a reference record, but the
+final decision of the `status` column is made by this file's own numerical parsing (dft_utils.count_ionic_steps /
+last_step_scf_count / parse_last_total_force / parse_last_toten)
+(verify_job.sh does not return the numerical residual force, so "only the missing part is parsed independently"
+= the maximum residual force, the number of ionic steps and the energy values are implementations specific to this file).
 """
 from __future__ import annotations
 
@@ -42,14 +42,14 @@ DFT_EPA_FIELDNAMES = [
     "delta_eV", "epa_raw_stage8", "relax_dir", "sp_dir",
 ]
 
-# --- energy convention (design 25 §3-1 D-3) ---------------------------------
+# --- energy convention ---------------------------------
 #
-# `config.dft.energy_convention` を読んで、SP OUTCAR から EPA_dft の分子
-# (E_SP_dft) を取り出すパーサを選ぶ。既定はyaml側で "sigma0"
-# (dft_utils.parse_last_energy_sigma0, MACE学習ラベル規約に合わせたE0)。
-# "toten" は比較用に残す後方互換オプション(dft_utils.parse_last_toten)。
-# 未知の値・キー欠落はいずれも sys.exit（既定値をコード側に持たない・
-# silent fallback禁止, LESSONS C1）。
+# Read `config.dft.energy_convention` and choose the parser that extracts the numerator of EPA_dft
+# (E_SP_dft) from the SP OUTCAR. The default is "sigma0" on the yaml side
+# (dft_utils.parse_last_energy_sigma0, E0 matching the MACE training-label convention).
+# "toten" is kept as a backward-compatible option for comparison (dft_utils.parse_last_toten).
+# Unknown values and missing keys both cause sys.exit (no default value is held on the code side;
+# no silent fallback).
 
 _ENERGY_CONVENTION_PARSERS = {
     "sigma0": dft_utils.parse_last_energy_sigma0,
@@ -58,8 +58,8 @@ _ENERGY_CONVENTION_PARSERS = {
 
 
 def _resolve_energy_parser(dft_cfg: dict[str, Any]):
-    """設計図25 §3-1 D-3。`dft_cfg["energy_convention"]` を読んで対応する
-    OUTCARパーサ関数を返す。キー欠落・未知の値は sys.exit。"""
+    """Read `dft_cfg["energy_convention"]` and return the corresponding
+    OUTCAR parser function. A missing key or an unknown value causes sys.exit."""
     if "energy_convention" not in dft_cfg:
         sys.exit(
             "ERROR: config.dft.energy_convention is unset "
@@ -75,37 +75,37 @@ def _resolve_energy_parser(dft_cfg: dict[str, Any]):
     return parser
 
 
-# --- track selection (design 25 r1 §3-2 E-3 / 設計図26 §3-1 I-1) ------------
+# --- track selection ------------------------------------------------
 #
-# r0 の欠陥（実装者が着手後に発見。設計図25 r1 改訂記録参照）: `selected` を
-# `stage11_selection_manifest.json` から取っていたため、`prep --track healed`
-# を先に実行すると manifest が healed を指したままになり、トラックDの
-# collect が実行不能になった。r1 では `selected` を `track_assignment.csv`
-# （`prep` が track の値に関わらず毎回同じ内容を書く正本）から `--track` の
-# 値で直接フィルタして構成する。`stage11_selection_manifest.json` は一切
-# 読まない（read/write ともに、collect.py からの参照はゼロになった）。
+# Defect of the initial version (found by the implementer after starting the work): `selected` was taken from
+# `stage11_selection_manifest.json`, so running `prep --track healed`
+# first left the manifest pointing at healed and made the collect of Track D
+# impossible to run. In the revised version, `selected` is built by filtering directly from
+# `track_assignment.csv` (the reference written by `prep` with the same content regardless of the value of track)
+# by the value of `--track`. `stage11_selection_manifest.json` is not
+# read at all (no reference from collect.py, for either reading or writing).
 #
-# 設計図26 I-1: relax を伴うトラック（relax/ + sp/ を読む）と、SP のみの
-# トラック（sp_trackv/ のみを読む。relax は存在しない）を1箇所で定義する
-# （同一概念を2箇所で定義しない・LESSONS C17）。
+# Tracks with a relax (reading relax/ + sp/) and SP-only
+# tracks (reading only sp_trackv/; there is no relax) are defined in one place
+# (the same concept is not defined in two places).
 
 _RELAX_BASED_TRACKS = ("D", "healed")
 _SP_ONLY_TRACKS = ("V",)
 _COLLECT_SUPPORTED_TRACKS = _RELAX_BASED_TRACKS + _SP_ONLY_TRACKS
 
-# 後方互換エイリアス: `make_inputs.py:30` が
-# `from collect import _TRACK_ASSIGNMENT_SUPPORTED_TRACKS` で直接 import して
-# おり（2026-08-14 コミット f82c802 で追加）、その用途
-# （`run_sp_prep_from_relax()` の許容 track 検査）は relax ベースのトラック
-# （D/healed）にしか意味を持たない。名前・値ともに変えず
-# `_RELAX_BASED_TRACKS` のエイリアスとして残す（設計図26 I-1「1つに統合
-# する」を、make_inputs.py 側の import を壊さずに満たす）。
+# Backward-compatible alias: `make_inputs.py:30` imports
+# `from collect import _TRACK_ASSIGNMENT_SUPPORTED_TRACKS` directly
+# (added in an earlier commit), and its use
+# (the allowed-track check of `run_sp_prep_from_relax()`) is meaningful only for relax-based tracks
+# (D/healed). Neither the name nor the value is changed, and it is kept as an alias of
+# `_RELAX_BASED_TRACKS` (this satisfies "merge into one"
+# without breaking the import on the make_inputs.py side).
 _TRACK_ASSIGNMENT_SUPPORTED_TRACKS = _RELAX_BASED_TRACKS
 
 
 def _load_track_assignment_rows(out_dir: Path) -> list[dict[str, Any]]:
-    """`track_assignment.csv`（`id,cond,facet,epa_target,epa_raw,...,track`。
-    設計図20 §3.3 正本）の全行を返す。"""
+    """Return all rows of the reference file `track_assignment.csv`
+    (`id,cond,facet,epa_target,epa_raw,...,track`)."""
     path = out_dir / "track_assignment.csv"
     if not path.exists():
         sys.exit(
@@ -116,16 +116,16 @@ def _load_track_assignment_rows(out_dir: Path) -> list[dict[str, Any]]:
 
 
 def _load_track_v_assignment_rows(out_dir: Path) -> list[dict[str, Any]]:
-    """`track_v_assignment.csv`（設計図21 §3.4 正本、実体は
-    `make_inputs._write_track_v_assignment_csv():791-836`）の全行を返す。
+    """Return all rows of `track_v_assignment.csv` (the reference; the actual file is written by
+    `make_inputs._write_track_v_assignment_csv():791-836`).
 
-    実測ヘッダ（2026-08-14/15 確認）: `cell_facet,cell_band,cell_novelty,
+    Measured header: `cell_facet,cell_band,cell_novelty,
     cell_n_total,rank_index,id,cond,facet,epa_target,EPA_post,novel,unique,
-    selected`。`id`/`cond`/`facet` は `track_assignment.csv` と同じ列名・
-    同じ意味でそのまま読める（読み替え不要）。`epa_target`/`EPA_post`/
-    `novel`/`unique`/`selected` は本ファイル固有の追加列で、collect.py では
-    `selected` のみを使う（下記 `_build_selected_for_track_v` 参照）。
-    `track_assignment.csv` にある `epa_raw`/`track` 列はここには無い。
+    selected`. `id`/`cond`/`facet` have the same column names and meanings as in `track_assignment.csv`
+    and can be read as they are (no renaming needed). `epa_target`/`EPA_post`/
+    `novel`/`unique`/`selected` are additional columns specific to this file, and collect.py uses
+    only `selected` (see `_build_selected_for_track_v` below).
+    The `epa_raw`/`track` columns of `track_assignment.csv` are not present here.
     """
     path = out_dir / "track_v_assignment.csv"
     if not path.exists():
@@ -138,26 +138,26 @@ def _load_track_v_assignment_rows(out_dir: Path) -> list[dict[str, Any]]:
 
 
 def _build_selected_for_track_v(extra_ids: list[str], out_dir: Path) -> list[dict[str, Any]]:
-    """設計図26 §3-1 I-2。名簿は `track_v_assignment.csv`
-    （`track_assignment.csv` には V の行が無い）。
+    """The roster is `track_v_assignment.csv`
+    (`track_assignment.csv` has no rows for V).
 
-    【設計図と実データの食い違い・実装時に発見】設計図26 I-2 の pseudocode
-    注記「`selected = rows` # 全行が対象（V は層化抽出済みの確定標本）」は、
-    設計図26 §2-1 の実測記載「`track_v_assignment.csv`（20行）」を前提に
-    書かれている。しかし実ファイルは18セル（facet3×band3×novelty2）分の
-    データ行を持ち（28行）、非空セルは `selected=True` で `n_per_cell` 行、
-    空セルは `id`/`cond`/`facet` が空文字列の `selected=False` 行を1行だけ
-    書く（`make_inputs._write_track_v_assignment_csv():796-836`）。全28行を
-    無条件に採ると id 空欄の8行が候補として混入し、設計図26 §2-1/§5
-    （A-G1/A-G6/A-G7/A-G8 がいずれも「20件」と明記）と整合しない。
-    `selected` 列は本ファイルの構築元 (`make_inputs.py`) が層化抽出で
-    「実際に選ばれた候補」を示すために書いた列であり、`selected=="True"` の
-    行は実測で厳密に20件（2026-08-11生成・不変）。本実装はこちらを採用する
-    （実装報告の食い違い記録も参照）。
+    [Discrepancy between the design and the real data, found at implementation time] The pseudocode note of the design
+    "`selected = rows` # all rows are targets (V is a confirmed sample already stratified-sampled)" assumes
+    the measured description "`track_v_assignment.csv` (20 rows)" of the design.
+    However, the actual file has data rows for 18 cells (facet 3 x band 3 x novelty 2)
+    (28 rows): a non-empty cell has `n_per_cell` rows with `selected=True`, and
+    an empty cell has exactly one row with `selected=False` and empty-string `id`/`cond`/`facet`
+    (`make_inputs._write_track_v_assignment_csv():796-836`). Taking all 28 rows
+    unconditionally would mix 8 rows with empty ids into the candidates, which is inconsistent with the design
+    (the acceptance conditions all state "20 structures").
+    The `selected` column was written by the builder of this file (`make_inputs.py`) to indicate the
+    "actually selected candidates" of the stratified sampling, and the rows with `selected=="True"` number
+    exactly 20 in the measurement (generated and unchanged). This implementation adopts this
+    (see also the record of discrepancies in the implementation report).
 
-    `extra_ids` は V では未対応（層化抽出済みの確定標本という設計であり、
-    track外候補を追加する運用が定義されていない。設計図26 I-2）。
-    指定されたら sys.exit（黙って無視しない・LESSONS C1）。
+    `extra_ids` is not supported for V (the design is a confirmed sample that was already stratified-sampled, and
+    no operation of adding candidates outside the track is defined).
+    If specified, sys.exit (not silently ignored).
     """
     if extra_ids:
         sys.exit(
@@ -183,23 +183,23 @@ def _build_selected_for_track_v(extra_ids: list[str], out_dir: Path) -> list[dic
 def _build_selected_for_track(
     track: str, extra_ids: list[str], out_dir: Path,
 ) -> list[dict[str, Any]]:
-    """設計図25 r1 §3-2 E-3 / 設計図26 §3-1 I-1・I-2。`selected` を
-    トラック種別に応じた正本CSVから直接構成する。
+    """Build `selected` directly from the reference CSV that corresponds to the
+    track kind.
 
-    - `_RELAX_BASED_TRACKS`（"D"/"healed"）: `track_assignment.csv` から
-      `(id,cond)` の組で `track` 列が一致する行を採る（既存挙動、無変更）。
-    - `_SP_ONLY_TRACKS`（"V"）: `_build_selected_for_track_v()` に委譲
-      （`track_v_assignment.csv` から `selected=="True"` の行を採る）。
+    - `_RELAX_BASED_TRACKS` ("D"/"healed"): take the rows of `track_assignment.csv` whose
+      `track` column matches, by the pair `(id,cond)` (existing behaviour, unchanged).
+    - `_SP_ONLY_TRACKS` ("V"): delegated to `_build_selected_for_track_v()`
+      (take the rows with `selected=="True"` of `track_v_assignment.csv`).
 
-    `track` がいずれでもない場合（例 "all"）は sys.exit
-    （track_assignment.csv/track_v_assignment.csv のいずれにも対応する
-    構成方法が定義されていないため。未定義の値へ黙ってフォールバックしない・
-    LESSONS C1）。
+    If `track` is neither (e.g. "all"), sys.exit
+    (no construction method is defined for either track_assignment.csv or track_v_assignment.csv.
+    Do not silently fall back to an undefined value).
 
-    `extra_ids` は id のみでの指定（`make_inputs.run_sp_prep_from_relax()`
-    と同じ規約、`_RELAX_BASED_TRACKS` のみ対応）。id が cond をまたいで
-    曖昧な場合・見つからない場合・`--track` 側の選択と重複する場合は
-    いずれも sys.exit。
+
+    `extra_ids` are specified by id only (the same convention as `make_inputs.run_sp_prep_from_relax()`,
+    supported only for `_RELAX_BASED_TRACKS`). If the id is ambiguous across conds, is not found,
+    or overlaps with the selection on the `--track` side,
+    sys.exit in every case.
     """
     if track in _SP_ONLY_TRACKS:
         return _build_selected_for_track_v(extra_ids, out_dir)
@@ -251,20 +251,20 @@ def collect_one(
     row: dict[str, Any], config: dict[str, Any], out_dir: Path,
     post_relax_lookup: dict[tuple[str, str], dict[str, Any]], track: str,
 ) -> dict[str, Any]:
-    """設計図26 §3-1 I-3。`track` によってパス根と収束判定を分岐する。
+    """Branch the path root and the convergence decision by `track`.
 
-    | トラック種別 | パス根 | `status == "converged"` の条件 |
+    | track kind | path root | condition of `status == "converged"` |
     |---|---|---|
-    | `_RELAX_BASED_TRACKS`（D/healed） | `relax/` + `sp/` | 既存のまま
-      （relax の `n_ionic < NSW` かつ `max_force <= |EDIFFG|` かつ
-      SP の電子ループ < NELM） |
-    | `_SP_ONLY_TRACKS`（V） | `sp_trackv/`（relax無し） | **SP の電子ループ
-      < NELM のみ**。relax 由来の条件は評価しない |
+    | `_RELAX_BASED_TRACKS` (D/healed) | `relax/` + `sp/` | as before
+      (`n_ionic < NSW` of the relax AND `max_force <= |EDIFFG|` AND
+      SP electronic loop < NELM) |
+    | `_SP_ONLY_TRACKS` (V) | `sp_trackv/` (no relax) | **only the SP electronic loop
+      < NELM**. The relax-derived conditions are not evaluated |
 
-    SP-only トラックは `relax_converged` を `True` に固定することで、末尾の
-    `relax_converged and sp_electronic_converged` の式自体は変更せずに
-    「relax条件を評価しない」を実現する（relax_dir is None を relax条件
-    「不成立」として扱うと全件非収束に化ける・設計図26 §3-1 I-3 の警告）。
+    For SP-only tracks, `relax_converged` is fixed to `True`, so that the formula at the end,
+    `relax_converged and sp_electronic_converged`, is unchanged and still
+    realizes "the relax condition is not evaluated" (treating relax_dir is None as the relax condition
+    "not satisfied" would make all entries non-converged).
     """
     cand_id, cond, facet = row["id"], row["cond"], row["facet"]
     sp_only = track in _SP_ONLY_TRACKS
@@ -288,19 +288,19 @@ def collect_one(
     }
 
     if not sp_only:
-        # トラックD/healed: epa_raw_stage8 は track_assignment.csv の行の
-        # `epa_raw` 列から直接（既存の意味・算出を完全に維持。A-G3非退行）。
+        # Tracks D/healed: epa_raw_stage8 comes directly from the `epa_raw` column of the rows of track_assignment.csv
+        # (the existing meaning and computation are fully kept; non-regression).
         result["epa_raw_stage8"] = repr(float(row["epa_raw"]))
 
-    # 【設計図と実データの食い違い・実装時に発見】設計図26 §3-1 I-3 の
-    # pseudocode は `relax_dir`/`sp_dir` の分岐のみを示すが、`meta_path` の
-    # 根（`inputs/`）も同様にtrack依存である。実データでは track V の
-    # meta.json は `inputs_trackv/{cond}/{id}/meta.json`
-    # （`make_inputs.run_prep_track_v()` / `_build_track_v_sp_input()`
-    # :1026 が書く）にのみ存在し、`inputs/` 配下には存在しない
-    # （trackD/healedの`inputs/`とはidの重なりが3件あり、分岐なしだと
-    # そのうち3/20行がトラックDの無関係なmeta.jsonを黙って読んでしまう
-    # 危険な食い違いだった。詳細は実装報告参照）。
+    # [Discrepancy between the design and the real data, found at implementation time] The pseudocode of the design
+    # shows only the branch of `relax_dir`/`sp_dir`, but the root of `meta_path`
+    # (`inputs/`) also depends on the track. In the real data, the meta.json of track V
+    # exists only in `inputs_trackv/{cond}/{id}/meta.json`
+    # (written by `make_inputs.run_prep_track_v()` / `_build_track_v_sp_input()`
+    # :1026) and not under `inputs/`
+    # (3 ids overlap with `inputs/` of trackD/healed, and without the branch
+    # 3 of the 20 rows would silently read an unrelated meta.json of Track D,
+    # a dangerous discrepancy).
     meta_path = inputs_root / cond / cand_id / "meta.json"
     if not meta_path.exists():
         result["status"] = "ERR:missing_inputs_meta"
@@ -309,15 +309,15 @@ def collect_one(
         meta = json.load(f)
 
     if sp_only:
-        # 【設計図と実データの食い違い・実装時に発見】track_v_assignment.csv
-        # には `epa_raw` 列が無い（`make_inputs._TRACK_V_ASSIGNMENT_COLUMNS`
-        # が意図的に落としている）。一方 `inputs_trackv/.../meta.json` の
-        # `epa_raw_stage8` は prep時に `float(row["epa_raw"])`
-        # （`make_inputs.py:1062`、`row["epa_raw"]` は
-        # `dft_utils._load_track_v_raw_population():695-713` が
-        # `08_epa_raw/output/{gen_id}/epa_raw.csv` から結合した値）として
-        # 既に書き込み済みであり、ここではそれをそのまま読む
-        # （新たな結合を発明しない・LESSONS C7）。
+        # [Discrepancy between the design and the real data, found at implementation time] track_v_assignment.csv
+        # has no `epa_raw` column (`make_inputs._TRACK_V_ASSIGNMENT_COLUMNS`
+        # drops it intentionally). On the other hand, `epa_raw_stage8` of `inputs_trackv/.../meta.json` was
+        # already written at prep time as `float(row["epa_raw"])`
+        # (`make_inputs.py:1062`; `row["epa_raw"]` is a value joined by
+        # `dft_utils._load_track_v_raw_population():695-713` from
+        # `08_epa_raw/output/{gen_id}/epa_raw.csv`), and here it is read as it is
+        # (the joined value is reused),
+        # no new join is invented.
         result["epa_raw_stage8"] = repr(float(meta["epa_raw_stage8"]))
         fixed_idx = None
         n_atoms_relax = None
@@ -331,9 +331,9 @@ def collect_one(
     ediffg_abs = abs(dft_cfg["ediffg"])
 
     if sp_only:
-        # SP-onlyトラックにrelax由来の収束条件は存在しない（設計図26 I-3）。
-        # relax_dir is None を「relax条件不成立」として評価すると全件が
-        # 非収束になるため、ここで relax_converged を無条件 True にする。
+        # SP-only tracks have no relax-derived convergence condition.
+        # Evaluating relax_dir is None as "relax condition not satisfied" would make all entries
+        # non-converged, so relax_converged is set to True unconditionally here.
         relax_converged = True
     else:
         relax_outcar = relax_dir / "OUTCAR"
@@ -376,9 +376,9 @@ def collect_one(
     scf_sp = dft_utils.last_step_scf_count(sp_oszicar)
     sp_electronic_converged = scf_sp is not None and scf_sp < nelm
 
-    # 設計図25 §3-1 D-2/D-3: E_SP_dft は config.dft.energy_convention が選ぶ
-    # 規約（既定sigma0=E0）。E_SP_dft_toten/entropy_term_eV_per_atomは規約に
-    # 関わらず常に算出する診断・SI列（比較目的。parse_last_toten()自体は不変）。
+    # E_SP_dft follows the convention chosen by config.dft.energy_convention
+    # (default sigma0=E0). E_SP_dft_toten/entropy_term_eV_per_atom are always computed regardless of the convention, as
+    # diagnostic and supplementary columns (for comparison; parse_last_toten() itself is unchanged).
     energy_parser = _resolve_energy_parser(dft_cfg)
     e_sp = energy_parser(sp_outcar)
     e_sp_toten = dft_utils.parse_last_toten(sp_outcar)
@@ -391,13 +391,13 @@ def collect_one(
         with open(sp_meta_path, encoding="utf-8") as f:
             n_top_dft = json.load(f).get("n_top")
     elif sp_only:
-        # 【設計図と実データの食い違い・実装時に発見】`sp_trackv/.../` には
-        # meta.json が存在しない（SP prep時に書かれるのは`inputs_trackv/`
-        # 側のみ）。track V は post-relax構造（topn CIF）をそのままSP入力に
-        # 使っており（設計図21 r1 §3.5）、`inputs_trackv/.../meta.json` の
-        # `n_atoms` が N_top に等しい（prep時に
-        # `make_inputs.py:1016-1019` が topn CIF の実測原子数と
-        # post_relax_epa.csv の N_top の一致を既に assert 済み）。
+        # [Discrepancy between the design and the real data, found at implementation time] `sp_trackv/.../` has no
+        # meta.json (what is written at SP prep time is only the `inputs_trackv/`
+        # side). Track V uses the post-relax structure (topn CIF) as the SP input as it is,
+        # and `n_atoms` of `inputs_trackv/.../meta.json`
+        # equals N_top (at prep time
+        # `make_inputs.py:1016-1019` already asserted that the measured number of atoms of the topn CIF
+        # equals N_top of post_relax_epa.csv).
         n_top_dft = meta.get("n_atoms")
 
     if e_sp_toten is not None and n_top_dft:
@@ -411,8 +411,8 @@ def collect_one(
         result["E_SP_dft"] = repr(e_sp)
         result["EPA_dft"] = repr(epa_dft)
 
-        # 設計図14 §3-3 点3: N_top_dft を post_relax_epa.csv の N_top と突合。
-        # 不一致は即例外（silent fallback禁止, LESSONS C1）。
+        # Check N_top_dft against N_top of post_relax_epa.csv.
+        # A mismatch raises an exception immediately (no silent fallback).
         key = (cand_id, cond)
         mace_row = post_relax_lookup.get(key)
         if mace_row is None:
@@ -513,11 +513,11 @@ def _write_stats(rows: list[dict[str, Any]], out_path: Path, bootstrap_seed: int
     print(f"[collect] wrote {out_path} (n_converged={n_converged}, MAE={mae})")
 
 
-# --- track G（設計図38 §3-4 手順5）------------------------------------------------
+# --- track G ------------------------------------------------
 #
-# 完全に独立した経路（既存 D/healed/V の collect_one・出力には触れない）。Track G の全計算
-# （ref / ksp / cand）と、既存の Track D・healed の (110) 緩和 OUTCAR の E0（読むだけで再計算しない）を
-# `dft_trackg_energies.csv` へまとめる。
+# A completely independent path (the collect_one and outputs of the existing D/healed/V are not touched). All Track G calculations
+# (ref / ksp / cand) and the E0 of the (110) relax OUTCARs of the existing Track D and healed (only read, not recomputed) are gathered into
+# `dft_trackg_energies.csv`.
 
 TRACK_G_FIELDNAMES = [
     "name", "kind", "cond", "id", "n_atoms", "E0_eV", "TOTEN_eV", "converged", "n_ionic", "source_dir",
@@ -529,9 +529,9 @@ def _track_g_row(
     name: str, kind: str, cond: str, cand_id: str, n_atoms: Any, run_dir: Path, mode: str,
     nelm: int, project_root: Path,
 ) -> dict[str, Any]:
-    """1 計算の E0/TOTEN/収束。relax は OUTCAR の "reached required accuracy"、sp は電子ループ
-    （最終イオンステップの SCF 反復数）< NELM（既存パーサ `last_step_scf_count` の判定を流用）。
-    OUTCAR・エネルギー行が無ければ converged=False の空行（黙って落とさない・LESSONS C1）。"""
+    """E0/TOTEN/convergence of one calculation. For relax, "reached required accuracy" of the OUTCAR; for sp, the electronic loop
+    (number of SCF iterations of the last ionic step) < NELM (reuses the decision of the existing parser `last_step_scf_count`).
+    If there is no OUTCAR or no energy line, an empty row with converged=False (not silently dropped)."""
     row: dict[str, Any] = {
         "name": name, "kind": kind, "cond": cond, "id": cand_id, "n_atoms": n_atoms,
         "E0_eV": "", "TOTEN_eV": "", "converged": False, "n_ionic": "",
@@ -582,7 +582,7 @@ def run_collect_track_g(config: dict[str, Any], project_root: Path | None = None
     if not found_manifest:
         sys.exit(f"ERROR: no trackg_*_manifest.json under {out_dir} (run --substage prep --track G first).")
 
-    # 既存 Track D / healed の (110) 緩和 OUTCAR（読むだけ）
+    # (110) relax OUTCARs of the existing Track D / healed (read only)
     for r in _load_track_assignment_rows(out_dir):
         if r.get("facet") != "110" or r.get("track") not in ("D", "healed"):
             continue
@@ -608,12 +608,12 @@ def run_collect_track_g(config: dict[str, Any], project_root: Path | None = None
 
 
 def run_collect(config: dict[str, Any], track: str, extra_ids: list[str] | None = None) -> None:
-    """設計図25 r1 §3-2 E-3 / 設計図26 §3-1。`track` は必須（呼び出し側=
-    run.pyが省略時にsys.exitする。ここでも空文字列等の不正値を二重に弾く）。
-    `selected` はトラック種別ごとの正本CSVから直接構成し
-    （`_RELAX_BASED_TRACKS`: `track_assignment.csv`、`_SP_ONLY_TRACKS`:
-    `track_v_assignment.csv`）、`stage11_selection_manifest.json` は一切
-    読まない（r0の可変manifest依存を解消。改訂記録参照）。"""
+    """`track` is required (the caller = run.py exits with sys.exit if it is omitted. Empty strings and other invalid values are also rejected here, doubly).
+    `selected` is built directly from the reference CSV of each track kind
+    (`_RELAX_BASED_TRACKS`: `track_assignment.csv`, `_SP_ONLY_TRACKS`:
+    `track_v_assignment.csv`), and `stage11_selection_manifest.json` is not
+    read at all (the dependency on the variable manifest of the initial version
+    is resolved)."""
     if not track:
         sys.exit(
             "ERROR: run_collect: track is required "
@@ -636,10 +636,10 @@ def run_collect(config: dict[str, Any], track: str, extra_ids: list[str] | None 
 
     rows = [collect_one(r, config, out_dir, post_relax_lookup, track) for r in selected]
 
-    # 設計図25 §3-2 E-1: 出力名にtrack接尾辞を付ける
-    # (dft_epa_{track}.csv / mace_vs_dft_stats_{track}.json)。接尾辞なしの
-    # 旧 dft_epa.csv / mace_vs_dft_stats.json は一切書き込まない
-    # (2026-08-13確定のトラックD版として残す。設計図25 §7禁止事項)。
+    # Name the outputs with a track suffix
+    # (dft_epa_{track}.csv / mace_vs_dft_stats_{track}.json). The old
+    # dft_epa.csv / mace_vs_dft_stats.json without a suffix are never written
+    # (they are kept as the Track D version).
     epa_csv_path = out_dir / f"dft_epa_{track}.csv"
     with open(epa_csv_path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=DFT_EPA_FIELDNAMES)

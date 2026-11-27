@@ -1,36 +1,36 @@
 #!/usr/bin/env python3
-"""Stage 8: 生成直後（再構成前）の単点EPA計算。
+"""Stage 8: single-point EPA calculation right after generation (before reconstruction).
 
-移植元: ${PROJECT_ROOT}/Analysis/Calculate/calc_generated_energy_simple.py
-移植先: pt-surface-model-for-paper 08_epa_raw（Stage 8）
-移植時の変更（docs/design/03_stage5_8_9_transplant.md §3 準拠。出力設計はここが
-「最小修正」の例外＝探索・出力レイヤは置換、エネルギー計算の中核は流用）:
-- 探索レイヤ: 旧 root_dir 再帰探索での `cifs` フォルダ発見 → Stage 7 の
-  `<gen_id>/<cond>/cif/*.cif` 条件ディレクトリ列挙に置換
-  （2026-08-09 設計図12: 当初は `<model_id>/<cond>/*.cif` を想定していたが、
-  Stage 7 の実出力識別子は gen_id であり、loose CIF も Stage 7 自体は出さず
-  07_generate/scripts/collect.py の zip 展開が生成する。設計図12 §3-3）
-- 出力レイヤ: 旧「cifs の親ディレクトリごとに generated_energy_simple.csv を
-  分散出力」→ 単一の 08_epa_raw/output/<gen_id>/epa_raw.csv に集約
-  (列: id, cond, N_gen, E_SP, EPA, n_nonPt)
-- MACE呼び出し規約は 03_relax/scripts/relax_slabs.py を正とする
-  （mace_mp(model=path, device=, default_dtype="float64", head=) + <FILL>時の
-  mace_mp()デフォルトフォールバック）。旧 MACECalculator(model_paths=...) 直接指定
-  ＋multiprocessing worker方式は、runner.py 経由の単一プロセス実行モデルと
-  素直には噛み合わないため、単一プロセス内でのモデル使い回し（forループ内で
-  calc を使い回す）に逐次化した（設計図§3「実装上の注意」の許可に基づく判断）
-- タイムアウトは multiprocessing 経由の queue timeout から signal.alarm ベースの
-  単純タイムアウトに置換（逐次化に伴う変更。UNIX限定・GPU同期呼び出し想定）
-- 緩和は行わない（旧スクリプトはそもそも単点計算のみで緩和ループなし。除去対象なし）
-- 破綻構造フィルタ（detect_broken_structure）・タイムアウト処理は旧ロジックのまま流用
-- 「既にCSVがあればスキップ」ロジックは除去（来歴追跡の妨げになるため。設計図§3）
-- model_path/root_dir/timeout/距離しきい値/deviceの全ハードコードをyaml注入に置換
-  （epa_raw: 節。MACEモデルパスは external.mace_model を参照、gen_id は
-  registry.gen_id を参照）
-- SP失敗は握りつぶさず、失敗件数を記録して epa_raw_failures.json に書く
-  （G8「件数=生成件数（SP失敗0件）」判定用）
+Ported from: ${PROJECT_ROOT}/Analysis/Calculate/calc_generated_energy_simple.py
+Ported to: the fragment-cell model pipeline, stage 08_epa_raw
+Changes made when porting (the output design is an exception to "minimal changes" here:
+the search and output layers are replaced, while the core of the energy calculation is reused):
+- Search layer: the old recursive search of root_dir for `cifs` folders is replaced by
+  enumeration of the condition directories `<gen_id>/<cond>/cif/*.cif` of Stage 7
+  (initially `<model_id>/<cond>/*.cif` was assumed, but
+  the actual output identifier of Stage 7 is gen_id, and Stage 7 itself does not write loose CIFs either; they are
+  produced by the zip extraction of 07_generate/scripts/collect.py)
+- Output layer: the old "generated_energy_simple.csv distributed to the parent directory of each cifs folder"
+  is aggregated into a single 08_epa_raw/output/<gen_id>/epa_raw.csv
+  (columns: id, cond, N_gen, E_SP, EPA, n_nonPt)
+- The MACE call convention follows 03_relax/scripts/relax_slabs.py
+  (mace_mp(model=path, device=, default_dtype="float64", head=) + the
+  mace_mp() default fallback when <FILL>). The old direct MACECalculator(model_paths=...) specification
+  + multiprocessing worker scheme does not fit naturally
+  with the single-process execution model via runner.py, so it is serialized into reuse of the model within a single process (the calc
+  is reused inside the for loop)
+- The timeout is replaced from the queue timeout via multiprocessing by a simple
+  signal.alarm-based timeout (a change accompanying the serialization. UNIX only; GPU synchronous calls assumed)
+- No relaxation is done (the old script only did single-point calculations, with no relaxation loop; nothing to remove)
+- The broken-structure filter (detect_broken_structure) and the timeout handling are reused as in the old logic
+- The "skip if the CSV already exists" logic is removed (it would hinder provenance tracking)
+- All hard-coded model_path/root_dir/timeout/distance thresholds/device are replaced by yaml injection
+  (epa_raw: section. The MACE model path refers to external.mace_model, and gen_id refers to
+  registry.gen_id)
+- SP failures are not swallowed; the number of failures is recorded and written to epa_raw_failures.json
+  (for the check "count = number of generated structures (0 SP failures)")
 
-使い方:
+Usage:
   python run.py --config <pipeline.yaml>
 """
 from __future__ import annotations
@@ -67,7 +67,7 @@ def load_config(config_path: str) -> dict[str, Any]:
 
 
 def resolve_mace_model(mace_model_cfg: dict[str, Any]) -> str | None:
-    """00_raw/scripts/run.py, 03_relax/scripts/relax_slabs.py と同方式。"""
+    """Same approach as 00_raw/scripts/run.py and 03_relax/scripts/relax_slabs.py."""
     path = mace_model_cfg.get("path")
     if path is None or path == "<FILL>":
         print(
@@ -87,7 +87,7 @@ def load_calc(config: dict[str, Any], device: str):
 
 
 def iter_structure_files(structure_dir: Path) -> list[Path]:
-    """calc_generated_energy_simple.py の iter_structure_files を移植。"""
+    """Port of iter_structure_files of calc_generated_energy_simple.py."""
     supported_name_prefixes = ("poscar", "contcar")
     supported_suffixes = {".cif", ".vasp", ".poscar"}
 
@@ -121,7 +121,7 @@ def detect_broken_structure(
     min_distance_scale: float,
     max_abs_position: float = 1.0e4,
 ) -> Optional[str]:
-    """calc_generated_energy_simple.py の detect_broken_structure を移植（数値挙動不変）。"""
+    """Port of detect_broken_structure of calc_generated_energy_simple.py (numerical behaviour unchanged)."""
     num_atoms = len(atoms)
     if num_atoms == 0:
         return "no atoms"
@@ -168,9 +168,9 @@ def _timeout_handler(signum, frame):
 
 
 def compute_energy_with_timeout(atoms, calc, timeout_sec: float) -> tuple[Optional[float], Optional[str]]:
-    """単一プロセス内でSPエネルギーを計算する。timeout_sec<=0ならタイムアウト無効。
-    multiprocessing worker + queue timeout(旧実装)から signal.alarm ベースに逐次化
-    （設計図§3の許可に基づく判断。runner.py単一プロセス実行モデルと整合させるため）。
+    """Compute the SP energy within a single process. The timeout is disabled if timeout_sec<=0.
+    Serialized from the multiprocessing worker + queue timeout (old implementation) to a signal.alarm-based scheme
+    (to be consistent with the single-process execution model of runner.py).
     """
     atoms.calc = calc
     if timeout_sec <= 0:
@@ -194,7 +194,7 @@ def compute_energy_with_timeout(atoms, calc, timeout_sec: float) -> tuple[Option
 
 
 def find_condition_dirs(generated_root: Path) -> list[Path]:
-    """<generated_root>/<cond>/ 形式の条件ディレクトリを列挙する。"""
+    """Enumerate the condition directories of the form <generated_root>/<cond>/."""
     if not generated_root.exists():
         return []
     return sorted(p for p in generated_root.iterdir() if p.is_dir())
@@ -223,8 +223,8 @@ def main() -> None:
     if not n_gen_range:
         sys.exit("ERROR: epa_raw.n_gen_range is not set in pipeline.yaml")
 
-    # gen_id 化（design 12 §3-3）。silent fallback は作らない（LESSONS C1）:
-    # gen_id が取得できなければ model_id へフォールバックせず sys.exit する。
+    # use gen_id. No silent fallback is made:
+    # if gen_id cannot be obtained, do not fall back to model_id; call sys.exit.
     gen_id = config.get("registry", {}).get("gen_id")
     if not gen_id:
         sys.exit(
@@ -240,8 +240,8 @@ def main() -> None:
     if not cond_dirs:
         sys.exit(f"ERROR: no condition directories found under {generated_root}")
 
-    # 0件ガード（LESSONS B3 新規追加。design 12 §3-3）: 条件ディレクトリはあっても
-    # 構造ファイルが全条件を通じて0件なら、空リストのまま先に進まず sys.exit する。
+    # zero-file guard (newly added): even if the condition directories exist,
+    # if there are 0 structure files across all conditions, do not proceed with an empty list; call sys.exit.
     structure_files_by_cond: dict[str, list[Path]] = {
         cond_dir.name: iter_structure_files(cond_dir) for cond_dir in cond_dirs
     }

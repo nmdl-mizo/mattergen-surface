@@ -6,37 +6,37 @@ Used by 10a (relax_generated.py: cell_drift/rmsd_movable_A; cut_topn.py:
 vacuum rebuild) and 10b (novelty_unique.py: unwrap_z -> vac_normalize
 preprocessing + StructureMatcher).
 
-移植元（出典。コード上の import/open ではなく、ロジックを読んで理解した上での
-物理的な再実装。r1改訂で判定が「コード上の参照禁止・docstring/コメントでの
-出典言及は推奨」に変わったため、具体パス・行番号を復元する。設計図13 §11
-r1-3、§5 A1）:
-旧環境 ${PROJECT_ROOT}/MatterGen_Pt_v2/06_evaluate/scripts/02_novelty.py
-:45-79 (`unwrap_z`, `vac_normalize`)。旧固定原子数切り出しスクリプト
-（同ディレクトリ、`VAC`定数 / cell 再構築の規約、行22-35）は、ファイル名が
-A5 で禁止する接尾辞パターンを含むためここでは文字列として書かない
-（A5 の歴史的命名パターン grep 検査は本改訂の対象外で維持）。
-Per pt-surface-model-for-paper CLAUDE.md
-自己完結の原則 #2, these are physically re-implemented (not imported) after
-reading and understanding the legacy logic; see docs/design/13_stage10_evaluate.md
-§2-4 point 2 and §3-2.
+Source (reference; not an import/open in the code, but a physical
+re-implementation made after reading and understanding the logic. The decision changed to
+"no reference in code; mention of the source in docstrings/comments is recommended",
+so the concrete paths and line numbers are restored):
+old environment ${PROJECT_ROOT}/MatterGen_Pt_v2/06_evaluate/scripts/02_novelty.py
+:45-79 (`unwrap_z`, `vac_normalize`). The old fixed-atom-count cutting script
+(same directory, the convention of the `VAC` constant / cell rebuild, lines 22-35) is not written here
+as a string, because its file name contains a suffix pattern that is prohibited by a
+historical-naming grep check.
+Per the self-containment rule of the project (no cross-stage imports),
+these are physically re-implemented (not imported) after
+reading and understanding the legacy logic.
 
-Design reference: docs/design/13_stage10_evaluate.md §3-1 (rmsd_movable_A,
-cut_topn vacuum rebuild), §3-2 (unwrap_z/vac_normalize order, StructureMatcher).
+Design reference: Stage 10 evaluation design (rmsd_movable_A,
+cut_topn vacuum rebuild; unwrap_z/vac_normalize order, StructureMatcher).
 
-設計図13 §11 r1-2（2026-08-09改訂・受理済み）:
-- `unwrap_z` は 02_novelty.py の「フラクショナル z のソート列で最大ギャップ
-  (周期をまたぐギャップを含む) の位置で分割し、その向こう側を -1.0 する」
-  アルゴリズム（biggest-gap 法）をそのまま再実装する。r0 の設計図は
-  collect.py:102-104 の「bulk ラベル中央値まわりでの最小イメージ再中心化」を
-  指定していたが、(a) 参照集合（04_dataset/output/cut/*.cif）には surface
-  ラベルが persist されておらず bulk 中央値を定義できない、(b) 実測比較で
-  median 法は 6/6 -> 5/6 で biggest-gap 法(6/6)より判別力が低いことが実装時に
-  判明し、r1 で biggest-gap 法へ正式に変更された（設計図§3-2点2）。
-- `vac_normalize` は `pad_A` を引数化した。02_novelty.py の `vac_normalize`
-  (PAD=12.0, novelty 前処理用) と旧固定原子数切り出しスクリプトの
-  切り出し関数 (VAC=10.0 each side, cut_topn 用) は、pad_A = 2*VAC の
-  代入で数式的に同一操作であることを確認した上で単一関数に統合した
-  （10a は pad_A=20.0、10b は pad_A=12.0 で呼ぶ）。
+
+Revision of the Stage 10 design (accepted):
+- `unwrap_z` re-implements as it is the algorithm (biggest-gap method) of 02_novelty.py: "split the sorted
+  fractional z at the position of the largest gap (including the gap across the period) and subtract 1.0 from the far side".
+  The initial design specified the
+  "minimum-image re-centring around the bulk-label median" of collect.py:102-104,
+  but (a) the reference set (04_dataset/output/cut/*.cif) has no persisted surface
+  labels, so the bulk median cannot be defined, and (b) a measured comparison
+  gave 5/6 for the median method against 6/6 for the biggest-gap method (lower discriminating power), found at implementation time,
+  so the design was formally changed to the biggest-gap method.
+- `vac_normalize` takes `pad_A` as an argument. `vac_normalize` of 02_novelty.py
+  (PAD=12.0, for novelty preprocessing) and the cutting function of the old fixed-atom-count cutting script
+  (VAC=10.0 each side, for cut_topn) were confirmed to be the same operation mathematically by
+  substituting pad_A = 2*VAC, and were merged into a single function
+  (10a calls it with pad_A=20.0, 10b with pad_A=12.0).
 """
 from __future__ import annotations
 
@@ -60,8 +60,8 @@ def unwrap_z(atoms: Any) -> Any:
 
     Returns:
         A copy of `atoms` with fractional z made contiguous. Composition,
-        atom count and pairwise (mic) interatomic distances are unchanged
-        (see design 13 §5b(iv), A30).
+        atom count and pairwise (mic) interatomic distances are unchanged.
+
     """
     a = atoms.copy()
     n = len(a)
@@ -95,7 +95,7 @@ def vac_normalize(atoms: Any, pad_A: float) -> Any:
     Must be called AFTER `unwrap_z` when the input may be periodically
     split: before unwrapping, `z.max() - z.min()` picks up (close to) the
     full cell span rather than the true slab thickness, corrupting the
-    rebuilt cell (design 13 §3-2; historical incident writeup:
+    rebuilt cell (historical incident writeup:
     ${PROJECT_ROOT}/MatterGen_Pt_v2/06_evaluate/stats/
     README_novelty_prerelax_deprecated.md:1-57).
 
@@ -104,7 +104,7 @@ def vac_normalize(atoms: Any, pad_A: float) -> Any:
         pad_A: total vacuum padding (A) added to the atom span; pad_A/2 is
             placed below the lowest atom and pad_A/2 above the highest.
             Callers must supply this from a named constant/yaml value, not
-            a hidden default (LESSONS C1).
+            a hidden default.
 
     Returns:
         A copy of `atoms` with the c cell vector and z positions rebuilt;
@@ -122,7 +122,7 @@ def vac_normalize(atoms: Any, pad_A: float) -> Any:
 def build_matcher(novelty_cfg: dict[str, Any]):
     """Construct a pymatgen StructureMatcher from `evaluate.novelty` config.
 
-    No silent fallback (LESSONS C1): every tolerance is read with `[...]`
+    No silent fallback: every tolerance is read with `[...]`
     (raises KeyError, not a hidden default) so a missing yaml key fails
     loudly rather than substituting an undocumented default.
     """
@@ -143,7 +143,7 @@ def rmsd_movable(atoms_before: Any, atoms_after: Any, nfix: int) -> float:
     `atoms_after`, using minimum-image (find_mic) displacement.
 
     Movable atoms = all atoms except the `nfix` atoms with the lowest z in
-    `atoms_before` (design 13 §3-1, matching the FixAtoms selection used
+    `atoms_before` (matching the FixAtoms selection used
     for relaxation: `np.argsort(z)[:nfix]`).
 
     Args:

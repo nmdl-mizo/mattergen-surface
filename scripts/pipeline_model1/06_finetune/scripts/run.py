@@ -11,7 +11,7 @@ mattergen-finetune launch script (hydra CLI overrides only) and, unless
   (a SLURM-external workstation) via `ssh <host> setsid nohup ...`,
   reporting the PID. Added 2026-08-08 because the gpuix partition was
   fully occupied (13 jobs queued) while GPU13-in sat idle.
-Training completion is not awaited in either mode (LESSONS A3).
+Training completion is not awaited in either mode.
 
 Design reference: docs/design/08_stage6_finetune.md §3-2/§3-3/§3-3a
 (direct-execution mode: 2026-08-08 follow-up task, see run instructions
@@ -185,10 +185,10 @@ def git_state(mattergen_path: Path) -> tuple[dict[str, Any], str]:
 
 
 def localize(p: str) -> str:
-    """${NFS_MOUNT_SERVER}/... と ${NFS_MOUNT_LOCAL}/... は同一の物理位置を指すが、
-    ホストによって片方しか存在しない（統括機=/mnt のみ、nfsix0-in と計算ノード=
-    ${NFS_MOUNT_SERVER} のみ、GPU14-in=両方、symlink経由）。実在する方を返す。どちらも
-    無ければ sys.exit で明示的に停止する（silent fallback 禁止）。
+    """${NFS_MOUNT_SERVER}/... and ${NFS_MOUNT_LOCAL}/... point to the same physical location, but
+    only one of them exists depending on the host (login host = /mnt only, nfsix0-in and compute nodes =
+    ${NFS_MOUNT_SERVER} only, GPU14-in = both, via symlink). Return the one that exists. If neither
+    exists, stop explicitly with sys.exit (no silent fallback).
 
     Used for (a) absolute paths read FROM 04_dataset/output/dataset.csv,
     which may have been written on a host with a different spelling than
@@ -290,7 +290,7 @@ def main() -> None:
         sub_dir = cache_dir / sub
         if not sub_dir.exists():
             if args.dry_run:
-                print(f"[run.py] WARNING (dry-run): {sub_dir} not found yet (Stage 5 未実行)")
+                print(f"[run.py] WARNING (dry-run): {sub_dir} not found yet (Stage 5 not yet run)")
             else:
                 sys.exit(f"ERROR: {sub_dir} not found. Run Stage 5 first.")
 
@@ -306,12 +306,12 @@ def main() -> None:
     # the `cd` line embedded in the generated launch script (see below).
     mattergen_path_local = Path(localize(str(mattergen_path)))
 
-    # --- 事前検査1: adapter yaml の surface 行が有効か (design §2-5) ---
+    # --- precheck 1: the surface line of the adapter yaml is valid ---
     adapter_yaml = mattergen_path_local / "mattergen" / "conf" / "adapter" / f"{ft['adapter']}.yaml"
     verify_adapter_surface_active(adapter_yaml)
     print(f"[run.py] adapter surface check OK: {adapter_yaml}")
 
-    # --- 事前検査2: mattergen リポの状態を記録 (design §2-3 provenance) ---
+    # --- precheck 2: record the state of the mattergen repo (provenance) ---
     state, patch = git_state(mattergen_path_local)
     (out_dir / "mattergen_state.patch").write_text(patch, encoding="utf-8")
     with open(out_dir / "mattergen_state.json", "w", encoding="utf-8") as f:
@@ -321,7 +321,7 @@ def main() -> None:
         f"dirty={state['dirty']} diff_files={len(state['diff_files'])}"
     )
 
-    # --- average_density: 実データ (train split) から算出 (design §3-3a) ---
+    # --- average_density: computed from the actual data (train split) ---
     dataset_csv = PROJECT_ROOT / "04_dataset" / "output" / "dataset.csv"
     average_density, n_train = compute_average_density(dataset_csv)
     density_str = f"{average_density:.6f}"
@@ -335,7 +335,7 @@ def main() -> None:
         json.dump(finetune_params, f, indent=2)
     print(f"[run.py] average_density={density_str} (n_train={n_train})")
 
-    # --- 起動スクリプト生成 (design §3-3; direct mode: 2026-08-08 follow-up) ---
+    # --- generate the launch script (direct mode) ---
     # NFS-literal path strings for everything written into the launch script
     # (design §5 D2c). Do NOT use PROJECT_ROOT/out_dir/mattergen_path_local
     # (paths that may resolve through the ${NFS_MOUNT_SERVER} -> ${NFS_MOUNT_LOCAL}
@@ -380,7 +380,7 @@ def main() -> None:
             f"ERROR: finetune.execution must be 'slurm' or 'direct' (got {execution!r})."
         )
 
-    # --- 投入 (design §3-2; skipped entirely under --dry-run) ---
+    # --- submit (skipped entirely under --dry-run) ---
     if not args.dry_run:
         if execution == "slurm":
             cmd = ["ssh", "nfsix0-in", f"sbatch {shlex.quote(str(script_path))}"]

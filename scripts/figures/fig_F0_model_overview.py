@@ -1,7 +1,7 @@
-"""F0 (Fig. 1): 2つのモデル（断片 EPA 条件・3×3 モデル vs バルク固定 γ 条件・2×4 モデル）のワークフロー概要図。
-各箱の上部に図（実構造の側面図または模式図）、下部に要点の文字。構造の選定と描画は fig_F0_structs.py。
-実行: python scripts/figures/fig_F0_model_overview.py（ase・pandas・matplotlib が必要。出力先は環境変数 FIG_OUT_DIR、既定 ./fig_out）
-乱数（模式図のノイズ点群）は固定 seed。
+"""F0 (Fig. 1): workflow overview of the two models (fragment-cell model: fragment EPA condition, 3x3 cell; bulk-fixed model: gamma condition, 2x4 cell).
+Each box has a figure (side view of a real structure or a schematic) at the top and key points as text at the bottom. Structure selection and drawing are in fig_F0_structs.py.
+Run: python scripts/figures/fig_F0_model_overview.py (requires ase, pandas, matplotlib; output directory is the environment variable FIG_OUT_DIR, default ./fig_out)
+The random numbers (noise point cloud of the schematic) use a fixed seed.
 """
 import os
 import sys
@@ -23,11 +23,11 @@ REPO = Path(__file__).resolve().parents[2]
 BLUE = OKABE_ITO[5]    # #0072B2 (Model 1)
 SKY = OKABE_ITO[2]     # #56B4E9
 VERM = OKABE_ITO[6]    # #D55E00 (Model 2)
-FIXED = "0.80"         # 固定原子（灰）
+FIXED = "0.80"         # fixed atoms (gray)
 BLUE_BG = "#EEF5FA"
 VERM_BG = "#FDF2EC"
-TXT = 5.9              # 箱内の文字
-H_UNITS = 67.2         # y 軸の長さ（x 軸 100 に対し 178 mm : 120 mm）
+TXT = 5.9              # text inside boxes
+H_UNITS = 67.2         # length of the y axis (178 mm : 120 mm against 100 for the x axis)
 
 setup_style()
 fig, ax = plt.subplots(figsize=(COL_2, COL_2 * H_UNITS / 100.0))
@@ -39,16 +39,16 @@ ax.axis("off")
 rng = np.random.default_rng(20261117)
 
 
-# ------------------------------------------------------------------ 箱
+# ------------------------------------------------------------------ box
 def draw_box(x, y, w, h, title, lines, ec, tcol, lw=0.8, fc="#FFFFFF", text_h=None):
     if text_h is None:
-        text_h = 6.9 if y > 20 else 8.8   # 上段(a)は最大 4 行、下段(b)は最大 5 行
+        text_h = 6.9 if y > 20 else 8.8   # upper row (a) has up to 4 lines, lower row (b) up to 5 lines
     ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.25,rounding_size=1.0",
                                 facecolor=fc, edgecolor=ec, linewidth=lw))
     ax.text(x + w / 2, y + h - 0.7, title, ha="center", va="top", fontsize=6.6, fontweight="bold", color=tcol)
     ax.text(x + w / 2, y + 0.6 + text_h - 0.2, "\n".join(lines), ha="center", va="top", fontsize=TXT,
             color="#222222", linespacing=1.3)
-    # 図の領域: 文字領域の上 〜 タイトルの下
+    # figure area: from above the text area to below the title
     fy0 = y + 0.6 + text_h + 0.5
     fy1 = y + h - 3.3
     return (x + 0.7, fy0, w - 1.4, fy1 - fy0)
@@ -69,10 +69,10 @@ def legend_dot(x, y, col, label, fs=5.4):
     ax.text(x + 0.95, y, label, ha="left", va="center", fontsize=fs, color="#333333")
 
 
-# ------------------------------------------------------------------ 実構造の側面図（複数を並べる）
+# ------------------------------------------------------------------ side views of real structures (several side by side)
 def side_row(zone, items, colors_fn, ytop_pad=0.0, label_h=1.9, gap_A=0.9, bottom_reserve=0.0, special_fn=None,
              tags=None, view=None):
-    """zone=(x,y,w,h) に items を横に並べる。items: [(atoms, iv)]。縮尺は全体が収まる共通値。"""
+    """Place items side by side in zone=(x,y,w,h). items: [(atoms, iv)]. The scale is a common value at which everything fits."""
     x, y, w, h = zone
     projs = []
     for atoms, iv in items:
@@ -94,7 +94,7 @@ def side_row(zone, items, colors_fn, ytop_pad=0.0, label_h=1.9, gap_A=0.9, botto
     return s
 
 
-# ================================================================== 構造データ
+# ================================================================== structure data
 m1, m1_info = S.load_model1_training()
 gen23 = S.load_gen23()
 m2_mid, m2_atoms, m2_role = S.load_model2_training_example()
@@ -107,10 +107,10 @@ for L in levels:
     print("M2 level", L["arm"], "i", L["i"], "gamma_post %.4f" % L["gamma_post"], "median %.4f" % L["median"],
           "N", L["n"], L["path"])
 
-# ================================================================== 行の枠
+# ================================================================== row frame
 ROW_H = 32.8
 ROWS = {"a": 34.0, "b": 0.6}
-INNER_B, INNER_T = 1.2, 4.4   # 行内の箱の下余白・上余白（見出し用）
+INNER_B, INNER_T = 1.2, 4.4   # bottom and top margins of the boxes within a row (for headings)
 GAP = 2.2
 WID = {"a": [22.5, 21.4, 20.2, 24.3], "b": [20.4, 20.4, 25.6, 22.0]}
 
@@ -132,7 +132,7 @@ ya, ha_, xa = row_frame("a", BLUE, BLUE_BG,
                         "(a) Model 1: Fragment-EPA conditioned model (3×3 slabs, cell & fragment diffusion)")
 wa = WID["a"]
 
-# a-1 学習データ
+# a-1 training data
 z = draw_box(xa[0], ya, wa[0], ha_, "1. Training Data",
              ["349 point-defect structures", "(no reconstruction examples)", "Condition: fragment EPA (eV/atom)"],
              BLUE, BLUE)
@@ -151,7 +151,7 @@ fx = z[0] + 0.6
 legend_dot(fx + 0.4, z[1] + z[3] - 1.0, BLUE, "fragment (16–20)")
 legend_dot(fx + 11.6, z[1] + z[3] - 1.0, FIXED, "fixed (45)")
 
-# a-2 MatterGen 微調整: ノイズ → 断片＋セルが整う 3 コマ
+# a-2 MatterGen fine-tuning: three panels, noise -> fragment + cell becomes ordered
 z = draw_box(xa[1], ya, wa[1], ha_, "2. MatterGen Fine-Tuning",
              ["3D periodic wrap (VESDE)", "No fixed atoms / no mask", "Cond.: fragment EPA +", "surface-atom role (0/1)"],
              BLUE, BLUE)
@@ -160,7 +160,7 @@ n_pan = 3
 pw, agap = 4.4, 2.4
 pan_total = n_pan * pw + (n_pan - 1) * agap
 px0 = zx + (zw - pan_total) / 2
-tgt = [(0.55 + 1.15 * i, 2.0) for i in range(4)] + [(1.12 + 1.15 * i, 3.2) for i in range(3)]  # 整った断片（2 層）
+tgt = [(0.55 + 1.15 * i, 2.0) for i in range(4)] + [(1.12 + 1.15 * i, 3.2) for i in range(3)]  # ordered fragment (2 layers)
 tgt = np.array(tgt)
 noise = rng.uniform([0.3, 0.6], [pw - 0.3, 5.9], size=(len(tgt), 2))
 shear = [0.8, 0.4, 0.0]
@@ -182,7 +182,7 @@ for k in range(n_pan):
         arrow(x0 + pw + 0.3 + sh, fy_b + frame_h / 2, x0 + pw + agap - 0.1, fy_b + frame_h / 2, BLUE, lw=0.8, hl=1.6, hw=1.1)
 small_label(zx + zw / 2, zy + 1.3, "coords + species + cell", fs=5.6, style="italic")
 
-# a-3 スラブ補完: 断片(青)＋固定 45 原子(灰) = 63 原子スラブ
+# a-3 slab completion: fragment (blue) + 45 fixed atoms (gray) = 63-atom slab
 z = draw_box(xa[2], ya, wa[2], ha_, "3. Slab Completion",
              ["Generate top 16–20 atoms", "& cell; attach fixed", "45-atom slab -> 61–65 atoms", "Relax with MACE-MH-1"],
              BLUE, BLUE)
@@ -194,7 +194,7 @@ legend_dot(z[0] + 1.2, z[1] + z[3] - 0.7, BLUE, "generated")
 legend_dot(z[0] + 8.6, z[1] + z[3] - 0.7, FIXED, "fixed")
 
 
-# a-4 観察された挙動: gen_23 の斜視図（F2 と同じ層の塗り分け: 最外層・第 2 層・それ以下、持ち上がり列は黒縁）
+# a-4 observed behavior: oblique view of gen_23 (same layer coloring as F2: outermost layer, second layer, lower layers; raised columns have black edges)
 z = draw_box(xa[3], ya, wa[3], ha_, "4. Observed Behavior",
              ["• Facet selection: (111)→(100)→(110)",
               "• Non-training low-γ Pt(110) row",
@@ -226,7 +226,7 @@ yb, hb_, xb = row_frame("b", VERM, VERM_BG,
                         "(b) Model 2: Bulk-fixed γ-conditioned model (Pt(110) 2×4, coordinate-only reflected diffusion)")
 wb = WID["b"]
 
-# b-1 学習データ: 2×4 学習スラブ（下 32 原子=固定、可動=橙）
+# b-1 training data: 2x4 training slab (lower 32 atoms = fixed, mobile = orange)
 z = draw_box(xb[0], yb, wb[0], hb_, "1. Training Data",
              ["1,014 unique structures", "(0–3 vac × 0–3 adatoms)", "Bottom 32 atoms fixed", "Condition: surface energy γ", "(1.82–3.48 J/m², MLIP)"],
              VERM, VERM)
@@ -235,7 +235,7 @@ side_row((z[0], z[1], z[2], z[3] - 2.0), [(m2_atoms, 1)], lambda k, a: col_b1, l
 legend_dot(z[0] + 0.9, z[1] + z[3] - 0.9, FIXED, "fixed (32)")
 legend_dot(z[0] + 8.0, z[1] + z[3] - 0.9, VERM, "movable")
 
-# b-2 改変 MatterGen: 固定層の上でノイズ→整う、上側 z 境界で反射
+# b-2 modified MatterGen: noise -> ordered above the fixed layers, reflection at the upper z boundary
 z = draw_box(xb[1], yb, wb[1], hb_, "2. Modified MatterGen",
              ["Diffuse: movable coords only", "Non-periodic z + reflection", "Cond.: γ + fixed/free role"],
              VERM, VERM)
@@ -251,23 +251,23 @@ noise2 = np.column_stack([rng.uniform(0.6, pw2 - 0.6, len(tgt2)), rng.uniform(ba
 for k in range(2):
     x0 = px0 + k * (pw2 + g2)
     ax.add_patch(Polygon([(x0, fy_b), (x0 + pw2, fy_b), (x0 + pw2, fy_b + ph), (x0, fy_b + ph)], closed=True,
-                         fill=False, edgecolor="0.25", lw=0.8, zorder=2))     # セル枠（固定）
+                         fill=False, edgecolor="0.25", lw=0.8, zorder=2))     # cell frame (fixed)
     ax.add_patch(Polygon([(x0, fy_b), (x0 + pw2, fy_b), (x0 + pw2, fy_b + band_h), (x0, fy_b + band_h)], closed=True,
-                         facecolor=FIXED, edgecolor="0.4", lw=0.4, zorder=2))  # 固定層（灰の帯）
-    ax.plot([x0, x0 + pw2], [fy_b + ph, fy_b + ph], color=VERM, lw=0.9, ls=(0, (3, 1.5)), zorder=4)  # 上側 z 境界
+                         facecolor=FIXED, edgecolor="0.4", lw=0.4, zorder=2))  # fixed layers (gray band)
+    ax.plot([x0, x0 + pw2], [fy_b + ph, fy_b + ph], color=VERM, lw=0.9, ls=(0, (3, 1.5)), zorder=4)  # upper z boundary
     pts = noise2 if k == 0 else tgt2
     for (px, py) in pts:
         ax.add_patch(Circle((x0 + px, fy_b + py), 0.5, facecolor=VERM, alpha=0.4 if k == 0 else 1.0,
                             edgecolor="0.25", lw=0.25, zorder=3))
     if k == 0:
-        # 反射する矢印: 可動原子から上へ→境界で折り返し→下へ
+        # reflecting arrow: from the mobile atom upward -> turns back at the boundary -> downward
         ax_x = x0 + pw2 * 0.72
         ax.plot([ax_x, ax_x + 0.9], [fy_b + 3.3, fy_b + ph - 0.05], color="0.1", lw=0.8, zorder=6)
         arrow(ax_x + 0.9, fy_b + ph - 0.05, ax_x + 1.8, fy_b + 3.6, "0.1", lw=0.8, hl=1.6, hw=1.1)
 arrow(px0 + pw2 + 0.2, fy_b + ph / 2, px0 + pw2 + g2 - 0.1, fy_b + ph / 2, VERM, lw=0.8, hl=1.6, hw=1.1)
 small_label(zx + zw / 2, zy + 1.6, "coordinates only, reflected\nat z boundary; cell fixed", fs=5.2, style="italic")
 
-# b-3 条件付き生成: L1..L4 各 1 構造（緩和後、水準の中央値 γ_post に最も近い）
+# b-3 conditional generation: one structure each for L1..L4 (after relaxation, closest to the level's median gamma_post)
 z = draw_box(xb[2], yb, wb[2], hb_, "3. Conditional Generation",
              ["CFG (w = 2.0) vs Uncond (w = 0)", "Fixed scaffold; relax top (MACE)",
               "DFT check on subset"],
@@ -286,7 +286,7 @@ s_b3 = side_row((z[0], z[1] + 1.8, z[2], z[3] - 1.8), [(L["atoms"], 1) for L in 
                 tags=[f"{L['arm']}  {L['target']:.2f}" for L in levels])
 small_label(z[0] + z[2] / 2, z[1] + 0.9, "target γ [J/m²] (median-γ sample per level)", fs=5.2, style="italic")
 
-# b-4 観察された挙動: Fig. 4(f) の縮小版
+# b-4 observed behavior: reduced version of Fig. 4(f)
 z = draw_box(xb[3], yb, wb[3], hb_, "4. Observed Behavior",
              ["• Target-window retrieval", "  at L3, L4 (10/10 gen seeds)", "• Generalizes outside",
               "  model-fitting split (+4–5 pp)", "• DFT enrichment unverified"],

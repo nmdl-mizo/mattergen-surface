@@ -1,24 +1,24 @@
 #!/usr/bin/env python3
-"""dft_novel_validation: unique&novel構造（トラックD, 18件）のDFT検証結果。
+"""dft_novel_validation: DFT validation results of the unique&novel structures (Track D, 18 structures).
 
-参照元: 新規（設計図29 §3.2b「新規（小規模）」。旧スクリプトの参照・流用なし）。
+Reference: new (small-scale). No reference to or reuse of old scripts.
 
-データ: `12_paper/output/dft_validation_<gen_id>.json` の structures_D（18行）のみ。
+Data: only structures_D (18 rows) of `12_paper/output/dft_validation_<gen_id>.json`.
 
-【2026-08-17 r3・ユーザー裁定】parity形式で確定（dft_parity.py と同一レイアウト:
-EPA_mace_post(x軸) vs EPA_dft(y軸) の散布・恒等線＋±band_ev の帯・facet色）。
-対象はトラックD 18点のみ（単一トラックのためマーカー形状の区別は不要）。
-DFT後 novelty 18/18 維持（novel_postdft が全行 True）は凡例タイトルに明示する。
-初版の棒グラフ（delta_eVの単一軸比較）は置換した。
+[Final format: parity] (same layout as dft_parity.py:
+scatter of EPA_mace_post (x axis) vs EPA_dft (y axis), identity line + band of +-band_ev, facet colours).
+The targets are only the 18 points of Track D (a single track, so no distinction of marker shapes is needed).
+The DFT-after novelty 18/18 maintained (novel_postdft is True in all rows) is stated explicitly in the legend title.
+The bar chart of the first version (single-axis comparison of delta_eV) was replaced.
 
-配色は既存6内容と同じ新配色（facet色）。
+The colours are the same new colours (facet colours) as the other 6 contents.
 
-novelty_18of18_checkは本モジュール固有の検査（F6とは別。F6は
-per-track点数・structures_D行数・注記のバイト同値をs5_figures.py側で横断検査する
-のに対し、本検査は「structures_D全行のnovel_postdftがTrueである」という
-図の主張そのものを直接検証する）。numbers.json の数値内容（by_facet_n・
-delta_eV_summary_meV・novel_postdft_18_of_18 等）は初版から変更していない
-（改修は描画部のみ。設計図29 §3.2b r3）。
+novelty_18of18_check is a check specific to this module (separate from F6. F6 cross-checks, on the s5_figures.py side,
+the number of points per track, the number of rows of structures_D and the byte-equality of the annotation,
+whereas this check directly verifies the claim of the figure itself, namely that "novel_postdft is True in all rows of structures_D").
+The numerical content of numbers.json (by_facet_n, delta_eV_summary_meV,
+novel_postdft_18_of_18 etc.) has not been changed from the first version
+(only the drawing part was modified).
 
 Design reference: docs/design/29_paper_figures_graphs.md §3.2b
 """
@@ -74,7 +74,7 @@ def compute(dft_dfs: dict[str, Any], cfg_dft: dict[str, Any]) -> dict[str, Any]:
         "content_name": CONTENT_NAME,
         "color_scheme": COLOR_SCHEME_NAME,
         "sources": {
-            "dft_validation_json": "12_paper/output/dft_validation_<gen_id>.json (structures_D, 18行)",
+            "dft_validation_json": "12_paper/output/dft_validation_<gen_id>.json (structures_D, 18 rows)",
         },
         "n_structures_D": int(len(structures_d)),
         "by_facet_n": by_facet_n,

@@ -88,7 +88,7 @@
   "diffusion_guidance_factor": 2.0,
   "sampling_config_name": "sf_WithSurface",
   "sampling_config_path": "${PROJECT_ROOT}/mattergen/sampling_conf",
-  "num_atoms_distribution": "MIYAMOTO_SF_MERGED356",
+  "num_atoms_distribution": "SURF_MERGED356",
   "checkpoint_epoch": "best",
   "record_trajectories": false,
   "reproducibility": "no seed argument in generate.py",

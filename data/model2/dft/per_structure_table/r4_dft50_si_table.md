@@ -1,15 +1,15 @@
-# R4 DFT 50 件の SI 表（設計図129 A-4）
+# R4: table of the 50 DFT structures (supplementary data)
 
-- 入力: `${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/results/dft_table.csv`（role=sample の 50 行）、計算ディレクトリ `${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/calc/<struct_id>/` の POSCAR・CONTCAR
-- dgamma_mlip = gamma_mace_post − 1.8949、δ_k = t_k − 1.8949（t_k: ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/targets.json。t_3=2.551676, t_4=2.798655）
-- hit_mlip = |gamma_mace_post − t_k| ≤ 0.10、hit_dft_aligned = |delta_gamma_dft − δ_k| ≤ 0.10。U の 10 件は k=3 と k=4 の 2 行に展開（CSV は 60 行）
-- max_disp_dft_A = POSCAR と CONTCAR の原子ごとの変位（最小像、27 近傍探索）の最大値（Å）
-- 選定規則（d_select.py:5-6,63-68 の要約）: gen_s43 の緩和後 eval_samples.csv から、L1〜L4 の 4 腕すべてで broken_post が偽である共通の i を昇順に先頭 10 件、U は i<64 で broken_post が偽の i を昇順に先頭 10 件とした（計 50 件、γ・hit の列は読まない）
-- 実装注記: poscar_io.py は numpy を import するため /usr/bin/python3 から import できず、同じ読み方を標準ライブラリで再実装した（r4_dft50_si_table.py 冒頭）
+- Input: `${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/results/dft_table.csv` (50 rows with role=sample), and POSCAR and CONTCAR in the calculation directory `${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/dft/calc/<struct_id>/`
+- dgamma_mlip = gamma_mace_post − 1.8949, δ_k = t_k − 1.8949 (t_k: ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/targets.json. t_3=2.551676, t_4=2.798655)
+- hit_mlip = |gamma_mace_post − t_k| ≤ 0.10, hit_dft_aligned = |delta_gamma_dft − δ_k| ≤ 0.10. The 10 U structures are expanded into 2 rows, k=3 and k=4 (the CSV has 60 rows)
+- max_disp_dft_A = maximum over atoms of the displacement between POSCAR and CONTCAR (minimum image, 27-neighbour search) (Å)
+- Selection rule (summary of d_select.py:5-6,63-68): from the post-relaxation eval_samples.csv of gen_s43, the first 10 indices i, in ascending order, for which broken_post is false in all four arms L1 to L4; for U, the first 10 indices i<64 with broken_post false, in ascending order (50 in total; the gamma and hit columns are not read)
+- Implementation note: poscar_io.py imports numpy and so cannot be imported from /usr/bin/python3, so the same reading was reimplemented with the standard library (top of r4_dft50_si_table.py)
 
-## 腕ごとの要約（未収束は窓外に数えず別列。x は収束分の中の件数、n_conv は収束した件数）
+## Summary per arm (unconverged structures are not counted as outside the window but go in a separate column; x is the count among the converged, n_conv is the number of converged structures)
 
-| 腕 | k | 行数 | 収束 n_conv | 未収束 | hit_mlip x/n_conv | hit_dft_aligned x/n_conv |
+| arm | k | rows | converged n_conv | unconverged | hit_mlip x/n_conv | hit_dft_aligned x/n_conv |
 |---|---|---|---|---|---|---|
 | L1 | 1 | 10 | 10 | 0 | 3/10 | 4/10 |
 | L2 | 2 | 10 | 10 | 0 | 3/10 | 3/10 |
@@ -18,11 +18,11 @@
 | U | 3 | 10 | 10 | 0 | 0/10 | 1/10 |
 | U | 4 | 10 | 10 | 0 | 0/10 | 0/10 |
 
-- max_disp_dft_A: 最小 0.0196、最大 2.6945（60 行）
+- max_disp_dft_A: minimum 0.0196, maximum 2.6945 (60 rows)
 
-## 50 件（U は 2 行に展開）
+## 50 structures (U is expanded into 2 rows)
 
-| struct_id | 腕 | k | i | N | 収束 | gamma_mace_post | dgamma_mlip | delta_gamma_dft | δ_k | hit_mlip | hit_dft_aligned | max_disp_dft_A |
+| struct_id | arm | k | i | N | converged | gamma_mace_post | dgamma_mlip | delta_gamma_dft | δ_k | hit_mlip | hit_dft_aligned | max_disp_dft_A |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | s43_L1_0 | L1 | 1 | 0 | 55 | True | 2.309589 | 0.414689 | 0.395904 | 0.190464 | False | False | 0.1629 |
 | s43_L1_1 | L1 | 1 | 1 | 57 | True | 2.052808 | 0.157908 | 0.179514 | 0.190464 | True | True | 0.1010 |

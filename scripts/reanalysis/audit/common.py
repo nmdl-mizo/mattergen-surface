@@ -1,8 +1,8 @@
-"""common.py — 設計図129 Part A 共通部（標準ライブラリのみ。実行は /usr/bin/python3）。
+"""common.py -- shared part of Part A (standard library only; run with /usr/bin/python3).
 
-設計図: ${PROJECT_ROOT}/fcc-surface/docs/design/129_jjap_audit_reanalysis_and_dipole_sensitivity.md §3 A-0
-hit の定義の正本: ${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/v105_gate.py:9
-  hit_k(x) = [broken_post が偽] ∧ |gamma_post − t_k| ≤ 0.10（分母は腕の行数。除外は miss）
+Shared helpers for the audit reanalysis scripts (r1-r7)
+Canonical definition of hit: v105_gate.py:9 in the confirmation run (loaded from the `CONF` directory below)
+  hit_k(x) = [broken_post is false] AND |gamma_post - t_k| <= 0.10 (the denominator is the number of rows of the arm; exclusions count as misses)
 """
 import csv
 import importlib.util
@@ -12,7 +12,7 @@ import os
 import random
 import sys
 
-sys.dont_write_bytecode = True   # 既存 run 側に __pycache__ を作らない
+sys.dont_write_bytecode = True   # do not create __pycache__ on the side of the existing runs
 
 FS = "${PROJECT_ROOT}/fcc-surface"
 RUN = FS + "/runs/20261112_jjap-audit-reanalysis"
@@ -40,9 +40,9 @@ def _load_v105():
 
 
 V105 = _load_v105()
-newcombe_diff = V105.newcombe_diff     # v105_gate.py:51-57（コピーせず import）
+newcombe_diff = V105.newcombe_diff     # v105_gate.py:51-57 (imported, not copied)
 wilson = V105.wilson                   # v105_gate.py:41-48
-quantile = V105.quantile               # v105_gate.py:73-79（線形補間 = numpy.quantile 既定）
+quantile = V105.quantile               # v105_gate.py:73-79 (linear interpolation = numpy.quantile default)
 
 
 def load_targets():
@@ -58,14 +58,14 @@ def _to_float(s):
 
 
 def load_eval(path, gen_seed=None, train_seed=42):
-    """行の dict の list。seed 列が無い CSV は gen_seed 引数で埋める。
-    gamma_post は float（空なら None）、broken_post は 'True'/'False' を bool に（それ以外は ValueError）。"""
+    """List of row dicts. For a CSV without a seed column, it is filled by the gen_seed argument.
+    gamma_post is float (None if empty); broken_post is converted from 'True'/'False' to bool (anything else raises ValueError)."""
     rows = []
     with open(path, newline="") as f:
         rd = csv.DictReader(f)
         has_seed = "seed" in (rd.fieldnames or [])
         if not has_seed and gen_seed is None:
-            raise ValueError("seed 列が無い CSV に gen_seed が与えられていない: " + path)
+            raise ValueError("gen_seed was not given for a CSV without a seed column: " + path)
         for r in rd:
             r = dict(r)
             bp = r["broken_post"]
@@ -74,7 +74,7 @@ def load_eval(path, gen_seed=None, train_seed=42):
             elif bp == "False":
                 r["broken_post"] = False
             else:
-                raise ValueError("broken_post が True/False でない: %r (%s)" % (bp, path))
+                raise ValueError("broken_post is neither True nor False: %r (%s)" % (bp, path))
             r["gamma_post"] = _to_float(r["gamma_post"])
             r["max_disp_relax"] = _to_float(r["max_disp_relax"])
             r["min_dist_post"] = _to_float(r["min_dist_post"])
@@ -87,22 +87,22 @@ def load_eval(path, gen_seed=None, train_seed=42):
 
 
 def hit(row, k, a=HIT_A):
-    """v105_gate.py:9 と同じ式。gamma_post が None なら False。"""
+    """Same expression as v105_gate.py:9. False if gamma_post is None."""
     if row["gamma_post"] is None:
         return False
     return (not row["broken_post"]) and abs(row["gamma_post"] - TARGETS[k]) <= a
 
 
 def TIER(row):
-    """match_split から区分を返す。train/val/test/enum_other/novel/unassignable/multi_split。
-    broken_post 真の行は match_split が空（v105_gate.py:100-101 と同じ規約）→ 'broken'（hit は偽なので窓内に入らない）。
-    それ以外の未知の値（空を含む）は ValueError。"""
+    """Return the category from match_split: train/val/test/enum_other/novel/unassignable/multi_split.
+    Rows with broken_post true have an empty match_split (same convention as v105_gate.py:100-101) -> 'broken' (hit is false, so they do not fall in the window).
+    Any other unknown value (including empty) raises ValueError."""
     ms = row["match_split"]
     if ms in SPLIT_ALL:
         return ms
     if ms == "" and row["broken_post"] is True:
         return "broken"
-    raise ValueError("未知の match_split: %r (broken_post=%r)" % (ms, row.get("broken_post")))
+    raise ValueError("unknown match_split: %r (broken_post=%r)" % (ms, row.get("broken_post")))
 
 
 def in_stratum(row, k, tier, a=HIT_A):
@@ -117,7 +117,7 @@ def in_stratum(row, k, tier, a=HIT_A):
         return t in NT_NOVAL_SET
     if tier == "outside_enum":
         return t == "novel"
-    raise ValueError("未知の階層: " + tier)
+    raise ValueError("unknown stratum: " + tier)
 
 
 def count(rows, k, tier, a=HIT_A):
@@ -136,7 +136,7 @@ def by_seed(rows):
 
 
 def seed_table(rows, k, tier, a=HIT_A):
-    """seed ごとの (x_c, n_c, x_u, n_u, d_s) の list（seed 昇順）。腕 L_k と U（t_k で判定）。"""
+    """List of (x_c, n_c, x_u, n_u, d_s) per seed (ascending seed). Arm L_k and U (judged at t_k)."""
     out = []
     for s, rs in sorted(by_seed(rows).items()):
         L = arm_rows(rs, "L%d" % k)
@@ -148,8 +148,8 @@ def seed_table(rows, k, tier, a=HIT_A):
 
 
 def cluster_bootstrap(ds, B=10000, seed=BOOT_SEED):
-    """seed の添字を復元抽出し mean(d_s) を取る。パーセンタイル 2.5/97.5（v105_gate.quantile）。
-    呼び出しごとに random.Random(seed) を作り直す（組ごとに独立・再現可能）。"""
+    """Resample the seed indices with replacement and take mean(d_s). Percentiles 2.5/97.5 (v105_gate.quantile).
+    random.Random(seed) is recreated at every call (independent and reproducible per pair)."""
     rng = random.Random(seed)
     m = len(ds)
     means = []
@@ -177,17 +177,17 @@ def summarize_ds(tab, boot=True, B=10000):
     return out
 
 
-# ---------------------------------------------------------------- 標本の所在（設計図129 §2）
+# ---------------------------------------------------------------- location of the samples
 def load_10seed():
     rows = load_eval(CONF + "/results/eval_samples.csv")
     seeds = sorted({r["seed"] for r in rows})
     if tuple(seeds) != SEEDS10 or len(rows) != 3840:
-        raise ValueError("10 seed 標本が seed 45-54 × 3840 行でない: %s %d" % (seeds, len(rows)))
+        raise ValueError("the 10-seed sample is not seeds 45-54 x 3840 rows: %s %d" % (seeds, len(rows)))
     return rows
 
 
 def load_explore():
-    """探索標本: 学習 seed 42 × 生成 seed 42（EV）, 43, 44（RB/gen_s43, gen_s44）。"""
+    """Exploration sample: training seed 42 x generation seeds 42 (EV), 43, 44 (RB/gen_s43, gen_s44)."""
     rows = load_eval(EV + "/results/eval_samples.csv", gen_seed=42)
     rows += load_eval(RB + "/gen_s43/results/eval_samples.csv", gen_seed=43)
     rows += load_eval(RB + "/gen_s44/results/eval_samples.csv", gen_seed=44)
@@ -195,7 +195,7 @@ def load_explore():
 
 
 def load_trainseed(ts):
-    """学習 seed 43/44（生成 seed 42）。"""
+    """Training seeds 43/44 (generation seed 42)."""
     return load_eval(RB + "/gen_m%d/results/eval_samples.csv" % ts, gen_seed=42, train_seed=ts)
 
 

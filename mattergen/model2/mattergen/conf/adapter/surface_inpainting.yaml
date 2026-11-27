@@ -1,0 +1,32 @@
+# Bulk-fixed Pt-surface inpainting adapter (mirrors gb_inpainting + surface energy condition).
+# use_configured_diffusion_module: true selects the SurfaceInpaintingDiffusionModule from
+# the finetune config (NOT the pretrained module). surface_role is a 2-class site property
+# (FIXED/MASTER); surface_energy_J_m2 is the gamma condition.
+pretrained_name: mattergen_base
+model_path: null
+load_epoch: last
+full_finetuning: false
+use_configured_diffusion_module: true
+unfreeze_last_blocks: false
+
+# Graph-construction PBC for GemNet: z non-periodic (vacuum slab). finetune.py injects this into
+# adapter.gemnet.pbc after the pretrained-denoiser copy, and it is baked into the saved config so
+# generation inherits it automatically. Fixes the top/bottom degeneracy (clamp_master root cause).
+gemnet_pbc: [true, true, false]
+
+adapter:
+  _target_: mattergen.adapter.GemNetTAdapter
+  # (fix ②) Keep a *learnable* unconditional embedding (EmbeddingVector) for crystal-level
+  # adapter conditions (surface_energy_J_m2) instead of force-zeroing it. Required so that
+  # classifier-free guidance actually separates cond/uncond during surface-energy conditioning.
+  # Site-level adapter conditions (surface_role) remain zeroed inside GemNetTAdapter regardless.
+  # See docs/design/13_conditioning-fix-implementation.md.
+  zero_condition_embeddings: false
+  property_embeddings: {}
+  property_embeddings_adapt: {}
+  site_property_embeddings: {}
+  site_property_embeddings_adapt: {}
+
+defaults:
+  - /lightning_module/diffusion_module/model/property_embeddings@adapter.property_embeddings_adapt.surface_energy_J_m2: surface_energy_J_m2
+  - /lightning_module/diffusion_module/model/site_property_embeddings@adapter.site_property_embeddings_adapt.surface_role: surface_role

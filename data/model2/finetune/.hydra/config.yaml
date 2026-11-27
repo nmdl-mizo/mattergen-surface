@@ -14,7 +14,7 @@ data_module:
   - _target_: mattergen.common.data.dataset_transform.filter_sparse_properties
     _partial_: true
   average_density: 0.062
-  root_dir: ${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/datasets/cache/Pt_110_gammatop_cell24_v3
+  root_dir: ${MATTERGEN_MODEL2}/datasets/cache/Pt_110_gammatop_cell24_v3
   train_dataset:
     _target_: mattergen.common.data.dataset.CrystalDataset.from_cache_path
     cache_path: ${data_module.root_dir}/train

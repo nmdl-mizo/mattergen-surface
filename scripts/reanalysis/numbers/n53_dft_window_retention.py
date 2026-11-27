@@ -1,6 +1,6 @@
-"""n53: 模擬査読 #14 への集計。DFT 計算済み 50 件の (a) 選抜規則、(b) MLIP 窓内→DFT 窓内の残存、(c) L4 外れ 2 点の緩和前後変位。
-標準ライブラリのみ（統括機の /usr/bin/python3 に numpy が無いため）。実行: /usr/bin/python3 -I n53_dft_window_retention.py
-入力は読取のみ。出力は同ディレクトリの n53_dft_window_retention.json。
+"""n53: summary for simulated review #14. For the 50 DFT-computed structures: (a) the selection rule, (b) retention from MLIP-in-window to DFT-in-window, (c) displacement of the 2 L4 outliers before and after relaxation.
+Standard library only (numpy is not available in /usr/bin/python3 of the overseer machine). Run: /usr/bin/python3 -I n53_dft_window_retention.py
+The inputs are read only. The output is n53_dft_window_retention.json in the same directory.
 """
 import csv, json, math, os, sys
 
@@ -15,10 +15,10 @@ P_D_SELECT = ROB + 'dft/scripts/d_select.py'
 P_NUMBERS = '${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/numbers.yaml'
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'n53_dft_window_retention.json')
 
-HALF = 0.10            # numbers.yaml N15 / g99_gate.py:37 HIT_A。判定は |γ−t| <= HALF
+HALF = 0.10            # numbers.yaml N15 / g99_gate.py:37 HIT_A. The judgment is |γ−t| <= HALF
 ARMS = ['L1', 'L2', 'L3', 'L4', 'U']
 OUTLIERS = ['s43_L4_1', 's43_L4_4']
-NUMBERS_N14_ROUNDED = {'L1': 2.0854, 'L2': 2.3047, 'L3': 2.5517, 'L4': 2.7987}   # numbers.yaml N14 text（小数 4 桁）
+NUMBERS_N14_ROUNDED = {'L1': 2.0854, 'L2': 2.3047, 'L3': 2.5517, 'L4': 2.7987}   # numbers.yaml N14 text (4 decimals)
 
 
 def read_csv(p):
@@ -26,7 +26,7 @@ def read_csv(p):
         return list(csv.DictReader(f))
 
 
-# ---------- 入力 ----------
+# ---------- inputs ----------
 tg = json.load(open(P_TARGETS))
 T = {'L1': tg['t_1'], 'L2': tg['t_2'], 'L3': tg['t_3'], 'L4': tg['t_4']}
 sel = json.load(open(P_SELECTION))
@@ -36,7 +36,7 @@ ev_by = {(r['arm'], int(r['i'])): r for r in ev}
 assert len(dft) == 50 and all(r['converged'] == 'True' for r in dft)
 assert [x['struct_id'] for x in sel['items']] == [r['struct_id'] for r in dft]
 
-# ---------- 目標 γ の照合（numbers.yaml N14/N15 と、eval_samples の target 列） ----------
+# ---------- check of the target gamma (numbers.yaml N14/N15 and the target column of eval_samples) ----------
 target_check = {}
 for a in ['L1', 'L2', 'L3', 'L4']:
     ev_t = {float(r['target']) for r in ev if r['arm'] == a}
@@ -44,17 +44,17 @@ for a in ['L1', 'L2', 'L3', 'L4']:
                            match_rounded4=(round(T[a], 4) == NUMBERS_N14_ROUNDED[a]),
                            eval_samples_target_unique=sorted(ev_t), eval_samples_target_equals_targets_json=(ev_t == {T[a]}),
                            window_lo=T[a] - HALF, window_hi=T[a] + HALF)
-target_check['U'] = dict(targets_json=None, note='U は無条件生成で自腕の目標なし（eval_samples の target 列は空）。窓は L1〜L4 の各目標に対して別々に数える')
+target_check['U'] = dict(targets_json=None, note='U is unconditional generation and has no target of its own arm (the target column of eval_samples is empty). The window is counted separately for each of the targets L1 to L4')
 target_check['half_width'] = dict(value=HALF, numbers_yaml_N15=0.10, match=(HALF == 0.10),
-                                  rule='|gamma - target| <= 0.10（g99_gate.py:124 と同じ）')
+                                  rule='|gamma - target| <= 0.10 (same as g99_gate.py:124)')
 
-# ---------- 行ごとの集計 ----------
+# ---------- per-row summary ----------
 rows = []
 for r in dft:
     a, i = r['arm'], int(r['i'])
     e = ev_by[(a, i)]
     gm, gd = float(r['gamma_mace_post']), float(r['gamma_dft_abs'])
-    # dft_table の MLIP γ が eval_samples の gamma_post と一致するか（丸め差のみ許す）
+    # does the MLIP gamma of dft_table agree with gamma_post of eval_samples (only rounding differences are allowed)
     assert abs(gm - float(e['gamma_post'])) < 1e-6, (r['struct_id'], gm, e['gamma_post'])
     tg_list = ['L1', 'L2', 'L3', 'L4'] if a == 'U' else [a]
     win = {}
@@ -65,7 +65,7 @@ for r in dft:
                      delta=gd - gm, abs_delta=abs(gd - gm), windows=win,
                      mlip_max_disp_relax=float(e['max_disp_relax']), match_split=e['match_split']))
 
-# ---------- (b) 水準別の残存 ----------
+# ---------- (b) retention per level ----------
 b = {}
 for a in ARMS:
     sub = [x for x in rows if x['arm'] == a]
@@ -81,12 +81,12 @@ for a in ARMS:
                     retained_ids=[x['struct_id'] for x in both],
                     dropped=[dict(struct_id=x['struct_id'], gamma_mlip=x['gamma_mlip'], gamma_dft=x['gamma_dft'],
                                   window=[T[t] - HALF, T[t] + HALF]) for x in m_in if not x['windows'][t]['dft_in']],
-                    # 境界近傍（|dev-0.10|<0.01）の有無: 丸め・境界で判定が動く件の確認
+                    # presence of near-boundary cases (|dev-0.10|<0.01): check of cases whose judgment could move by rounding or at the boundary
                     near_boundary=[dict(struct_id=x['struct_id'], mlip_dev=x['windows'][t]['mlip_dev'], dft_dev=x['windows'][t]['dft_dev'])
                                    for x in sub if min(abs(abs(x['windows'][t]['mlip_dev']) - HALF), abs(abs(x['windows'][t]['dft_dev']) - HALF)) < 0.01])
     b[a] = d
 
-# ---------- (a) 選抜規則と母集団 ----------
+# ---------- (a) selection rule and population ----------
 pool = {}
 for a in ARMS:
     pr = [r for r in ev if r['arm'] == a]
@@ -95,7 +95,7 @@ for a in ARMS:
     pool[a] = dict(n=len(pr), n_broken_post=sum(r['broken_post'] == 'True' for r in pr),
                    mlip_in_window_full_pool={t: sum(1 for v in g if abs(v - T[t]) <= HALF) for t in tgs},
                    mlip_in_window_first10={t: sum(1 for v in g[:10] if abs(v - T[t]) <= HALF) for t in tgs})
-# gamma 列を読まない選定である根拠（d_select.py の READ_COLS 行を原文で保存）
+# basis for the selection not reading the gamma column (the READ_COLS line of d_select.py is saved verbatim)
 with open(P_D_SELECT, encoding='utf-8') as f:
     dsel = f.read().splitlines()
 sel_src = {k: dsel[k - 1] for k in (5, 22, 67, 68)}
@@ -106,7 +106,7 @@ a_part = dict(selection_list=P_SELECTION, tag=sel['tag'], n=sel['n'], columns_re
               pool=pool, n_dft_rows=len(dft), n_converged=sum(r['converged'] == 'True' for r in dft))
 
 
-# ---------- (c) DFT 緩和前後の変位（POSCAR → CONTCAR、最小像） ----------
+# ---------- (c) displacement before and after the DFT relaxation (POSCAR -> CONTCAR, minimum image) ----------
 def read_vasp(p):
     L = open(p).read().splitlines()
     scale = float(L[1].split()[0])
@@ -167,19 +167,19 @@ c['others_48_summary'] = dict(
     max_disp_A_max=max(v['max_disp_A'] for v in others), max_disp_A_median=sorted(v['max_disp_A'] for v in others)[len(others) // 2],
     rmsd_free_A_max=max(v['rmsd_free_A'] for v in others),
     rmsd_free_A_median=sorted(v['rmsd_free_A'] for v in others)[len(others) // 2])
-# |Δ| 上位（L4 の 2 点が全 50 件中で唯一の大外れかの確認）
+# top by |Δ| (check whether the 2 L4 points are the only large outliers among all 50)
 top = sorted(rows, key=lambda x: -x['abs_delta'])[:5]
 c['top5_abs_delta'] = [dict(struct_id=x['struct_id'], gamma_mlip=x['gamma_mlip'], gamma_dft=x['gamma_dft'], abs_delta=x['abs_delta']) for x in top]
 
 res = dict(script=os.path.abspath(__file__), inputs=dict(dft_table=P_DFT_TABLE, selection=P_SELECTION, eval_samples=P_EVAL_S43,
            targets=P_TARGETS, calc_root=P_CALC),
-           gamma_dft_definition='gamma_dft_abs = 1.8949 + delta_gamma_dft（d_aggregate.py の GAMMA_OFFSET。1.8949 は MLIP 清浄面 γ の label_offset。Δγ は DFT 同士の差）',
+           gamma_dft_definition='gamma_dft_abs = 1.8949 + delta_gamma_dft (GAMMA_OFFSET of d_aggregate.py. 1.8949 is the label_offset of the gamma of the MLIP clean surface. Δγ is a difference between DFT values)',
            target_check=target_check, a_selection=a_part, b_retention=b, c_outliers=c, per_structure=rows, per_structure_displacement=disp)
 with open(OUT, 'w', encoding='utf-8') as f:
     json.dump(res, f, indent=1, ensure_ascii=False)
     f.write('\n')
 
-# 標準出力（要約）
+# standard output (summary)
 print('targets', {k: (v.get('targets_json'), v.get('match_rounded4')) for k, v in target_check.items() if k in ('L1', 'L2', 'L3', 'L4')})
 for a in ARMS:
     for t, d in b[a].items():

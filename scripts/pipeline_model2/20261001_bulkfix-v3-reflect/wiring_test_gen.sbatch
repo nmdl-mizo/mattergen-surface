@@ -10,13 +10,13 @@
 #SBATCH --time=00:30:00
 #SBATCH --output=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/logs/wiring_test_gen_%j.out
 #SBATCH --error=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/logs/wiring_test_gen_%j.err
-# 設計図71（実装者の追加の配線確認）: gen_v3.py --wiring-test-only を、現行モデル OLDCKPT（global_step 11250・SurfaceWrappedVESDE）で6件だけ
-# 走らせ、混在 N の生成経路（collate・GuidedPredictorCorrector・SurfaceScaffoldProjector・CIF 書き出し・検査）が最後まで通ることを確かめる。
-# 出力は V3/tmp/wiring_test/（成果物ではない）。N は NUM_ATOMS 分布 V3 から抽選。環境は gen_v3_run.sbatch と同じ。
-# --time=00:30:00（D3。N=1000 ステップ・6 件で数分の見込み）。gres は SRC/scripts/c1_gen の gpuix 実績に合わせ shard:30。
+# Extra wiring check: run gen_v3.py --wiring-test-only with the existing model OLDCKPT (global_step 11250, SurfaceWrappedVESDE) for only 6 samples
+# to check that the mixed-N generation path (collate, GuidedPredictorCorrector, SurfaceScaffoldProjector, CIF writing, checks) runs to the end.
+# The output goes to V3/tmp/wiring_test/ (not a deliverable). N is drawn from the NUM_ATOMS distribution V3. The environment is the same as gen_v3_run.sbatch.
+# --time=00:30:00 (expected to take a few minutes for 1000 steps and 6 samples). gres is shard:30, following the gpuix experience of SRC/scripts/c1_gen.
 set -uo pipefail
 NFS_ROOT=${PROJECT_ROOT}
-WT="$NFS_ROOT/mattergen/.claude/worktrees/bulkfix-cell23"
+WT="$NFS_ROOT/${MATTERGEN_MODEL2}"
 VENV="$NFS_ROOT/mattergen/.venv"
 SRC="$NFS_ROOT/fcc-surface/runs/20260929_bulkfix-p2-cell24"
 RUN="$NFS_ROOT/fcc-surface/runs/20261001_bulkfix-v3-reflect"

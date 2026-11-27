@@ -6,7 +6,7 @@
  "n_train": 810,
  "min": 1.8221925904282181,
  "max": 3.4442905098950947,
- "quantile_method": "numpy.quantile 既定（linear）。t_1=q10, t_2=q50, t_4=q90, t_3=(t_2+t_4)/2",
+ "quantile_method": "numpy.quantile default (linear). t_1=q10, t_2=q50, t_4=q90, t_3=(t_2+t_4)/2",
  "arms": {
   "L1": 2.0853643209924995,
   "L2": 2.304697329565424,
@@ -55,5 +55,5 @@
   2.5517,
   2.7987
  ],
- "source": "V3/data/csv_top/train.csv の surface_energy_J_m2（γ_上面の絶対値）"
+ "source": "surface_energy_J_m2 in V3/data/csv_top/train.csv (absolute value of γ of the top surface)"
 }

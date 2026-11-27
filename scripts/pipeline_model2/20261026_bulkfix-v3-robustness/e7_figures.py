@@ -1,11 +1,11 @@
 #!/usr/bin/env python
-"""e7_figures.py — 設計図72 §3-7 図 F1〜F9（ユーザーの目視判断の材料）。paper-figures 規約（Okabe-Ito・単位つき軸・COL_2 幅・散布は rasterized）。
+"""e7_figures.py - figures F1-F9 (material for the user's visual judgement). Follows the figure conventions (Okabe-Ito, axes with units, COL_2 width, rasterized scatter).
 
-重要: この図スクリプトは judge.json・estimates.json を読まない（§9-3: 機械判定は目視の後に開示する）。中央値などは eval_samples.csv から直接計算する。
-出力: <out-dir>/F1_...〜F9_... の png と pdf（設計図72 AC-E7。skill の既定は PNG のみだが、設計図が png と pdf を要求するので pdf=True を明示）。各図に n と除外件数を書く。
-入力: eval_samples.csv（必須）、targets.json、V3/data/csv_top/train.csv（γ の分布）、現行モデルの p2_samples.csv・k4_samples.csv（F6）、
-      rediscovery の元になる split_keys.csv（F7）、split_loss.csv・val_curve.csv（F8。無ければその図は「入力なし」として作らず終了コード 3）。
-使い方（mace-mh env・CPU）: python e7_figures.py [--results-dir <dir>] [--out-dir <dir>] [--ev-root <dir>] [--only F1,F2]
+Important: this figure script does not read judge.json or estimates.json (machine verdicts are disclosed after the visual check). Medians etc. are computed directly from eval_samples.csv.
+Output: png and pdf of <out-dir>/F1_... to F9_... (the default of the style helper is PNG only, but pdf is also required, so pdf=True is given explicitly). Each figure shows n and the number of excluded samples.
+Inputs: eval_samples.csv (required), targets.json, V3/data/csv_top/train.csv (distribution of gamma), p2_samples.csv and k4_samples.csv of the existing model (F6),
+      split_keys.csv, the source of rediscovery (F7), split_loss.csv and val_curve.csv (F8; if missing, that figure is not made, reported as "no input", and the exit code is 3).
+Usage (mace-mh env, CPU): python e7_figures.py [--results-dir <dir>] [--out-dir <dir>] [--ev-root <dir>] [--only F1,F2]
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ import e3_aggregate as e3  # noqa: E402
 import e4_lib as lib  # noqa: E402
 from e4_judge import read_eval  # noqa: E402
 
-from paperfig import COL_1, COL_2, OKABE_ITO, save_fig, setup_style  # noqa: E402  （スキルの assets/paperfig.py の複写。同じ scripts/ に置いた）
+from paperfig import COL_1, COL_2, OKABE_ITO, save_fig, setup_style  # noqa: E402  (a copy of paperfig.py of the figure-style helper; placed in the same scripts/ directory)
 
 COL = {"L1": OKABE_ITO[2], "L2": OKABE_ITO[3], "L3": OKABE_ITO[5], "L4": OKABE_ITO[7], "U": "#555555"}
 LAB = {"L1": "L1 (q10)", "L2": "L2 (q50)", "L3": "L3 (mid)", "L4": "L4 (q90)", "U": "U (uncond.)"}
@@ -54,7 +54,7 @@ def ylim_shared(d, train_g):
 
 
 def tracking_fig(d, t, train_g, which, ylim, name, out_dir):
-    """F1/F2: 横軸＝腕、縦軸＝γ。非 broken の点（ジッタ）と箱ひげ、各 t_k に ±0.10 の帯、中央値の数値。broken は × で上端に件数。右に新 train の γ 分布。"""
+    """F1/F2: x axis = arm, y axis = gamma. Non-broken points (jittered) and box plots, a band of +-0.10 at each t_k, numeric medians. Broken ones are shown as x at the top with their count. The gamma distribution of the new train set on the right."""
     rng = np.random.default_rng(0)
     fig, (ax, axh) = plt.subplots(1, 2, figsize=(COL_2, COL_2 * 0.52), gridspec_kw=dict(width_ratios=[5, 1], wspace=0.03), sharey=True)
     for k, a in enumerate(ec.ARMS_L, start=1):
@@ -99,7 +99,7 @@ def tracking_fig(d, t, train_g, which, ylim, name, out_dir):
 
 def f3_pairs(d, t, out_dir, pairing):
     if pairing != "paired":
-        print("  F3: pairing != paired のため作らない（§3-7: 対解析のときだけ）")
+        print("  F3: not made because pairing != paired (only for the pair analysis)")
         return False
     L = d[d["arm"].isin(ec.ARMS_L)]
     piv = L.pivot(index="i", columns="arm", values="gamma_pre")
@@ -169,7 +169,7 @@ def f5_health(d, out_dir):
 
 
 def old_model_frame():
-    """現行モデル（SRC/results/p2_samples.csv の k1/k2/k3/unc、P4/results/k4_samples.csv の k4）。γ_rel + label_offset で絶対値にそろえる。"""
+    """Existing model (k1/k2/k3/unc from SRC/results/p2_samples.csv, k4 from P4/results/k4_samples.csv). Aligned to absolute values with gamma_rel + label_offset."""
     import json
 
     C = ec.load_consts()
@@ -258,7 +258,7 @@ def f7_rediscovery(d, results_dir, out_dir):
 def f8_overfit(results_dir, out_dir):
     p1, p2 = Path(f"{results_dir}/split_loss.csv"), Path(f"{results_dir}/val_curve.csv")
     if not (p1.exists() and p2.exists()):
-        print(f"  F8: 入力なし（{p1.name}: {p1.exists()}, {p2.name}: {p2.exists()}）。E5 の本番出力が出来てから作る")
+        print(f"  F8: no input ({p1.name}: {p1.exists()}, {p2.name}: {p2.exists()}). Make it after the production output of E5 exists")
         return False
     sl = pd.read_csv(p1)
     vc = pd.read_csv(p2)
@@ -305,10 +305,10 @@ def f9_relax(d, out_dir):
 
 
 def f10_e749(d, t, results_dir, ylim, out_dir):
-    """F10（参考・記述のみ）: 本番 epoch 664（i<64）と最終 epoch 749 の L1・L4 の γ_pre。F1 と同じ y 範囲・±0.10 の帯。中央値と broken 件数を書く。"""
+    """F10 (reference, description only): gamma_pre of L1 and L4 at the production epoch 664 (i<64) and the final epoch 749. Same y range as F1, band of +-0.10. Median and broken count are shown."""
     p = Path(f"{results_dir}/e749_samples.csv")
     if not p.exists():
-        print(f"  F10: 入力なし（{p.name}）。E1b の単点（e1b_sp.sbatch）が出来てから作る")
+        print(f"  F10: no input ({p.name}). Make it after the single points of E1b (e1b_sp.sbatch) exist")
         return False
     e7 = pd.read_csv(p)
     e7["broken_pre"] = e7["broken_pre"].astype(str).str.lower().isin(("true", "1"))
@@ -347,7 +347,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--results-dir", default=f"{ec.EV}/results")
     ap.add_argument("--out-dir", default=f"{ec.EV}/figures")
-    ap.add_argument("--ev-root", default=ec.EV, help="対の判定（prior sha）の gen/ の置き場")
+    ap.add_argument("--ev-root", default=ec.EV, help="location of gen/ for deciding pairing (prior sha)")
     ap.add_argument("--only", default="")
     args = ap.parse_args()
     setup_style()

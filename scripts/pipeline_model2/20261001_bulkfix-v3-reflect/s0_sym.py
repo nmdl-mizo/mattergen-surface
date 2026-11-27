@@ -1,15 +1,15 @@
 #!/usr/bin/env python
-"""設計図71 §3-1 段S0: 清浄な上下対称スラブ（7 層 56 原子）の緩和と gamma_clean_sym。
+"""Stage S0: relaxation of the clean, up-down symmetric slab (7 layers, 56 atoms) and gamma_clean_sym.
 
-手順（設計図71 §3-1）:
-  1. 足場 SRC/templates/N56.cif から FIXED 32 原子（z 昇順で下位 32）を取り、z で 4 層に分ける（許容 0.01 Å）。d=(z4-z1)/3。
-  2. 第 k 層（k=5,6,7）= 第 k-2 層の xy そのまま・z に 2d を足す。-> V3/s0/sym_unrelaxed.cif（56 原子、セルは足場と同一）。
-  3. 中央層（第 4 層、8 原子）を FixAtoms で固定し、残り 48 原子を MACE-MH-1（omat_pbe・float64）で BFGS 緩和（fmax 0.01、steps 1000）。
-  4. 値を V3/results/constants.json に書く（式で計算。手で丸めた値を使わない）。
-AC-S0-1〜4 の実測値は V3/results/s0_ac.json に書き、結果を標準出力へ出す。停止条件（AC-S0-2 不一致・AC-S0-4 で 1.5 未満）は
-rc=10 で終了し、constants.json を書かない（値を変えて進めない）。
+Procedure:
+  1. From the scaffold SRC/templates/N56.cif take the FIXED 32 atoms (lowest 32 in z) and split them into 4 layers by z (tolerance 0.01 A). d=(z4-z1)/3.
+  2. Layer k (k=5,6,7) = xy of layer k-2 unchanged, with 2d added to z. -> V3/s0/sym_unrelaxed.cif (56 atoms, same cell as the scaffold).
+  3. Fix the central layer (layer 4, 8 atoms) with FixAtoms and relax the remaining 48 atoms with MACE-MH-1 (omat_pbe, float64) using BFGS (fmax 0.01, steps 1000).
+  4. Write the values to V3/results/constants.json (computed by formula; no hand-rounded values).
+The measured values of the four checks are written to V3/results/s0_ac.json and the results are printed to stdout. Stop conditions (mismatch in check 2, or check 4 below 1.5) end with
+rc=10 and constants.json is not written (do not change values and proceed).
 
-使い方（mace-mh env の python・計算ノードで）:
+Usage (python of the mace-mh env, on a compute node):
   python s0_sym.py --run <V3> --src <SRC>
 """
 from __future__ import annotations
@@ -26,7 +26,7 @@ import numpy as np  # noqa: E402
 
 MU = -6.097387
 K_EV2J = 16.02176634
-E_ASYM_CLEAN = -319.66805          # SRC/relax/out_asym/shard_0/summary.csv:2（再読込して一致を確認する）
+E_ASYM_CLEAN = -319.66805          # SRC/relax/out_asym/shard_0/summary.csv:2 (re-read and checked for agreement)
 HEAD = "omat_pbe"
 MODEL = "${PROJECT_ROOT}/MatterGen_Pt_v2/02_relax/models/mace-mh-1.model"
 Z_HI_A = 22.20
@@ -43,7 +43,7 @@ def resolve(p: str) -> str:
 
 
 def layers_by_z(z: np.ndarray, tol: float) -> list[np.ndarray]:
-    """z 昇順に並べ、隣との差が tol を超えたところで層を分ける。各層の原子 index（z 昇順）を返す。"""
+    """Sort by z and split into layers wherever the gap to the neighbour exceeds tol. Return the atom indices of each layer (in ascending z)."""
     order = np.argsort(z, kind="stable")
     groups, cur = [], [order[0]]
     for i in order[1:]:
@@ -67,11 +67,11 @@ def main() -> int:
     ap.add_argument("--run", required=True)
     ap.add_argument("--src", required=True)
     ap.add_argument("--device", default="cuda")
-    ap.add_argument("--enum-cif", default=None, help="清浄スラブ緩和前 CIF（既定: SRC/enum 配下の _v0-01_a0-01_ を1件に特定）")
+    ap.add_argument("--enum-cif", default=None, help="CIF of the clean slab before relaxation (default: the single _v0-01_a0-01_ file under SRC/enum)")
     args = ap.parse_args()
     run, src = Path(resolve(args.run)), Path(resolve(args.src))
     sys.path.insert(0, str(src / "scripts"))
-    import p2_common as pc  # noqa: E402  （cif_text・compute_area を再利用。バイトコードは書かない）
+    import p2_common as pc  # noqa: E402  (reuses cif_text and compute_area; no bytecode is written)
     from ase.io import read  # noqa: E402
     from ase.constraints import FixAtoms  # noqa: E402
     from ase.optimize import BFGS  # noqa: E402
@@ -85,10 +85,10 @@ def main() -> int:
     f_const, f_ac = out_res / "constants.json", out_res / "s0_ac.json"
     for p in (f_unrel, f_rel, f_const):
         if p.exists():
-            print(f"FATAL: {p} が既に存在（上書き禁止）", file=sys.stderr)
+            print(f"FATAL: {p} already exists (overwriting is forbidden)", file=sys.stderr)
             return 2
 
-    # ---- 足場・層構成 -------------------------------------------------------------
+    # ---- scaffold and layer structure -------------------------------------------
     scaf = read(src / "templates" / "N56.cif")
     assert len(scaf) == 56 and set(scaf.get_chemical_symbols()) == {"Pt"}
     cell = scaf.cell.array.copy()
@@ -98,17 +98,17 @@ def main() -> int:
     fz = z[fixed_idx]
     lay = layers_by_z(fz, LAYER_TOL)
     assert len(lay) == 4 and all(len(g) == 8 for g in lay), [len(g) for g in lay]
-    lay = [fixed_idx[g] for g in lay]  # 足場全体での index に直す
+    lay = [fixed_idx[g] for g in lay]  # convert to indices in the whole scaffold
     zl = [float(z[g].mean()) for g in lay]
     d = (zl[3] - zl[0]) / 3.0
     spread = [float(np.ptp(z[g])) for g in lay]
     print(f"scaffold cell={cell.tolist()}")
     print(f"layers z={zl} spread={spread} d={d!r}")
     for k in range(3):
-        assert abs((zl[k + 1] - zl[k]) - d) < 5e-3, f"層間隔が等間隔でない: {zl}"
+        assert abs((zl[k + 1] - zl[k]) - d) < 5e-3, f"layer spacing is not uniform: {zl}"
 
-    new_pos = [pos[g] for g in lay]  # 第1〜4層（足場の座標そのまま）
-    for k in (4, 5, 6):  # 第5〜7層（0 始まり）= 第 k-2 層（1 始まりの k-2 = 0 始まり k-2）に 2d
+    new_pos = [pos[g] for g in lay]  # layers 1-4 (scaffold coordinates unchanged)
+    for k in (4, 5, 6):  # layers 5-7 (0-based) = layer k-2 (the 1-based k-2 equals the 0-based k-2) plus 2d
         p = new_pos[k - 2].copy()
         p[:, 2] += 2.0 * d
         new_pos.append(p)
@@ -116,7 +116,7 @@ def main() -> int:
     from ase import Atoms
     sym = Atoms("Pt56", positions=P, cell=cell, pbc=True)
     f_unrel.write_text(pc.cif_text(sym))
-    sym_u = read(f_unrel)  # 書き出し後の読み直し（以降の計算はこの構造）
+    sym_u = read(f_unrel)  # re-read after writing (later calculations use this structure)
 
     # ---- AC-S0-1 ---------------------------------------------------------------
     zz = sym_u.get_positions()[:, 2]
@@ -144,17 +144,17 @@ def main() -> int:
                        and ac1["z5_7_maxdev"] <= 1e-4 and ac1["min_dist_diff"] < 1e-6)
     print("AC-S0-1", json.dumps(ac1))
 
-    # ---- 清浄スラブ緩和前 CIF（列挙）-------------------------------------------------
+    # ---- CIF of the clean slab before relaxation (enumeration) ---------------------------------
     if args.enum_cif:
         enum_cif = Path(resolve(args.enum_cif))
     else:
         hits = sorted((src / "enum").rglob("*_v0-01_a0-01_*.cif"))
-        assert len(hits) == 1, f"清浄スラブ列挙 CIF が {len(hits)} 件: {hits}"
+        assert len(hits) == 1, f"clean-slab enumeration CIF: {len(hits)} found: {hits}"
         enum_cif = hits[0]
     print(f"enum clean cif = {enum_cif}")
     enum_atoms = read(enum_cif)
 
-    # ---- MACE 単点・緩和 -----------------------------------------------------------
+    # ---- MACE single point and relaxation -----------------------------------------------------
     import torch  # noqa: E402
     from mace.calculators import mace_mp  # noqa: E402
 
@@ -171,8 +171,8 @@ def main() -> int:
                **{"pass": bool(dE < 1e-3)})
     print("AC-S0-2", json.dumps(ac2))
     if not ac2["pass"]:
-        f_ac.write_text(json.dumps(dict(AC_S0_1=ac1, AC_S0_2=ac2, STOP="AC-S0-2 不一致"), indent=1, ensure_ascii=False))
-        print("STOP: AC-S0-2 不一致。値を変えて進めず報告する", file=sys.stderr)
+        f_ac.write_text(json.dumps(dict(AC_S0_1=ac1, AC_S0_2=ac2, STOP="check 2 mismatch"), indent=1, ensure_ascii=False))
+        print("STOP: check 2 mismatch. Report without changing values and proceeding", file=sys.stderr)
         return 10
 
     mid = lay_all[3]
@@ -204,18 +204,18 @@ def main() -> int:
                        and ac3["E_sym_lt_E_unrel"] and dz_bot * dz_top < 0)
     print("AC-S0-3", json.dumps(ac3))
 
-    # ---- 定数（式で計算。§3-0・§3-1 4.） ---------------------------------------------
+    # ---- constants (computed by formula) ---------------------------------------------
     A = pc.compute_area(sym_u)
     c_ref = float(cell[2, 2])
     z_lo_frac = float(z_top_fixed / c_ref)
     z_hi_frac = float(Z_HI_A / c_ref)
     L = z_hi_frac - z_lo_frac
-    # 足場の FIXED 最上面（z 昇順 32 原子の最大 z）
+    # topmost FIXED plane of the scaffold (maximum z of the lowest 32 atoms in z)
     fixed_top_z = float(fz.max())
     gamma_clean_sym = (E_sym - 56 * MU) / (2 * A) * K_EV2J
     gamma_unrel = (E_unrel - 56 * MU) / (2 * A) * K_EV2J
     gamma_top_asym = (E_ASYM_CLEAN - 56 * MU) / A * K_EV2J - gamma_unrel
-    gamma_asym_half = (E_ASYM_CLEAN - 56 * MU) / A / 2 * K_EV2J  # AC-S0-4 の机上値 1.9697
+    gamma_asym_half = (E_ASYM_CLEAN - 56 * MU) / A / 2 * K_EV2J  # hand-calculated value 1.9697
     ac4 = dict(gamma_clean_sym=gamma_clean_sym, limit=1.9697, desk_asym_half=gamma_asym_half,
                gamma_clean_sym_lt_limit=bool(gamma_clean_sym < 1.9697), ge_1p5=bool(gamma_clean_sym >= 1.5))
     ac4["pass"] = bool(ac4["gamma_clean_sym_lt_limit"] and ac4["ge_1p5"])
@@ -231,12 +231,12 @@ def main() -> int:
         gamma_clean_sym=gamma_clean_sym, gamma_unrel=gamma_unrel, gamma_top_asym=gamma_top_asym,
         gamma_top_asym_minus_clean_sym=gamma_top_asym - gamma_clean_sym,
         model=MODEL, head=HEAD, dtype="float64", date=time.strftime("%Y-%m-%dT%H:%M:%S"),
-        source="s0_sym.py（設計図71 §3-0・§3-1）。A はセルから計算した全桁（desk 値 88.603316 は丸め）",
+        source="s0_sym.py. A is the full-precision value computed from the cell (the hand-calculated value 88.603316 is rounded)",
     )
     ac4_stop = (gamma_clean_sym < 1.5)
     f_ac.write_text(json.dumps(dict(AC_S0_1=ac1, AC_S0_2=ac2, AC_S0_3=ac3, AC_S0_4=ac4), indent=1, ensure_ascii=False))
     if ac4_stop:
-        print("STOP: AC-S0-4 gamma_clean_sym < 1.5。値を変えて進めず報告する", file=sys.stderr)
+        print("STOP: gamma_clean_sym < 1.5. Report without changing values and proceeding", file=sys.stderr)
         return 10
     f_const.write_text(json.dumps(consts, indent=1, ensure_ascii=False))
     print("CONSTANTS", json.dumps(consts))

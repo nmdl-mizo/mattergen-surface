@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""epa_dist_train_vs_uncond: 学習349構造 vs 無条件生成(緩和前)のfacet別EPA分布重ね。
+"""epa_dist_train_vs_uncond: overlay of the per-facet EPA distributions of the 349 training structures vs unconditional generation (before relaxation).
 
-物理コピー元（読み取り専用の指示済み参照元。改修）:
+Physical copy source (a read-only designated reference source; adapted):
   make_F1new_uncond_prerelax.py
 
-方針(旧スクリプトの背景踏襲): 学習349構造はMACE緩和後構造であり、MatterGenは
-緩和後分布を学習している。モデル出力そのものと比較すべきは緩和前(prerelax)の
-生成構造であるため、生成側はUNCOND_PRE(08_epa_raw/epa_raw.csv, cond=uncond)の
-EPA(緩和前)を用いる。facetはUNCOND_PRE自体には含まれないため、POST(facet)を
-(id,cond)で結合して付与する（設計図29 §2registered dataのみ使用）。
+Policy (follows the background of the old script): the 349 training structures are structures after MACE relaxation, and MatterGen
+has learned the distribution after relaxation. What should be compared with the model output itself is the generated
+structures before relaxation (prerelax), so on the generation side the EPA (before relaxation) of UNCOND_PRE (08_epa_raw/epa_raw.csv, cond=uncond)
+is used. The facet is not contained in UNCOND_PRE itself, so the facet of POST is
+joined by (id,cond) and attached (only the registered data are used).
 
-母集団定義（旧スクリプトの母集団定義を踏襲。設計図29 §3.1の指示どおり数値ファイルに明記）:
-  1) cond==uncond の全行(1,024)
-  2) n_nonPt>0（非純Pt）を除外
-  3) 残りをPOSTの facet と (id,cond) 結合。結合できない行(=relax/reconstruct未完走)は除外
+Population definition (follows that of the old script; stated in the numbers file as instructed):
+  1) all rows with cond==uncond (1,024)
+  2) exclude n_nonPt>0 (not pure Pt)
+  3) join the rest with the facet of POST by (id,cond). Rows that cannot be joined (= relax/reconstruct not completed) are excluded
 
 Design reference: docs/design/29_paper_figures_graphs.md §3.1
 """
@@ -56,7 +56,7 @@ def compute(dfs: dict[str, Any]) -> dict[str, Any]:
     joined_valid = joined.dropna(subset=["facet"]).copy()
     n_used = int(len(joined_valid))
 
-    # 保存則(figure固有sanity): n_pure == n_used + n_missing_facet
+    # conservation law (a sanity check specific to the figure): n_pure == n_used + n_missing_facet
     conservation_ok = (n_pure == n_used + n_missing_facet) and (n_uncond_total == n_pure + n_excl_nonpt)
 
     gen_by_facet = by_facet_dict(joined_valid, "EPA")
@@ -69,7 +69,7 @@ def compute(dfs: dict[str, Any]) -> dict[str, Any]:
         "sources": {
             "TRAIN": "04_dataset/output/dataset.csv",
             "UNCOND_PRE": "08_epa_raw/output/<gen_id>/epa_raw.csv (cond=uncond)",
-            "POST": "10_evaluate/output/<gen_id>/post_relax_epa.csv (facet結合元)",
+            "POST": "10_evaluate/output/<gen_id>/post_relax_epa.csv (facet join source)",
         },
         "xlim": list(XLIM),
         "binwidth": BINWIDTH,
@@ -90,8 +90,8 @@ def compute(dfs: dict[str, Any]) -> dict[str, Any]:
             "by_facet_std": {fc: (float(np.std(gen_by_facet[fc])) if len(gen_by_facet[fc]) else None) for fc in FACETS},
         },
         "population_note": (
-            "母集団定義(旧スクリプト踏襲): cond=uncond全行 -> n_nonPt>0除外(非純Pt) -> "
-            "POSTとの(id,cond)facet結合に失敗した行(relax/reconstruct未完走)を除外。"
+            "population definition (follows the old script): all rows with cond=uncond -> exclude n_nonPt>0 (not pure Pt) -> "
+            "exclude the rows for which the (id,cond) facet join with POST failed (relax/reconstruct not completed)."
         ),
     }
 

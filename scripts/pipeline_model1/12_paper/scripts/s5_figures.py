@@ -1,18 +1,18 @@
 #!/usr/bin/env python3
-"""Stage 12 (12_paper) substage s5: 論文グラフ系図版8内容の生成。
+"""Stage 12 (12_paper) substage s5: generation of the 8 contents of the paper graph figures.
 
-`runner.py --stage 12_paper -- --substage s5` から呼び出す（直接実行禁止・
-プロジェクトCLAUDE.md実行規律）。生成する内容:
-  初版6内容: epa_dist_train_vs_uncond / facet_composition_by_target / ridgeline_alltgt /
+It is called from `runner.py --stage 12_paper -- --substage s5` (direct execution prohibited;
+project execution rules). The contents generated:
+  first 6 contents: epa_dist_train_vs_uncond / facet_composition_by_target / ridgeline_alltgt /
   ridgeline_transition / novelty_rates / rmsd_dist(+rmsd_dist_cdf)
-  r2追補2内容（設計図29 §3.2b, 2026-08-17）: dft_parity / dft_novel_validation
-  （DFT検証系。11_dft/output/<gen_id>/dft_epa_{D,healed,V}.csv と
-  12_paper/output/dft_validation_<gen_id>.json が入力）
+  2 contents added later: dft_parity / dft_novel_validation
+  (DFT validation series. The inputs are 11_dft/output/<gen_id>/dft_epa_{D,healed,V}.csv and
+  12_paper/output/dft_validation_<gen_id>.json)
 
-整合検査 F1〜F6（設計図29 §3.4, §3.2b）を全実行し、1つでもFAILなら出力を書かずexit≠0
-にする。あわせてLESSONS C12（必ず落ちる入力で落ちるか）/C13（必ず通るべき入力で通るか、
-および facet全行"111"化の退化検算）をtmp/配下の一時破壊コピーで実測し
-`tmp/verify_s5_figs_probe.json` として記録する（設計図29 §5 G-29-2/G-29-3、§3.2b F6分）。
+All consistency checks F1-F6 are run, and if even one FAILs no output is written and the exit code is non-zero.
+In addition, the instrument calibration of C12 (does it fail on an input that must fail?) / C13 (does it pass on an input that must pass,
+and the degenerate check with all facet rows set to "111") is measured with temporary destroyed copies under tmp/ and
+recorded as `tmp/verify_s5_figs_probe.json`.
 
 Design reference: docs/design/29_paper_figures_graphs.md §3, §3.2b, §5, §6
 """
@@ -46,7 +46,7 @@ PROBE_JSON_PATH = PROJECT_ROOT / "tmp" / "verify_s5_figs_probe.json"
 
 
 # ---------------------------------------------------------------------------
-# yaml注入パラメータの取得・相互整合チェック
+# retrieval of the yaml-injected parameters and a mutual consistency check
 # ---------------------------------------------------------------------------
 
 
@@ -67,7 +67,7 @@ def _load_figs_config(config: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# F5: 独立再集計（各図numbers.jsonのn合計系の値をソースCSVから再計算し突合）
+# F5: independent recomputation (recompute the sums of n etc. in the numbers.json of each figure from the source CSVs and cross-check)
 # ---------------------------------------------------------------------------
 
 
@@ -75,7 +75,7 @@ def run_f5_independent_recompute(gen_id: str, all_numbers: dict[str, Any]) -> di
     paths = common.data_paths(gen_id)
     mismatches: dict[str, Any] = {}
 
-    # 1) TRAIN facet別件数
+    # 1) TRAIN per-facet counts
     train_fresh = pd.read_csv(paths["TRAIN"])
     train_fresh["facet"] = train_fresh["facet"].astype(int).astype(str)
     recompute_train = {fc: int((train_fresh["facet"] == fc).sum()) for fc in common.FACETS}
@@ -83,7 +83,7 @@ def run_f5_independent_recompute(gen_id: str, all_numbers: dict[str, Any]) -> di
     if recompute_train != original_train:
         mismatches["train_facet_counts"] = {"recomputed": recompute_train, "original": original_train}
 
-    # 2) POST ターゲット別行数
+    # 2) POST per-target row counts
     post_fresh = pd.read_csv(paths["POST"])
     targets = all_numbers["facet_composition_by_target"]["targets_ev"]
     recompute_post_n = {
@@ -93,7 +93,7 @@ def run_f5_independent_recompute(gen_id: str, all_numbers: dict[str, Any]) -> di
     if recompute_post_n != original_post_n:
         mismatches["post_n_by_target"] = {"recomputed": recompute_post_n, "original": original_post_n}
 
-    # 3) NOV_PRE/NOV_POST の cond=uncond novel件数
+    # 3) number of novel at cond=uncond of NOV_PRE/NOV_POST
     nov_pre_fresh = pd.read_csv(paths["NOV_PRE"])
     nov_post_fresh = pd.read_csv(paths["NOV_POST"])
 
@@ -113,7 +113,7 @@ def run_f5_independent_recompute(gen_id: str, all_numbers: dict[str, Any]) -> di
     if recompute_f3a_post != orig_post:
         mismatches["f3a_post_uncond"] = {"recomputed": recompute_f3a_post, "original": orig_post}
 
-    # 4) RMSD novel/non-novel 2群のn
+    # 4) n of the two groups RMSD novel/non-novel
     rmsd_fresh = pd.read_csv(paths["RMSD_RAW"])
     nov_post_sub = nov_post_fresh[["id", "cond", "novel"]].copy()
     nov_post_sub["novel"] = nov_post_sub["novel"].astype(str).map({"True": True, "False": False})
@@ -132,12 +132,12 @@ def run_f5_independent_recompute(gen_id: str, all_numbers: dict[str, Any]) -> di
 
 
 # ---------------------------------------------------------------------------
-# F6（設計図29 §3.2b追補）: DFT検証図の整合検査。
-# (a) 各トラックの点数(dft_epa_<track>.csvのstatus==converged行数)
-#     == stats JSON(dft_validation_<gen_id>.json)のn_converged == yaml(paper.dft_validation.expected_n)
-# (b) structures_D行数 == yaml(paper.dft_validation.novelty_expected_n)
-# (c) dft_parityの注記(MAE/CI/n)がdft_validation JSONのtranscription値とバイト同値
-#     （再計算・再丸め禁止。設計図29 §3.2b）
+# F6: consistency check of the DFT validation figures.
+# (a) number of points of each track (the number of rows with status==converged in dft_epa_<track>.csv)
+#     == n_converged of the stats JSON (dft_validation_<gen_id>.json) == yaml (paper.dft_validation.expected_n)
+# (b) number of rows of structures_D == yaml (paper.dft_validation.novelty_expected_n)
+# (c) the annotation (MAE/CI/n) of dft_parity is byte-equal to the transcription values of the dft_validation JSON
+#     (no recomputation or re-rounding)
 # ---------------------------------------------------------------------------
 
 
@@ -188,7 +188,7 @@ def run_f6_dft_consistency(
 
 
 # ---------------------------------------------------------------------------
-# メイン計算パス（全図をメモリ上で計算・全検査PASSを確認してから書き出す）
+# main computation path (compute all figures in memory, confirm that all checks PASS, then write out)
 # ---------------------------------------------------------------------------
 
 
@@ -222,7 +222,7 @@ def _compute_all(
     f5 = run_f5_independent_recompute(cfg["gen_id"], all_numbers)
     f6 = run_f6_dft_consistency(dft_dfs, cfg_dft, all_numbers["dft_parity"]["per_track"])
 
-    # content_name -> このcontentのnumbers.jsonに埋め込む "checks" 辞書
+    # content_name -> the "checks" dict to be embedded in the numbers.json of this content
     checks_by_content: dict[str, dict[str, Any]] = {
         "epa_dist_train_vs_uncond": {
             "F1_row_counts": f1, "F5_independent_recompute": f5, "F6_dft_consistency": f6,
@@ -309,7 +309,7 @@ def _write_outputs(computed: dict[str, Any], gen_id: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# C12（必ず落ちる入力）/ C13（必ず通るべき入力＋退化検算）probe
+# C12 (input that must fail) / C13 (input that must pass + degenerate check) probe
 # ---------------------------------------------------------------------------
 
 
@@ -347,7 +347,7 @@ def run_probes(
     dft_paths = common.dft_data_paths(cfg["gen_id"], list(cfg_dft["tracks"]))
     c12: list[dict[str, Any]] = []
 
-    # --- probe 1: TRAIN 1行削除 -> F1 + F5(train facet counts) ---
+    # --- probe 1: delete one row of TRAIN -> F1 + F5 (train facet counts) ---
     p1 = TMP_PROBE_DIR / "dataset_row_deleted.csv"
     _corrupt_row_deleted(paths["TRAIN"], p1)
     try:
@@ -356,7 +356,7 @@ def run_probes(
         dfs_c1["TRAIN"] = train_corrupted
         f1_c = common.check_f1_row_counts(dfs_c1)
         c12.append({
-            "check_id": "F1", "corruption": "TRAIN(dataset.csv) 1行削除",
+            "check_id": "F1", "corruption": "one row of TRAIN (dataset.csv) deleted",
             "expected": "FAIL", "observed": ("PASS" if f1_c["ok"] else "FAIL"), "detail": f1_c,
         })
         train_fresh = pd.read_csv(p1)
@@ -365,17 +365,17 @@ def run_probes(
         original_train = computed["all_numbers"]["epa_dist_train_vs_uncond"]["train"]["by_facet_n"]
         f5_c_ok = recompute_train == original_train
         c12.append({
-            "check_id": "F5", "corruption": "TRAIN(dataset.csv) 1行削除後のfacet別件数をnumbers.jsonと突合",
+            "check_id": "F5", "corruption": "per-facet counts after deleting one row of TRAIN (dataset.csv) were cross-checked with numbers.json",
             "expected": "FAIL", "observed": ("PASS" if f5_c_ok else "FAIL"),
             "detail": {"recomputed": recompute_train, "original": original_train},
         })
     except common.InputIntegrityError as e:
         c12.append({
-            "check_id": "F1", "corruption": "TRAIN(dataset.csv) 1行削除",
+            "check_id": "F1", "corruption": "one row of TRAIN (dataset.csv) deleted",
             "expected": "FAIL", "observed": "FAIL", "detail": {"raised": True, "error": str(e)},
         })
 
-    # --- probe 2: POST facet 1行を112に書換 -> ローダのfacet許容値検査(C1) ---
+    # --- probe 2: rewrite one POST facet row to 112 -> facet allowed-value check of the loader ---
     p2 = TMP_PROBE_DIR / "post_relax_epa_facet112.csv"
     _corrupt_facet_invalid(paths["POST"], p2)
     try:
@@ -384,11 +384,11 @@ def run_probes(
     except common.InputIntegrityError as e:
         observed2, detail2 = "FAIL", {"raised": True, "error": str(e)}
     c12.append({
-        "check_id": "load_post_facet_allowlist", "corruption": "POST facet 1行を112に書換",
+        "check_id": "load_post_facet_allowlist", "corruption": "one POST facet row rewritten to 112",
         "expected": "FAIL", "observed": observed2, "detail": detail2,
     })
 
-    # --- probe 3: NOV_PRE(cond=uncond) 1行削除 -> F3(novelty_rates cross-ref) ---
+    # --- probe 3: delete one row of NOV_PRE (cond=uncond) -> F3 (novelty_rates cross-ref) ---
     p3 = TMP_PROBE_DIR / "novelty_unique_prerelax_row_deleted.csv"
     _corrupt_row_deleted(paths["NOV_PRE"], p3, cond_filter="uncond")
     nov_pre_corrupted = common.load_novelty(p3, allow_null_facet=True)
@@ -397,11 +397,11 @@ def run_probes(
     r5_c = fig_novelty_rates.compute(dfs_c3)
     f3_c = r5_c["checks"]["F3_novelty_rate_bounds"]
     c12.append({
-        "check_id": "F3", "corruption": "NOV_PRE(cond=uncond) 1行削除",
+        "check_id": "F3", "corruption": "one row of NOV_PRE (cond=uncond) deleted",
         "expected": "FAIL", "observed": ("PASS" if f3_c["ok"] else "FAIL"), "detail": f3_c,
     })
 
-    # --- probe 4: NOV_POST(cond=epa_-4.9) 1行削除 -> F2(facet_composition cross-ref) + F4(rmsd merge) ---
+    # --- probe 4: delete one row of NOV_POST (cond=epa_-4.9) -> F2 (facet_composition cross-ref) + F4 (rmsd merge) ---
     p4 = TMP_PROBE_DIR / "novelty_unique_postrelax_row_deleted.csv"
     _corrupt_row_deleted(paths["NOV_POST"], p4, cond_filter="epa_-4.9")
     nov_post_corrupted = common.load_novelty(p4, allow_null_facet=False)
@@ -410,17 +410,17 @@ def run_probes(
     r2_c = fig_facet_composition_by_target.compute(dfs_c4)
     f2_c = r2_c["checks"]["F2_facet_conservation"]
     c12.append({
-        "check_id": "F2", "corruption": "NOV_POST(cond=epa_-4.9) 1行削除",
+        "check_id": "F2", "corruption": "one row of NOV_POST (cond=epa_-4.9) deleted",
         "expected": "FAIL", "observed": ("PASS" if f2_c["ok"] else "FAIL"), "detail": f2_c,
     })
     r6_c = fig_rmsd_dist.compute(dfs_c4)
     f4_c = r6_c["checks"]["F4_rmsd_merge_conservation"]
     c12.append({
-        "check_id": "F4", "corruption": "NOV_POST(cond=epa_-4.9) 1行削除",
+        "check_id": "F4", "corruption": "one row of NOV_POST (cond=epa_-4.9) deleted",
         "expected": "FAIL", "observed": ("PASS" if f4_c["ok"] else "FAIL"), "detail": f4_c,
     })
 
-    # --- probe 5: dft_epa_D.csv 1行削除 -> F6(per-track点数のcross-ref。設計図29 §3.2b) ---
+    # --- probe 5: delete one row of dft_epa_D.csv -> F6 (cross-ref of the per-track point counts) ---
     p6 = TMP_PROBE_DIR / "dft_epa_D_row_deleted.csv"
     _corrupt_row_deleted(dft_paths["DFT_EPA_D"], p6)
     dft_d_corrupted = common.load_dft_epa(p6)
@@ -428,11 +428,11 @@ def run_probes(
     dft_dfs_c6["D"] = dft_d_corrupted
     f6_c = run_f6_dft_consistency(dft_dfs_c6, cfg_dft, computed["all_numbers"]["dft_parity"]["per_track"])
     c12.append({
-        "check_id": "F6", "corruption": "dft_epa_D.csv 1行削除",
+        "check_id": "F6", "corruption": "one row of dft_epa_D.csv deleted",
         "expected": "FAIL", "observed": ("PASS" if f6_c["ok"] else "FAIL"), "detail": f6_c,
     })
 
-    # --- C13: 実入力(無改変)で全PASS ---
+    # --- C13: all PASS on the real input (unmodified) ---
     c13_real_pass = {
         "expected": "PASS",
         "observed": "PASS" if computed["all_ok"] else "FAIL",
@@ -444,7 +444,7 @@ def run_probes(
         },
     }
 
-    # --- C13: 退化検算(POST facet全行"111"化) -> F2成立・全ターゲット100%"111" ---
+    # --- C13: degenerate check (all POST facet rows set to "111") -> F2 holds and all targets are 100% "111" ---
     p5 = TMP_PROBE_DIR / "post_relax_epa_facet_all_111.csv"
     _corrupt_facet_all_111(paths["POST"], p5)
     post_all111 = common.load_post(p5)
@@ -474,7 +474,7 @@ def run_probes(
 
 
 # ---------------------------------------------------------------------------
-# エントリポイント
+# entry point
 # ---------------------------------------------------------------------------
 
 
@@ -494,21 +494,21 @@ def run(config: dict[str, Any]) -> None:
         dfs = common.load_all(gen_id)
         dft_dfs = common.load_all_dft(gen_id, list(cfg_dft["tracks"]))
     except common.InputIntegrityError as e:
-        sys.exit(f"ERROR (silent-fallback禁止・C1): {e}")
+        sys.exit(f"ERROR (no silent fallback): {e}")
 
     computed = _compute_all(dfs, dft_dfs, cfg, cfg_dft)
 
-    print("=== F1 (行数実測確認) ===")
+    print("=== F1 (measured confirmation of row counts) ===")
     print(json.dumps(computed["f1"], ensure_ascii=False))
     print("=== module checks ===")
     for tag, checks in computed["module_checks"].items():
         for name, v in checks.items():
             print(f"  {tag}.{name}: ok={v['ok']}")
-    print(f"=== F5 (独立再集計): ok={computed['f5']['ok']} ===")
-    print(f"=== F6 (DFT検証図の整合検査): ok={computed['f6']['ok']} ===")
+    print(f"=== F5 (independent recomputation): ok={computed['f5']['ok']} ===")
+    print(f"=== F6 (consistency check of the DFT validation figures): ok={computed['f6']['ok']} ===")
 
     if not computed["all_ok"]:
-        sys.exit("ERROR (G-29-1 FAIL): F1-F6 checks not all PASS. 出力を書かず停止する。")
+        sys.exit("ERROR (G-29-1 FAIL): F1-F6 checks not all PASS. Writing of outputs is stopped.")
 
     _write_outputs(computed, gen_id)
 
@@ -520,7 +520,7 @@ def run(config: dict[str, Any]) -> None:
 
     n_c12_fail_as_expected = sum(1 for r in probe["c12"] if r["observed"] == "FAIL")
     print(
-        f"=== C12/C13 probe: {n_c12_fail_as_expected}/{len(probe['c12'])} 破壊入力がFAIL(期待通り), "
+        f"=== C12/C13 probe: {n_c12_fail_as_expected}/{len(probe['c12'])} destroyed inputs FAIL (as expected), "
         f"C13 real_input_all_pass={probe['c13']['real_input_all_pass']['observed']}, "
         f"C13 degenerate={probe['c13']['degenerate_facet_all_111']['observed']} ==="
     )

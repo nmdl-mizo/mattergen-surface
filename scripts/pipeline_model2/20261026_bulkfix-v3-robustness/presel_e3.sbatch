@@ -5,10 +5,10 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=24000M
-# 設計図99 §3-D-1: 2d の選定入力（s43 の緩和後 eval_samples.csv）を a_judge より前に作るための前段集計。
-# e3_aggregate.py だけを別の出力先 gen_s43/results_presel に向けて走らせる。gen_s43/results（judge の出力先）には書かない。
-# e3_aggregate.py は ref-dir/n_seq.csv を読む（ev/results/n_seq.csv が無いとき）。$RUN/results に n_seq.csv は無いので、
-# $RUN/results へのリンク＋gen_s43/n_seq.csv の複写を並べた参照ディレクトリ results_presel_ref を作って --ref-dir に渡す（judge が results/n_seq.csv に gen_s43/n_seq.csv を複写するのと同じ入力）。
+# Preliminary aggregation to create the selection input (eval_samples.csv after relaxation of s43) before a_judge.
+# Run only e3_aggregate.py with a different output location gen_s43/results_presel. Nothing is written to gen_s43/results (the output of judge).
+# e3_aggregate.py reads ref-dir/n_seq.csv (when ev/results/n_seq.csv is absent). There is no n_seq.csv in $RUN/results, so
+# a reference directory results_presel_ref is made that holds links into $RUN/results plus a copy of gen_s43/n_seq.csv, and passed to --ref-dir (the same input as when judge copies gen_s43/n_seq.csv to results/n_seq.csv).
 set -uo pipefail
 NFS=${PROJECT_ROOT}
 RUN=$NFS/fcc-surface/runs/20261026_bulkfix-v3-robustness

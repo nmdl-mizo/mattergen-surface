@@ -1,4 +1,4 @@
-"""合成の E1b 入力（EV/tmp/synth/gen_e749・sp_e749。e1b_collect.py と F10 のドライラン用。成果物ではない）: synth の L1・L4 の i<64 を複写し、単点エネルギーに N(0, 0.05²) eV を足す。"""
+"""Synthetic E1b input (EV/tmp/synth/gen_e749 and sp_e749; for the dry runs of e1b_collect.py and F10; not a deliverable): copy i<64 of L1 and L4 of synth and add N(0, 0.05^2) eV to the single-point energies."""
 import shutil, sys
 from pathlib import Path
 sys.dont_write_bytecode = True

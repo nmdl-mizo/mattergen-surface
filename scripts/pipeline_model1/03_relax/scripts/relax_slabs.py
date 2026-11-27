@@ -1,28 +1,28 @@
 #!/usr/bin/env python3
 """Stage 3: MACE relaxation of Stage 2 representative slabs.
 
-移植元: ${PROJECT_ROOT}/MatterGen_Pt_v2/02_relax/scripts/relax_slabs.py
-移植先: pt-surface-model-for-paper 03_relax（Stage 3）
-移植時の変更（docs/design/01_pipeline_redesign_strategy.md §3 Stage 3 準拠）:
-- 全パラメータ（nfix/fmax/optimizer/cell_filter/head/model等）を pipeline.yaml の
-  relax セクション + external.mace_model から yaml 注入に統一（D5, C1の温床除去）。
-  CLIデフォルト値は持たない（--nfix/--fmax はコマンドラインで上書き不可）
-- nfix=45 を全構造（sym/asym問わず）に統一適用（D1。旧は sym=36/asym=45 の不統一）
-- 入力ディレクトリを 02_dedup/output/ の代表CIF群（*_groups.csv の representative 列、
-  重複排除）に変更。旧の --filelist/--facet 直接指定方式は廃止
-- 出力ディレクトリを 03_relax/output/ に変更
-- converged=False 構造の物理隔離: 収束構造は 03_relax/output/converged/、非収束構造は
-  03_relax/output/nonconverged/ へ分離出力する（W4の構造的解消）。下流ステージは
-  converged/ のみを参照する
-- MACEモデルパス・headは config["external"]["mace_model"] から読む
-  （<FILL>のときは mace_mp() のデフォルトモデルへフォールバック。00_raw/scripts/run.py と同方式）
-- cell_drift は変わらず自己検証し、relax_summary.csv に記録する
+Ported from: ${PROJECT_ROOT}/MatterGen_Pt_v2/02_relax/scripts/relax_slabs.py
+Ported to: the fragment-cell model pipeline, stage 03_relax
+Changes made when porting:
+- All parameters (nfix/fmax/optimizer/cell_filter/head/model etc.) are injected from yaml, from the relax section of
+  pipeline.yaml + external.mace_model (removes a source of stale defaults).
+  No CLI defaults are held (--nfix/--fmax cannot be overridden on the command line)
+- nfix=45 is applied uniformly to all structures (sym/asym alike; the old version used inconsistent values, sym=36/asym=45)
+- The input directory is changed to the representative CIFs of 02_dedup/output/ (the representative column of *_groups.csv,
+  deduplicated). The old direct --filelist/--facet specification is abolished
+- The output directory is changed to 03_relax/output/
+- Physical isolation of converged=False structures: converged structures are written to 03_relax/output/converged/ and non-converged ones to
+  03_relax/output/nonconverged/ separately. Downstream stages refer only to
+  converged/
+- The MACE model path and head are read from config["external"]["mace_model"]
+  (when <FILL>, fall back to the default model of mace_mp(); same approach as 00_raw/scripts/run.py)
+- cell_drift is still self-verified and recorded in relax_summary.csv
 
-使い方:
+Usage:
   python relax_slabs.py --config <pipeline.yaml> [--device cuda|cpu] [--limit N] [--shard i/N]
 
-入力: 02_dedup/output/{facet}_groups.csv の representative 列（重複排除・facet横断で結合）。
-出力: 03_relax/output/converged/<stem>_relaxed.cif, 03_relax/output/nonconverged/<stem>_relaxed.cif,
+Input: the representative column of 02_dedup/output/{facet}_groups.csv (deduplicated; joined across facets).
+Output: 03_relax/output/converged/<stem>_relaxed.cif, 03_relax/output/nonconverged/<stem>_relaxed.cif,
       03_relax/output/relax_summary.csv
 """
 from __future__ import annotations
@@ -57,7 +57,7 @@ def load_config(config_path: str) -> dict[str, Any]:
 
 
 def resolve_mace_model(mace_model_cfg: dict[str, Any]) -> str | None:
-    """00_raw/scripts/run.py と同方式: <FILL>未登録時はmace_mp()デフォルトへフォールバック。"""
+    """Same approach as 00_raw/scripts/run.py: when <FILL> is unregistered, fall back to the mace_mp() default."""
     path = mace_model_cfg.get("path")
     if path is None or path == "<FILL>":
         print(
@@ -77,8 +77,8 @@ def load_calc(config: dict[str, Any], device: str):
 
 
 def collect_representative_cifs() -> list[str]:
-    """02_dedup/output/{facet}_groups.csv の representative 列を facet横断で集め、
-    重複を除いてソート順固定で返す（決定的処理）。
+    """Collect the representative column of 02_dedup/output/{facet}_groups.csv across facets,
+    remove duplicates and return them in a fixed sorted order (deterministic processing).
     """
     dedup_dir = PROJECT_ROOT / "02_dedup" / "output"
     reps: set[str] = set()
@@ -90,7 +90,7 @@ def collect_representative_cifs() -> list[str]:
 
 
 def _fmax_free(a, fix_idx: np.ndarray) -> float:
-    """制約反映後の可動原子群の最大力成分ノルム。"""
+    """Maximum force-component norm of the movable atoms after applying the constraints."""
     f = a.get_forces()
     free = np.ones(len(a), dtype=bool)
     free[fix_idx] = False
@@ -105,31 +105,31 @@ def relax_one(
     bfgs_steps: int,
     fire_steps: int,
 ) -> tuple[Any, float, float, int, bool, float, str]:
-    """統一緩和オペレータ。位置のみ・下層n_fix固定（z昇順）・セル固定（cell filterなし）。
+    """Unified relaxation operator. Positions only, lower n_fix layers fixed (ascending z), cell fixed (no cell filter).
 
-    optimizer は pipeline.yaml の relax.optimizer=[BFGS, FIRE] に対応する
-    「BFGS → 未収束ならFIREをBFGS終点から継続」方式（旧opt_mode="bfgs+fire"相当、既定運用）。
-    戻り値: (atoms, energy_eV, fmax_final, nsteps, converged, cell_drift_A, opt_used)
+    optimizer corresponds to relax.optimizer=[BFGS, FIRE] of pipeline.yaml:
+    "BFGS -> if not converged, continue with FIRE from the BFGS end point" (equivalent to the old opt_mode="bfgs+fire", the default operation).
+    Returns: (atoms, energy_eV, fmax_final, nsteps, converged, cell_drift_A, opt_used)
     """
     a = read(path)
     z = a.get_positions()[:, 2]
-    fix_idx = np.argsort(z)[:n_fix]  # z昇順で下位 n_fix を固定
+    fix_idx = np.argsort(z)[:n_fix]  # fix the lowest n_fix atoms in ascending z
     a.set_constraint(FixAtoms(indices=fix_idx))
     a.calc = calc
     cell0 = a.cell.array.copy()
 
-    opt = BFGS(a, logfile=None)  # cell filter なし = セル固定
+    opt = BFGS(a, logfile=None)  # no cell filter = fixed cell
     opt.run(fmax=fmax, steps=bfgs_steps)
     nsteps, opt_used = opt.nsteps, "bfgs"
     if _fmax_free(a, fix_idx) > fmax:
-        # BFGSが未収束(振動) → 同じ原子からFIRE継続
+        # BFGS did not converge (oscillation) -> continue with FIRE from the same atoms
         optf = FIRE(a, logfile=None)
         optf.run(fmax=fmax, steps=fire_steps)
         nsteps += optf.nsteps
         opt_used = "bfgs+fire"
 
     fmax_fin = _fmax_free(a, fix_idx)
-    cell_drift = float(np.abs(a.cell.array - cell0).max())  # セル不変の確認(0のはず)
+    cell_drift = float(np.abs(a.cell.array - cell0).max())  # check that the cell is unchanged (should be 0)
     converged = fmax_fin <= fmax
     return a, float(a.get_potential_energy()), fmax_fin, nsteps, converged, cell_drift, opt_used
 
@@ -138,8 +138,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Stage 3: MACE relaxation of dedup representatives")
     ap.add_argument("--config", required=True, help="pipeline.yaml path")
     ap.add_argument("--device", default="cuda", choices=["cuda", "cpu"])
-    ap.add_argument("--limit", type=int, default=0, help="テスト用: 先頭N件のみ")
-    ap.add_argument("--shard", default="", help='"i/N" でSLURMアレイ分割(round-robin)')
+    ap.add_argument("--limit", type=int, default=0, help="for testing: only the first N entries")
+    ap.add_argument("--shard", default="", help='split into a SLURM array by "i/N" (round-robin)')
     args = ap.parse_args()
 
     config = load_config(args.config)
@@ -235,7 +235,7 @@ def main() -> None:
     fout.close()
 
     print(
-        f"DONE {len(paths)}件 converged={n_conv} nonconverged={n_nonconv} err={n_err} "
+        f"DONE {len(paths)} structures converged={n_conv} nonconverged={n_nonconv} err={n_err} "
         f"{time.time() - t0:.1f}s -> {out_dir}"
     )
 

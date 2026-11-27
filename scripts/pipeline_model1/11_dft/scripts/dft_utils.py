@@ -4,29 +4,29 @@
 Used by make_inputs.py (prep) and collect.py (collect), and invoked as a
 CLI from the array task script (11_dft/jobs/task_relax_sp.sh) for the two
 operations that must run on the compute node during the SLURM job itself:
-counting ionic steps (NSW-exhaustion check, design 14 §3-0-4) and writing
-the per-task completion marker (design 14 §3-2 point 5, §5b(i)/A21-equiv).
+counting ionic steps (NSW-exhaustion check) and writing
+the per-task completion marker.
 
 Design reference: docs/design/14_stage11_dft.md.
 
-固定原子集合の定義について（設計図14 §3-2 点4b）:
-`fixed_atom_indices()` は `10_evaluate/scripts/relax_generated.py:157`
-(`fix_idx = np.argsort(z)[:nfix]`) と完全に同一の定義をコピーする
-（設計図が許容する「定義をコピーする場合は出典行番号をコメントに書く」を
-採用。relax_generated.py は import すると struct_utils 等の重い依存を
-連鎖させるため、1行の numpy 式を直接コピーする方を選んだ）。
+Definition of the fixed atom set:
+`fixed_atom_indices()` copies exactly the same definition as `10_evaluate/scripts/relax_generated.py:157`
+(`fix_idx = np.argsort(z)[:nfix]`)
+(the design allows copying a definition if the source line number is written in a comment,
+and that is adopted. Importing relax_generated.py would chain heavy dependencies such as
+struct_utils, so a direct copy of the one-line numpy expression was chosen).
 
-収束判定の実体パースについて（LESSONS C2 / 設計図14 §5b(ii)）:
-`verify_job.sh -t vasp -d <dir>` は OSZICAR の存在・最終イオンステップの
-SCF反復数(<NELM)・OUTCAR完走痕跡・OOM/Traceback不在を判定する
-（${PROJECT_ROOT}/bin/verify_job.sh、第一候補として collect.py から
-subprocess 経由で流用する）。本モジュールはそれで得られない数値
-（イオンステップ数、最終ステップの残留力最大値、最終エネルギー）を
-OSZICAR/OUTCAR のテキストから独自パースする。パース対象の行フォーマットは
-VASP の標準出力形式（OSZICAR の `<N> F= ... E0= ...` 行、OUTCAR の
-`TOTAL-FORCE (eV/Angst)` ブロックと `free  energy   TOTEN  =` 行）であり、
-verify_job.sh の V2 チェック（本ファイル 80-104 行目付近）と同じ正規表現の
-考え方をそのまま Python に移植して整合性を取っている。
+About the parsing of the actual convergence criteria:
+`verify_job.sh -t vasp -d <dir>` judges the existence of OSZICAR, the number of
+SCF iterations of the last ionic step (<NELM), the trace of a completed OUTCAR, and the absence of OOM/Traceback
+(${PROJECT_ROOT}/bin/verify_job.sh, reused from collect.py via
+subprocess as the first choice). This module parses by itself, from the text of
+OSZICAR/OUTCAR, the numbers that cannot be obtained that way
+(the number of ionic steps, the maximum residual force of the last step, the final energy). The line formats to parse are
+the standard VASP output formats (the `<N> F= ... E0= ...` lines of OSZICAR, the
+`TOTAL-FORCE (eV/Angst)` block of OUTCAR and the `free  energy   TOTEN  =` line), and
+the idea of the same regular expressions as the V2 check of verify_job.sh (around lines 80-104 of that file)
+is ported to Python as it is, to keep them consistent.
 """
 from __future__ import annotations
 
@@ -72,9 +72,9 @@ def sha256_file(path: Path) -> str:
 def fixed_atom_indices(atoms: Any, nfix: int) -> np.ndarray:
     """Bottom-`nfix` atoms by z (immobile set). See module docstring.
 
-    出典: 10_evaluate/scripts/relax_generated.py:157
+    Source: 10_evaluate/scripts/relax_generated.py:157
     `z = atoms.get_positions()[:, 2]; fix_idx = np.argsort(z)[:nfix]`
-    と完全に同一の式（コピー）。
+    exactly the same expression (a copy).
     """
     z = atoms.get_positions()[:, 2]
     return np.argsort(z)[:nfix]
@@ -86,7 +86,7 @@ def write_selective_dynamics_poscar(atoms: Any, fixed_idx: np.ndarray, dest_path
 
     Atom order in the POSCAR is exactly `atoms`' order (ase.io.vasp.write_vasp
     default `sort=False`); since all Stage 11 candidates are pure-Pt
-    (design 14 §3-2 point 2 assert n_nonPt==0), there is no species-grouping
+    (asserted: n_nonPt==0), there is no species-grouping
     reorder risk either. `fixed_idx` therefore indexes the *same* atom order
     as the source CIF and as `meta.json`'s `fixed_atom_indices`.
     """
@@ -118,9 +118,9 @@ def _format_incar_value(v: Any) -> str:
 def build_incar_params(dft_cfg: dict[str, Any], mode: str) -> dict[str, Any]:
     """Build the INCAR key->value mapping straight from yaml `dft:` values.
 
-    `mode` is "relax" or "sp". SP overrides NSW=0, IBRION=-1 (design 14
-    §3-0-2/§3-2 point 5); everything else is shared. No CLI/default values
-    are introduced here (LESSONS C1 / design 14 §5 A4) -- every value comes
+    `mode` is "relax" or "sp". SP overrides NSW=0, IBRION=-1;
+    everything else is shared. No CLI/default values
+    are introduced here -- every value comes
     from `dft_cfg` and a missing key is a hard error.
     """
     required = [
@@ -154,24 +154,24 @@ def build_incar_params(dft_cfg: dict[str, Any], mode: str) -> dict[str, Any]:
     return params
 
 
-# --- sigma-probe INCAR (design 25 §3-3 修正G) -------------------------------
+# --- sigma-probe INCAR (smearing probe) -------------------------------
 
 _SIGMA_PROBE_ARM_OVERRIDES = {
     "sigma005": {"ISMEAR": 1, "SIGMA": 0.05},
-    "tetra": {"ISMEAR": -5},  # SIGMA行は出力しない(VASPが無視する。設計図25 §3-3)
+    "tetra": {"ISMEAR": -5},  # the SIGMA line is not written (VASP ignores it)
 }
 SIGMA_PROBE_ARMS = tuple(_SIGMA_PROBE_ARM_OVERRIDES)
 
 
 def build_sigma_probe_incar_params(dft_cfg: dict[str, Any], arm: str) -> dict[str, Any]:
-    """設計図25 §3-3 修正G: 既存SP用INCARパラメータ(`build_incar_params(...,
-    mode="sp")`)のISMEAR/SIGMAだけをアーム別に上書きする。それ以外
-    (ENCUT等)は既存SPと同一のyaml値(`dft_cfg`)をそのまま使う。POSCAR/幾何は
-    一切変更しない(呼び出し側が既存sp/入力をコピーする。A-E12)。
+    """Override only ISMEAR/SIGMA of the existing SP INCAR parameters (`build_incar_params(...,
+    mode="sp")`) per arm. Everything else
+    (ENCUT etc.) uses the same yaml values (`dft_cfg`) as the existing SP. POSCAR/geometry are
+    not changed at all (the caller copies the existing sp/ inputs).
 
-    - `sigma005`: ISMEAR=1, SIGMA=0.05 (σのみ下げる。σ感度)
-    - `tetra`:    ISMEAR=-5 (テトラへドロン。OMat24の生成条件そのもの)。
-      SIGMAキーは出力しない(render_incarはparamsに無いキーを描画しない)。
+    - `sigma005`: ISMEAR=1, SIGMA=0.05 (only sigma is lowered; sigma sensitivity)
+    - `tetra`:    ISMEAR=-5 (tetrahedron method; exactly the generation condition of OMat24).
+      The SIGMA key is not written (render_incar does not render keys absent from params).
     """
     if arm not in _SIGMA_PROBE_ARM_OVERRIDES:
         sys.exit(
@@ -203,8 +203,8 @@ def render_incar(params: dict[str, Any]) -> str:
 
 
 def render_kpoints_gamma(mesh: list[int]) -> str:
-    """Explicit Gamma-centered Monkhorst-Pack-style KPOINTS (design 14 §3-2
-    point 4d: facet別 dft.kmesh, Gamma-centered)."""
+    """Explicit Gamma-centered Monkhorst-Pack-style KPOINTS
+    (per-facet dft.kmesh, Gamma-centered)."""
     if len(mesh) != 3:
         sys.exit(f"ERROR: render_kpoints_gamma: mesh must have 3 entries, got {mesh!r}")
     return (
@@ -221,10 +221,10 @@ _TITEL_RE = re.compile(r"TITEL\s*=\s*PAW_PBE\s+(\S+)")
 
 def assert_potcar_titel(potcar_path: Path, expected_element: str = "Pt") -> str:
     """Assert POTCAR's first TITEL line is `PAW_PBE <expected_element>`
-    (design 14 §3-0-2: 'POTCARはPBEのPt (TITEL `PAW_PBE Pt` をassert)').
+    (the POTCAR must be the PBE one for Pt).
 
     Returns the matched element token. Raises SystemExit on mismatch/absence
-    (silent fallback禁止, LESSONS C1).
+    (no silent fallback).
     """
     text = Path(potcar_path).read_text(errors="replace")
     m = _TITEL_RE.search(text)
@@ -316,15 +316,15 @@ def parse_last_toten(outcar_path: Path) -> float | None:
         return None
 
 
-# --- E0 (sigma->0) / entropy-term parsing (design 25 §3-1 D-1) -------------
+# --- E0 (sigma->0) / entropy-term parsing -------------
 #
-# `energy without entropy` と `energy(sigma->0)` は OUTCAR の同一行に並ぶ
+# `energy without entropy` and `energy(sigma->0)` are on the same line of the OUTCAR
 # (e.g. "  energy  without entropy=  -78.60547679  energy(sigma->0) =
-# -78.69412676"). 両者を1つの正規表現の2つの capture group として同時に
-# 取り、`parse_last_energy_sigma0()`/`parse_last_energy_without_entropy()`
-# の双方をこの共有ヘルパ経由にすることで、別々の regex で最終一致を取った
-# 場合に異なるイオンステップの値を組み合わせてしまうリスクを避ける
-# (設計図25 §3-1 D-1 の明示要求)。
+# -78.69412676"). Both are taken at once as two capture groups of one regular expression,
+# and both `parse_last_energy_sigma0()`/`parse_last_energy_without_entropy()`
+# go through this shared helper, which avoids the risk of combining values of
+# different ionic steps when the last match is taken with separate regexes
+# (an explicit requirement).
 
 _ENERGY_SUMMARY_LINE_RE = re.compile(
     r"energy\s+without\s+entropy\s*=\s*(-?\d+\.\d+)\s+energy\(sigma->0\)\s*=\s*(-?\d+\.\d+)"
@@ -335,8 +335,8 @@ def parse_last_energy_summary(outcar: Path) -> tuple[float, float]:
     """Return `(energy_without_entropy, energy(sigma->0))` from the OUTCAR's
     *last* matching summary line (both values read from the same physical
     line; see module note above). sys.exit if the OUTCAR is missing or the
-    pattern is not found (0/None へのフォールバック禁止・silent fallback
-    禁止, LESSONS C1)."""
+    pattern is not found (no fallback to 0/None; no silent fallback)."""
+
     path = Path(outcar)
     if not path.exists():
         sys.exit(f"ERROR: OUTCAR not found: {path} (parse_last_energy_summary, design 25 §3-1 D-1).")
@@ -345,45 +345,45 @@ def parse_last_energy_summary(outcar: Path) -> tuple[float, float]:
     if not matches:
         sys.exit(
             f"ERROR: no 'energy without entropy = ... energy(sigma->0) = ...' line "
-            f"found in {path} (design 25 §3-1 D-1; silent fallback禁止)."
+            f"found in {path} (no silent fallback)."
         )
     ewo_str, e0_str = matches[-1]
     return float(ewo_str), float(e0_str)
 
 
 def parse_last_energy_sigma0(outcar: Path) -> float:
-    """OUTCAR の最終 `energy(sigma->0)` を返す（設計図25 §3-1 D-1）。
-    MACE(omat_pbe) の学習ラベル規約（OMat24 は ISMEAR=-5/SIGMA=0.05 生成で
-    F=E0）に合わせた E0。見つからなければ sys.exit（silent fallback禁止・
-    LESSONS C1。0やNoneへのフォールバックはしない）。"""
+    """Return the last `energy(sigma->0)` of the OUTCAR.
+    The E0 that matches the training-label convention of MACE (omat_pbe) (OMat24 is generated with ISMEAR=-5/SIGMA=0.05, so
+    F=E0). If not found, sys.exit (no silent fallback;
+    no fallback to 0 or None)."""
     _, e0 = parse_last_energy_summary(outcar)
     return e0
 
 
 def parse_last_energy_without_entropy(outcar: Path) -> float:
-    """OUTCAR の最終 `energy without entropy` を返す（設計図25 §3-1 D-1）。
-    `entropy_term_eV_per_atom = (TOTEN - この値) / N_top` の算出に使う。
-    見つからなければ sys.exit（silent fallback禁止・LESSONS C1）。"""
+    """Return the last `energy without entropy` of the OUTCAR.
+    Used to compute `entropy_term_eV_per_atom = (TOTEN - this value) / N_top`.
+    If not found, sys.exit (no silent fallback)."""
     ewo, _ = parse_last_energy_summary(outcar)
     return ewo
 
 
 def assert_tetrahedron_degenerate_entropy(outcar_path: Path, tol_eV: float = 1e-6) -> dict[str, float]:
-    """設計図25 §5b(iii)・LESSONS C3（退化ケース検算）。
+    """Check of the degenerate case.
 
-    ISMEAR=-5（テトラへドロン、修正G アーム G-b＝OMat24 の生成条件そのもの）
-    では電子エントロピー項が定義上存在しないため、以下2つの差分指標は
-    ともに厳密に0になるはずである:
+    With ISMEAR=-5 (tetrahedron method, arm G-b of the smearing probe = exactly the generation condition of OMat24),
+    the electronic entropy term does not exist by definition, so the following two difference indicators
+    must both be exactly 0:
       - entropy_term_raw_eV  = TOTEN - energy_without_entropy
       - toten_minus_e0_raw_eV = TOTEN - energy(sigma->0)
-    0にならない場合は指標の定義かパースが誤っている(C3)。
+    If they are not 0, the definition of the indicator or the parsing is wrong.
 
-    本関数は修正Gの実測（段階3。G-b の OUTCAR が得られてから）で呼ぶ想定。
-    本設計図25の実装スコープでは「5b(iii)はコードとして書いておくだけでよい」
-    （まだ呼び出されない・呼び出し先データが無い）。
+    This function is meant to be called on the measurement of the smearing probe (after the OUTCAR of G-b is obtained).
+    In the implementation scope, it is enough to just write it as code
+    (it is not called yet; there is no data to call it on).
 
     Raises:
-        AssertionError: いずれかの差分が `tol_eV` を超えた場合。
+        AssertionError: if either difference exceeds `tol_eV`.
     """
     ewo, e0 = parse_last_energy_summary(outcar_path)
     toten = parse_last_toten(outcar_path)
@@ -450,7 +450,7 @@ def max_force_free(forces: np.ndarray, fixed_idx: np.ndarray, n_atoms: int) -> f
 
 def run_verify_job_sh(dft_dir: Path) -> tuple[bool | None, str]:
     """Invoke ${PROJECT_ROOT}/bin/verify_job.sh -t vasp -d <dft_dir>
-    (design 14 §5b(ii): "第一候補として流用"). Returns (verdict_pass, raw_output).
+    (reused as the first choice). Returns (verdict_pass, raw_output).
     verdict_pass is None if the script itself could not be found/run.
     """
     if not VERIFY_JOB_SH.exists():
@@ -466,7 +466,7 @@ def run_verify_job_sh(dft_dir: Path) -> tuple[bool | None, str]:
     return ("PASS" in verdict_line[-1]), out
 
 
-# --- selection rule (design 14 §3-0-3) --------------------------------------
+# --- selection rule --------------------------------------
 
 
 def stratified_rank_spacing_select(
@@ -529,8 +529,8 @@ def select_pilot(selected_rows: list[dict[str, Any]]) -> dict[str, Any]:
     """§3-0-5: pilot = candidate whose epa_raw is closest to the median of
     the selected set's epa_raw; ties -> smallest (id, cond) lexicographic.
 
-    (cond を tie-break に含めるのは実装者判断: id は cond をまたいで一意で
-    ないため。最終報告「設計図の曖昧さ」参照。)
+    (including cond in the tie-break is the implementer's decision: the id is not unique
+    across conds.)
     """
     values = sorted(float(r["epa_raw"]) for r in selected_rows)
     n = len(values)
@@ -541,16 +541,16 @@ def select_pilot(selected_rows: list[dict[str, Any]]) -> dict[str, Any]:
     )
 
 
-# --- track D / healed novelty split (design 20 §3.2) -----------------------
+# --- track D / healed novelty split -----------------------
 
 _TO_BOOL_TRUE = {"true", "True", "1"}
 _TO_BOOL_FALSE = {"false", "False", "0"}
 
 
 def to_bool(value: Any) -> bool:
-    """Strict CSV boolean parser (design 20 §3.2). Unknown strings raise
-    ValueError instead of being silently coerced (silent fallback禁止,
-    LESSONS C1)."""
+    """Strict CSV boolean parser. Unknown strings raise
+    ValueError instead of being silently coerced (no silent fallback)."""
+
     if isinstance(value, bool):
         return value
     s = str(value)
@@ -562,19 +562,19 @@ def to_bool(value: Any) -> bool:
 
 
 def load_postrelax_novelty(gen_id: str, config: dict[str, Any]) -> dict[tuple[str, str], dict[str, str]]:
-    """novelty_unique_postrelax_{gen_id}.csv を (id, cond) -> row の辞書で返す
-    (design 20 §3.2).
+    """Return novelty_unique_postrelax_{gen_id}.csv as a dict (id, cond) -> row.
+
 
     `config` is accepted for interface symmetry with the rest of Stage 11's
-    loader functions (design 20 §3.2 pseudocode) but is not consulted for
+    loader functions but is not consulted for
     path resolution here: the stats directory is a hardcoded
     `10_evaluate/stats` path, mirroring the existing convention in
     `make_inputs.py:_load_10d_outputs()` (also not config-driven).
 
-    ファイルが無ければ FileNotFoundError で停止する（silent fallback禁止・
-    LESSONS C1）。
+    If the file does not exist, stop with FileNotFoundError (no silent fallback).
+
     """
-    del config  # 未使用（上記docstring参照）。silent fallbackではなく明示的に無視。
+    del config  # unused (see the docstring above). Ignored explicitly; not a silent fallback.
     path = PROJECT_ROOT / "10_evaluate" / "stats" / f"novelty_unique_postrelax_{gen_id}.csv"
     if not path.exists():
         raise FileNotFoundError(f"postrelax novelty csv not found: {path}")
@@ -593,15 +593,15 @@ def split_candidates_by_postrelax_novelty(
     candidates: list[dict[str, Any]],
     postrelax_idx: dict[tuple[str, str], dict[str, str]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """37件の候補を トラックD（緩和後 novel かつ unique）と healed 群に二分する
-    (design 20 §3.2).
+    """Split the 37 candidates into Track D (novel and unique after relaxation) and the healed group.
+
 
     Returns:
-        (track_d, healed): いずれも (cond, id) 昇順にソート済みの list
+        (track_d, healed): both are lists sorted in ascending (cond, id)
 
-    候補に対応する postrelax 行が無い場合は KeyError で停止する
-    （欠損を「novel でない」として黙って healed 側へ落とさない。silent
-    fallback 禁止）。
+    If there is no postrelax row for a candidate, stop with a KeyError
+    (a missing entry is not silently dropped into the healed side as "not novel".
+    No silent fallback).
     """
     track_d: list[dict[str, Any]] = []
     healed: list[dict[str, Any]] = []
@@ -628,13 +628,13 @@ def split_candidates_by_postrelax_novelty_inverted_selfcheck(
     candidates: list[dict[str, Any]],
     postrelax_idx: dict[tuple[str, str], dict[str, str]],
 ) -> list[dict[str, Any]]:
-    """A-D7（LESSONS C12・「必ず落ちる側」の検算）専用の使い捨て検算関数。
+    """Throw-away check function only for the check of the side that must fail.
 
-    `split_candidates_by_postrelax_novelty` の D 判定条件を反転
-    (`not novel_postrelax or not unique_postrelax` を D 側に採る) した場合の
-    トラックD相当リストを返す。結果は破棄用（`track_assignment.csv` を上書き
-    しないこと。設計図20 §4 A-D7）。件数が18のままなら判定が入力と無相関＝
-    検査が壊れている。
+    Returns the Track-D-equivalent list obtained by inverting the D decision condition of `split_candidates_by_postrelax_novelty`
+    (taking `not novel_postrelax or not unique_postrelax` as the D side).
+    The result is for discarding (do not overwrite `track_assignment.csv`).
+    If the count stays at 18, the decision is uncorrelated with the input,
+    i.e. the check is broken.
     """
     track_d_inverted: list[dict[str, Any]] = []
     for r in candidates:
@@ -649,7 +649,7 @@ def split_candidates_by_postrelax_novelty_inverted_selfcheck(
     return track_d_inverted
 
 
-# --- track V population / stratified sampling (design 21 §3.2/§3.3) -------
+# --- track V population / stratified sampling -------
 
 EPA_BANDS = {
     "deep": {"-5.4", "-5.3"},
@@ -663,11 +663,11 @@ TRACK_V_NOVELTIES = ("novel", "healed")
 
 
 def epa_band(cond: str) -> str | None:
-    """cond ('epa_-5.3' 形式) から EPA帯を返す。支持域外なら None (design 21
-    §3.2)。
+    """Return the EPA band from cond ('epa_-5.3' form). None if outside the supported range (see the design
+    on the supported range).
 
-    None は「母集団から除く」を意味する（設計図18 §3）。呼び出し側で黙って
-    既定帯へ落とさないこと（silent fallback 禁止・LESSONS C1）。
+    None means "remove from the population". The caller must not silently drop to
+    a default band (no silent fallback).
     """
     t = cond.replace("epa_", "")
     for band, targets in EPA_BANDS.items():
@@ -679,18 +679,18 @@ def epa_band(cond: str) -> str | None:
 def _load_track_v_raw_population(
     gen_id: str, config: dict[str, Any]
 ) -> tuple[list[dict[str, Any]], int]:
-    """トラックV の帯フィルタ前の母集団（cond≠uncond ∩ epa_raw.n_nonPt==0、
-    設計図18 `:55-56`）を作る内部ヘルパ。`build_track_v_population()` と
-    A-V1/A-V2/A-V3 の実測値検算の双方から呼ばれ、結合ロジックの重複（drift）
-    を避ける。
+    """Internal helper that builds the population of Track V before the band filter (cond != uncond AND epa_raw.n_nonPt==0).
+    It is called both by `build_track_v_population()` and by the
+    measured-value checks, to avoid duplicating (drifting) the join logic.
+
 
     Returns:
-        (raw_population, n_epa_raw_missing): raw_population は 1,883件相当の
-        行 list（各行に id/cond/facet/epa_target/EPA_post/epa_raw/novel/unique
-        を持つ）。n_epa_raw_missing は `post_relax_epa.csv` の cond!=uncond 行
-        のうち `epa_raw.csv` に対応行が無いものの件数（A-V2、§1-2 実測 0件）。
+        (raw_population, n_epa_raw_missing): raw_population is a list of about 1,883
+        rows (each row has id/cond/facet/epa_target/EPA_post/epa_raw/novel/unique).
+        n_epa_raw_missing is the number of cond!=uncond rows of `post_relax_epa.csv`
+        that have no corresponding row in `epa_raw.csv` (measured 0).
     """
-    del config  # 経路はハードコード（既存 load_postrelax_novelty と同じ規約）
+    del config  # the path is hard-coded (same convention as the existing load_postrelax_novelty)
     post_path = PROJECT_ROOT / "10_evaluate" / "output" / gen_id / "post_relax_epa.csv"
     epa_raw_path = PROJECT_ROOT / "08_epa_raw" / "output" / gen_id / "epa_raw.csv"
     novelty_path = PROJECT_ROOT / "10_evaluate" / "stats" / f"novelty_unique_postrelax_{gen_id}.csv"
@@ -726,7 +726,7 @@ def _load_track_v_raw_population(
     for r in candidates:
         k = (str(r["id"]), str(r["cond"]))
         if k not in epa_raw_idx:
-            continue  # epa_raw対応欠損は母集団述語(n_nonPt==0)を充足し得ないため除外(A-V2で件数報告)
+            continue  # a missing epa_raw row cannot satisfy the population predicate (n_nonPt==0), so it is excluded (the count is reported)
         er = epa_raw_idx[k]
         if int(er["n_nonPt"]) != 0:
             continue
@@ -746,7 +746,7 @@ def _load_track_v_raw_population(
             "epa_target": float(str(r["cond"]).replace("epa_", "")),
             "EPA_post": float(r["EPA_post"]),
             "epa_raw": float(er["EPA"]),
-            "N_top": int(r["N_top"]),  # 設計図21 r1 §3.5: topn CIF 生成時の原子数整合検算(A-V13)に使う
+            "N_top": int(r["N_top"]),  # used for the consistency check of the number of atoms when the topn CIFs were generated
             "novel": to_bool(nr["novel"]),
             "unique": to_bool(nr["unique"]),
         })
@@ -756,21 +756,21 @@ def _load_track_v_raw_population(
 def build_track_v_population(
     gen_id: str, config: dict[str, Any]
 ) -> tuple[list[dict[str, Any]], dict[tuple[str, str, str], list[dict[str, Any]]]]:
-    """トラックV の母集団と、セルごとの行リストを返す (design 21 §3.2)。
+    """Return the population of Track V and the list of rows per cell.
 
     Returns:
-        (population, cells): population は支持域内に限定した行の list
-        （EPA帯が None の行は除く。§1-2 実測 1,133件）、
-        cells は {(facet, band, novelty): [rows...]} の dict（18キー全部を
-        持つ。空セルは値が空リスト）。novelty は "novel" | "healed"
-        (`to_bool(novel) and to_bool(unique)` -- 設計図21 §1-4)。
+        (population, cells): population is the list of rows limited to the supported range
+        (rows whose EPA band is None are removed; measured 1,133),
+        cells is a dict {(facet, band, novelty): [rows...]} (all 18 keys are
+        present; an empty cell has an empty list). novelty is "novel" | "healed"
+        (`to_bool(novel) and to_bool(unique)`).
 
-    停止条件:
-      - post_relax の行に対応する epa_raw 行が無ければ（母集団条件を満たす
-        範囲では）ここには現れない。全体としての欠損件数は
-        `_load_track_v_raw_population()` の2番目の戻り値で報告する
-      - novelty_unique_postrelax 行が無ければ KeyError
-      - facet が {"100","110","111"} 以外なら ValueError
+    Stop conditions:
+      - a row of post_relax without a corresponding epa_raw row does not appear here (within the
+        range satisfying the population condition). The overall number of missing rows is reported by the
+        second return value of `_load_track_v_raw_population()`
+      - KeyError if there is no novelty_unique_postrelax row
+      - ValueError if facet is not one of {"100","110","111"}
     """
     raw_population, _n_epa_raw_missing = _load_track_v_raw_population(gen_id, config)
 
@@ -784,7 +784,7 @@ def build_track_v_population(
     for row in raw_population:
         band = epa_band(row["cond"])
         if band is None:
-            continue  # 支持域外 -> 母集団から除く（既定帯へ丸めない。silent fallback禁止）
+            continue  # outside the supported range -> removed from the population (not rounded to a default band; no silent fallback)
         novelty = "novel" if (row["novel"] and row["unique"]) else "healed"
         out_row = dict(row)
         out_row["band"] = band
@@ -795,13 +795,13 @@ def build_track_v_population(
 
 
 def rank_spacing_pick(rows: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
-    """セル内から n 件を等間隔順位で採る (design 21 §3.3・設計図18 §3)。
+    """Pick n rows from a cell at equally spaced ranks.
 
-    手順:
-      1. rows を (id, cond) の**文字列昇順**でソート（数値順ではない。仕様どおり文字列比較）
-      2. N = len(rows) として、i=0..n-1 について順位 floor((i + 0.5) * N / n) の行を採る
-      3. N < n の場合は全数を返す（縮退。エラーにしない）
-      4. N == 0 の場合は空リストを返す（空セルの開示。他セルから借用しない）
+    Procedure:
+      1. sort rows by (id, cond) in **string ascending order** (not numeric order; string comparison as specified)
+      2. with N = len(rows), for i=0..n-1 take the row of rank floor((i + 0.5) * N / n)
+      3. if N < n, return all of them (degenerate; not an error)
+      4. if N == 0, return an empty list (disclosure of an empty cell; nothing is borrowed from other cells)
     """
     n_total = len(rows)
     if n_total == 0:
@@ -817,12 +817,12 @@ def rank_spacing_pick(rows: list[dict[str, Any]], n: int) -> list[dict[str, Any]
 
 
 def rank_spacing_pick_descending_selfcheck(rows: list[dict[str, Any]], n: int) -> list[dict[str, Any]]:
-    """A-V8（LESSONS C12・「必ず落ちる側」の検算）専用の使い捨て検算関数。
+    """Throw-away check function only for the check of the side that must fail.
 
-    `rank_spacing_pick()` のセル内ソートを**降順**に反転した場合の抽出結果を
-    返す。結果は破棄用（`track_v_assignment.csv` を上書きしないこと。設計図21
-    §4 A-V8）。選ばれる集合が `rank_spacing_pick()` と同一（20件のまま不変）
-    なら、順位抽出が入力と無相関＝検査が壊れている。
+    Returns the extraction result when the in-cell sort of `rank_spacing_pick()` is **reversed to descending**.
+    The result is for discarding (do not overwrite `track_v_assignment.csv`).
+    If the selected set is identical to that of `rank_spacing_pick()` (stays at 20), the rank
+    extraction is uncorrelated with the input = the check is broken.
     """
     n_total = len(rows)
     if n_total == 0:

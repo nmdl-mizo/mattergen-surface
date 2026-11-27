@@ -1,53 +1,53 @@
 #!/usr/bin/env python3
-"""Stage 12 (12_paper) 第2バッチ: 原稿数値算出 M5-M17。
+"""Stage 12 (12_paper) second batch: computation of manuscript numbers M5-M17.
 
-第1段（M13-M17。実装済み・変更しない）:
-M13: novel率・unique率の集計（無条件/条件付き別・facet別・per-target・緩和前後）
-M14: ファネル各段の件数（DFT候補選定ファネル・recon/relaxファネルの28件差内訳）
-M15: 緩和収束率（gate JSONから転記のみ、再計算しない）
-M16: DFT候補37件のEPAターゲット別内訳
-M17: 支持域の正本化とper-targetの区分（in_support / band_position）
+First part (M13-M17. Already implemented; not changed):
+M13: aggregation of the novel and unique rates (unconditioned/conditioned, per facet, per target, before/after relaxation)
+M14: counts at each stage of the funnels (DFT candidate selection funnel; breakdown of the 28-structure difference of the recon/relax funnel)
+M15: relaxation convergence rate (only transcribed from the gate JSON, not recomputed)
+M16: per-EPA-target breakdown of the 37 DFT candidates
+M17: canonicalization of the support range and classification per target (in_support / band_position)
 
-第2段（M5-M12。本改訂で追加）:
-M5: facet帯の中心間隔／帯内SD比（プールSD主値・単純平均SD併記）
-M6: facet帯の裾の重なり幅（生min/max版・1-99パーセンタイル版）
-M7: 遷移域4ターゲットのfacet混合比率
-M8: ±0.05 eV/atom追従率のper-target値とピーク
-M9: 支持域外6ターゲットの偶発ヒット
-M10: facet別・per-targetのnovel率 + 拡張4点（密度Spearman・緩和前facet別novel率・
-     Wilson CI・M16突合）
-M11: healingのRMSD二分（prerelax novel構造をpostrelax結果で二分。既存D10-C
-     (10_evaluate/scripts/stats_rmsd.py) と同じMann-Whitney U検定・rank-biserial r
-     の実装を物理コピーして流用。CLAUDE.md自己完結の原則#3）
-M12: 停止（設計図の矛盾。本ファイルのdocstring末尾および実装報告を参照）
+Second part (M5-M12. Added in this revision):
+M5: spacing of the facet-band centres / ratio to the within-band SD (pooled SD as the main value, simple-mean SD also shown)
+M6: overlap width of the tails of the facet bands (raw min/max version, 1-99 percentile version)
+M7: facet mixing ratio of the 4 targets of the transition region
+M8: per-target values and peak of the +-0.05 eV/atom follow-up rate
+M9: accidental hits of the 6 targets outside the support
+M10: per-facet and per-target novel rate + 4 extension points (density Spearman, per-facet novel rate before relaxation,
+     Wilson CI, cross-check with M16)
+M11: RMSD bisection of healing (the prerelax novel structures are split by the postrelax result. The same Mann-Whitney U test and
+     rank-biserial r as the existing D10-C (10_evaluate/scripts/stats_rmsd.py)
+     are physically copied and reused. Self-containment rule of the project)
+M12: stopped (a contradiction of the design. See the end of the docstring of this file and the implementation report)
 
-パラメータはすべて config['paper'] / config['paper']['batch2'] から注入する
-（CLIデフォルト値禁止、プロジェクト実装規約）。実行は
-`runner.py --stage 12_paper --stage-args "--substage s3"` 経由のみ。
+All parameters are injected from config['paper'] / config['paper']['batch2']
+(no CLI default values; project implementation convention). Execution is only via
+`runner.py --stage 12_paper --stage-args "--substage s3"`.
 
-正本アーム固定（gen_id非依存）: registry.gen_id は設計図16のg40アブレーション実行の
-ため他のgen_idを指し得るが、本バッチの入力（10_evaluate/stats配下の中間統計等）は
-g40アームでは生成されていない。config['paper']['canonical_gen_id'] を使用する
-（s1_manuscript_metrics.py と同じ方針。実装者判断、実装報告参照）。
+Fixed to the canonical arm (independent of gen_id): registry.gen_id may point to another gen_id because of the g40 ablation run,
+but the inputs of this batch (intermediate statistics under 10_evaluate/stats etc.)
+have not been generated for the g40 arm. config['paper']['canonical_gen_id'] is used
+(the same policy as s1_manuscript_metrics.py. Implementer's decision; see the implementation report).
 
-M12停止の経緯（実装者判断・設計図の矛盾として報告。停止のみでM5-M11は続行):
-設計図17 §3 M12は「既存 novelty 判定と同じ StructureMatcher 設定 sm_presets.novelty
-(ltol 0.2/stol 0.025/angle_tol 5.0) を使い、StructureMatcher.get_rms_dist で
-DFT候補37件と学習349構造の全ペアを算出し最小値を採る」と規定する。実装前の実測検証で、
-この設定はDFT候補集団に対して構造的に機能しないことを確認した: get_rms_dist は
-fit() と同一の site-tolerance制約付きマッチングを内部で使うため、stol=0.025 という
-「novelとみなす」ための判定基準そのものを流用すると、真にnovelな構造（=定義上
-site-tolerance内で一致する参照が存在しない）に対しては全参照ペアがNoneになり、
-NN距離が原理的に定義不能になる。postrelaxのtopN cif（novelty判定と同じ前処理:
-unwrap_z + vac_normalize pad_A=12.0）で37件中18件（48.6%）がこの状態だった
-（緩和許容度を緩めるとNN距離0.16-0.22という有限値が得られ、これは原稿の実例値
-0.269と同オーダーであり、旧稿のNN距離算出が sm_presets.novelty より緩い設定を
-使っていたことを示唆する）。設計図§7は旧値再現目的のパラメータ調整を禁じており、
-どの代替設定を採るべきかは実装者が独断で決めてよい範囲を超えるため、M12は停止し
-最終報告で詳細を報告する（A0がM11に定める「無ければ停止・報告し、他は続行」の
-方針をM12にも適用。設計図7節「曖昧さ・矛盾は勝手に解釈せず報告して停止」に基づく）。
+History of the stop of M12 (implementer's decision; reported as a contradiction of the design. Only M12 is stopped and M5-M11 continue):
+The design M12 prescribes "use the StructureMatcher setting sm_presets.novelty used in the existing novelty decision
+(ltol 0.2/stol 0.025/angle_tol 5.0), compute with StructureMatcher.get_rms_dist
+all pairs of the 37 DFT candidates and the 349 training structures, and take the minimum". A measurement before implementation confirmed that
+this setting does not work structurally for the DFT candidate population: get_rms_dist internally uses the same
+site-tolerance-constrained matching as fit(), so if the very criterion stol=0.025 used to "regard it as novel" is reused,
+then for a truly novel structure (by definition no reference matches within the
+site tolerance) all reference pairs become None and
+the NN distance cannot be defined in principle. For the postrelax topN cif (the same preprocessing as the novelty decision:
+unwrap_z + vac_normalize pad_A=12.0), 18 of 37 (48.6%) were in this state
+(if the matching tolerance is loosened, finite NN distances of 0.16-0.22 are obtained, which are of the same order as
+0.269 of the example value in the manuscript, suggesting that the old draft computed the NN distance with a looser setting
+than sm_presets.novelty). The design prohibits parameter tuning aimed at reproducing the old values, and
+which alternative setting to adopt is beyond what the implementer may decide alone, so M12 is stopped and
+the details are reported in the final report (the policy "if absent, stop and report; continue with the others" given for M11
+is applied to M12 as well, on the basis of "do not interpret ambiguities or contradictions on your own, report and stop").
 
-Design reference: docs/design/17_stage12_paper_metrics_batch2.md §3, §9（M5-M17）
+Design reference: docs/design/17_stage12_paper_metrics_batch2.md §3, §9 (M5-M17)
 """
 from __future__ import annotations
 
@@ -63,11 +63,11 @@ from scipy.stats import spearmanr
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
 FACETS = (111, 100, 110)
-Z95 = 1.959963984540054  # 95% Wilson CI z値（gates.py / sweep_select.py と同一定数）
+Z95 = 1.959963984540054  # z value of the 95% Wilson CI (the same constant as gates.py / sweep_select.py)
 
 
 def _wilson_ci(k: int, n: int, z: float = Z95) -> tuple[float, float] | None:
-    """Wilson score interval（gates.py の実装と同一式）。n=0ならNoneを返す。"""
+    """Wilson score interval (the same formula as the implementation of gates.py). Returns None if n=0."""
     if n == 0:
         return None
     p = k / n
@@ -83,20 +83,20 @@ def _require_columns(df: pd.DataFrame, expected: list[str], path: Path) -> None:
     missing = [c for c in expected if c not in df.columns]
     if missing:
         sys.exit(
-            f"ERROR (silent-fallback禁止): {path} に想定列が欠落: {missing}. "
-            f"実測列: {list(df.columns)}"
+            f"ERROR (no silent fallback): {path} lacks the expected columns: {missing}. "
+            f"actual columns: {list(df.columns)}"
         )
 
 
 # ---------------------------------------------------------------------------
-# 入力読み込み・A1（列名・行数の実測確認）
+# input loading, A1 (measured confirmation of column names and row counts)
 # ---------------------------------------------------------------------------
 
 
 def load_inputs(config: dict[str, Any]) -> dict[str, Any]:
-    """設計図17 §2 の入力データを読み込み、A1（列名・行数の実測確認）を行う。
+    """Load the input data of the design and perform A1 (measured confirmation of column names and row counts).
 
-    不一致は実装で吸収せず sys.exit で停止する（LESSONS C1 silent fallback禁止）。
+    A mismatch is not absorbed by the implementation but stops with sys.exit (no silent fallback).
     """
     gen_id = config["paper"]["canonical_gen_id"]
 
@@ -107,24 +107,24 @@ def load_inputs(config: dict[str, Any]) -> dict[str, Any]:
     dft_candidates_path = PROJECT_ROOT / "10_evaluate" / "stats" / f"dft_candidates_{gen_id}.csv"
     dataset_path = PROJECT_ROOT / "04_dataset" / "output" / "dataset.csv"
     post_relax_epa_path = PROJECT_ROOT / "10_evaluate" / "output" / gen_id / "post_relax_epa.csv"
-    # 第2段（M11用）: per-structure RMSD生値。A0で存在確認済み（実装報告参照）。
-    # 10_evaluate/scripts/stats_rmsd.py(Stage 10e) が同じファイルを読んでいる
-    # （同スクリプトdocstring「入力: .../relax_generated_summary.csv」参照）。
+    # Second part (for M11): raw per-structure RMSD values. Existence confirmed in A0 (see the implementation report).
+    # 10_evaluate/scripts/stats_rmsd.py (Stage 10e) reads the same file
+    # (see "Input: .../relax_generated_summary.csv" in the docstring of that script).
     relax_summary_path = PROJECT_ROOT / "10_evaluate" / "output" / gen_id / "relax_generated_summary.csv"
-    # 第2段（M10拡張点1用）: M2で算出済みのper-target密度をs1出力から再利用する
-    # （再計算しない。設計図17 §9冒頭の「既存出力を再集計するのみ」の方針をM10拡張へも適用）。
+    # Second part (for M10 extension point 1): reuse the per-target density already computed in M2 from the s1 output
+    # (no recomputation. The policy "only re-aggregate existing outputs" is applied to the M10 extension as well).
     s1_metrics_path = PROJECT_ROOT / "12_paper" / "output" / f"manuscript_metrics_{gen_id}.json"
 
     gate_dir = PROJECT_ROOT / "gates" / "10_evaluate"
     gate_files_all = sorted(gate_dir.glob("gate_*.json"))
     if not gate_files_all:
         sys.exit(f"ERROR: no gate JSON found in {gate_dir}")
-    # gen_id依存トラップ対策(設計図17 §5-0の同型残存箇所): gate_*.json は複数gen_idの
-    # 出力が同一ディレクトリに混在しうる(実例: gate_20260816-190622_gen-epasurf-s42-g40-20260810.json)。
-    # ファイル名の辞書順最後を無条件に採ると誤gen_idを拾うため、各ファイル内部の
-    # "gen_id"フィールドが canonical gen_id と一致するものだけに絞る
-    # (LESSONS C1: silent fallback禁止。gen_idフィールドを持たない旧形式ファイルは
-    # 一致未確認として対象外にする。存在しないと仮定して黙って含めない)。
+    # Measure against the gen_id-dependence trap: gate_*.json files of several gen_ids can be mixed in the same directory
+    # (e.g. one gate file belonging to the g40 arm).
+    # If the last one in the lexicographic order of the file names were taken unconditionally, a wrong gen_id would be picked up, so only the files
+    # whose internal "gen_id" field equals the canonical gen_id are kept
+    # (no silent fallback. Old-format files without a gen_id field
+    # are excluded as unconfirmed matches. They are not silently included on the assumption that they exist).
     gate_files = []
     for _p in gate_files_all:
         with open(_p, encoding="utf-8") as _f:
@@ -134,8 +134,8 @@ def load_inputs(config: dict[str, Any]) -> dict[str, Any]:
     if not gate_files:
         sys.exit(
             f"ERROR: no gate JSON with gen_id={gen_id!r} found in {gate_dir} "
-            f"(内部gen_idフィールドで絞り込み。候補{len(gate_files_all)}件中0件が一致。"
-            f"旧形式gen_idフィールド無しファイルは対象外)"
+            f"(filtered by the internal gen_id field. 0 of {len(gate_files_all)} candidates match. "
+            f"files in the old format without the gen_id field are excluded)"
         )
     gate_path = gate_files[-1]
 
@@ -168,14 +168,14 @@ def load_inputs(config: dict[str, Any]) -> dict[str, Any]:
     with open(gate_path, encoding="utf-8") as f:
         gate_json = json.load(f)
 
-    # --- A1: 設計図17 §2 の想定と実測の突合 ---
+    # --- A1: cross-check of the expectation of the design and the measurement ---
     _require_columns(
         nu_pre,
         ["id", "cond", "facet", "n_atoms", "n_nonPt", "novel", "unique", "matched_ref_material_id", "matched_dup_id"],
         nu_prerelax_path,
     )
     if len(nu_pre) != 2944:
-        sys.exit(f"ERROR (A1): {nu_prerelax_path} 行数が設計図§2想定(2944)と不一致: 実測{len(nu_pre)}行")
+        sys.exit(f"ERROR (A1): {nu_prerelax_path} row count does not match the expected (2944): measured {len(nu_pre)} rows")
 
     _require_columns(
         nu_post,
@@ -183,11 +183,11 @@ def load_inputs(config: dict[str, Any]) -> dict[str, Any]:
         nu_postrelax_path,
     )
     if len(nu_post) != 2916:
-        sys.exit(f"ERROR (A1): {nu_postrelax_path} 行数が設計図§2想定(2916)と不一致: 実測{len(nu_post)}行")
+        sys.exit(f"ERROR (A1): {nu_postrelax_path} row count does not match the expected (2916): measured {len(nu_post)} rows")
 
     _require_columns(recon, ["id", "cond", "facet", "status", "skip_reason"], recon_summary_path)
     if len(recon) != 2944:
-        sys.exit(f"ERROR (A1): {recon_summary_path} 行数が想定(2944)と不一致: 実測{len(recon)}行")
+        sys.exit(f"ERROR (A1): {recon_summary_path} row count does not match the expected (2944): measured {len(recon)} rows")
 
     _require_columns(
         dft_candidates,
@@ -195,42 +195,42 @@ def load_inputs(config: dict[str, Any]) -> dict[str, Any]:
         dft_candidates_path,
     )
     if len(dft_candidates) != 37:
-        sys.exit(f"ERROR (A1/A5): {dft_candidates_path} 行数が設計図§2想定(37)と不一致: 実測{len(dft_candidates)}行")
+        sys.exit(f"ERROR (A1/A5): {dft_candidates_path} row count does not match the expected (37): measured {len(dft_candidates)} rows")
 
     _require_columns(dataset_df, ["material_id", "facet", "epa_eV"], dataset_path)
     if len(dataset_df) != 349:
-        sys.exit(f"ERROR (A1): {dataset_path} 行数が想定(349)と不一致: 実測{len(dataset_df)}行")
+        sys.exit(f"ERROR (A1): {dataset_path} row count does not match the expected (349): measured {len(dataset_df)} rows")
 
     _require_columns(pe, ["id", "cond", "facet", "N_top", "E_SP", "EPA_post"], post_relax_epa_path)
     if len(pe) != 2916:
-        sys.exit(f"ERROR (A1): {post_relax_epa_path} 行数が想定(2916)と不一致: 実測{len(pe)}行")
+        sys.exit(f"ERROR (A1): {post_relax_epa_path} row count does not match the expected (2916): measured {len(pe)} rows")
 
-    # --- A0（M11前提確認）: per-structure RMSD生値の所在。実測でrelax_generated_summary.csvに
-    # rmsd_movable_A列として存在することを確認済み（実装報告参照）。ここでは列・行数を実測検証する。
+    # --- A0 (confirmation of the premise of M11): where the raw per-structure RMSD values are. It was confirmed by measurement that they exist in relax_generated_summary.csv as the
+    # rmsd_movable_A column (see the implementation report). Here the columns and row counts are verified by measurement.
     _require_columns(
         rgs, ["id", "cond", "facet", "converged", "rmsd_movable_A"], relax_summary_path
     )
     if len(rgs) != 2916:
-        sys.exit(f"ERROR (A1/A0): {relax_summary_path} 行数が想定(2916)と不一致: 実測{len(rgs)}行")
+        sys.exit(f"ERROR (A1/A0): {relax_summary_path} row count does not match the expected (2916): measured {len(rgs)} rows")
 
     if "m2_density_mae_spearman" not in s1_metrics or "density_window_results" not in s1_metrics["m2_density_mae_spearman"]:
-        sys.exit(f"ERROR: {s1_metrics_path} に m2_density_mae_spearman.density_window_results が欠落")
+        sys.exit(f"ERROR: {s1_metrics_path} lacks m2_density_mae_spearman.density_window_results")
     s1_halfwidths = set(s1_metrics["m2_density_mae_spearman"]["density_window_results"].keys())
     cfg_halfwidths = {str(hw) for hw in config["paper"]["density_window_halfwidths_ev"]}
     if s1_halfwidths != cfg_halfwidths:
         sys.exit(
-            f"ERROR: {s1_metrics_path} のdensity_window_results窓幅{s1_halfwidths} が "
-            f"config['paper']['density_window_halfwidths_ev']{cfg_halfwidths} と不一致"
+            f"ERROR: {s1_metrics_path} window half-widths of density_window_results {s1_halfwidths} do not match "
+            f"config['paper']['density_window_halfwidths_ev']{cfg_halfwidths} (mismatch)"
         )
 
     if "filter_counts" not in dft_manifest or "n_candidates" not in dft_manifest:
-        sys.exit(f"ERROR: {dft_manifest_path} に filter_counts / n_candidates が欠落")
+        sys.exit(f"ERROR: {dft_manifest_path} lacks filter_counts / n_candidates")
 
     checks = gate_json.get("checks", {})
     if "d10b_novelty_unique_distribution" not in checks:
-        sys.exit(f"ERROR: gate {gate_path} に d10b_novelty_unique_distribution チェックが存在しない")
+        sys.exit(f"ERROR: gate {gate_path} has no d10b_novelty_unique_distribution check")
     if "g10_7_relax_converged_rate" not in checks:
-        sys.exit(f"ERROR: gate {gate_path} に g10_7_relax_converged_rate チェックが存在しない")
+        sys.exit(f"ERROR: gate {gate_path} has no g10_7_relax_converged_rate check")
 
     a1_report = {
         "novelty_unique_prerelax_csv": {
@@ -271,13 +271,13 @@ def load_inputs(config: dict[str, Any]) -> dict[str, Any]:
             "n_rows": int(len(rgs)),
             "columns": list(rgs.columns),
             "a0_conclusion": (
-                "存在する。per-structure RMSD生値(rmsd_movable_A列, id/cond単位)がここにあり、"
-                "M11はこれを再算出せず参照する（10_evaluate/scripts/stats_rmsd.py と同じ入力）"
+                "exists. The raw per-structure RMSD values (rmsd_movable_A column, per id/cond) are here, "
+                "and M11 refers to them without recomputing (the same input as 10_evaluate/scripts/stats_rmsd.py)"
             ),
         },
         "s1_manuscript_metrics_json": {
             "path": str(s1_metrics_path.relative_to(PROJECT_ROOT)),
-            "used_for": "M10拡張点1(per-target密度)の参照元。M2を再計算しない",
+            "used_for": "source of reference for M10 extension point 1 (per-target density). M2 is not recomputed",
         },
         "gate_json": {"path": str(gate_path.relative_to(PROJECT_ROOT))},
     }
@@ -300,7 +300,7 @@ def load_inputs(config: dict[str, Any]) -> dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# M13: novel率・unique率の集計
+# M13: aggregation of the novel and unique rates
 # ---------------------------------------------------------------------------
 
 
@@ -319,7 +319,7 @@ def _rate_block(df: pd.DataFrame, col: str) -> dict[str, Any]:
 
 def _facet_breakdown(df: pd.DataFrame, col: str) -> Any:
     if df["facet"].notna().sum() == 0:
-        return "not_available (facet列が母集団内で全てNaN。prerelaxはfacet未付与)"
+        return "not_available (the facet column is all NaN in the population. prerelax has no facet assigned)"
     out = {}
     for f in FACETS:
         sub = df[df["facet"] == f]
@@ -337,14 +337,14 @@ def _phase_block(df: pd.DataFrame) -> dict[str, Any]:
     cond_df = df[df["cond"] != "uncond"]
     return {
         "unconditional_only": {
-            "population_definition": "cond=='uncond' の全構造(n_nonPtフィルタなし)",
+            "population_definition": "all structures with cond=='uncond' (no n_nonPt filter)",
             "novel": _rate_block(uncond_df, "novel"),
             "unique": _rate_block(uncond_df, "unique"),
             "facet_breakdown_novel": _facet_breakdown(uncond_df, "novel"),
             "facet_breakdown_unique": _facet_breakdown(uncond_df, "unique"),
         },
         "conditional_only": {
-            "population_definition": "cond!='uncond' の全構造(n_nonPtフィルタなし)",
+            "population_definition": "all structures with cond!='uncond' (no n_nonPt filter)",
             "novel": _rate_block(cond_df, "novel"),
             "unique": _rate_block(cond_df, "unique"),
             "facet_breakdown_novel": _facet_breakdown(cond_df, "novel"),
@@ -353,7 +353,7 @@ def _phase_block(df: pd.DataFrame) -> dict[str, Any]:
             "per_target_unique": _per_target_breakdown(cond_df, "unique"),
         },
         "overall": {
-            "population_definition": "全構造(uncond+cond, n_nonPtフィルタなし)。gate JSON d10b の n_all/rate_allに対応",
+            "population_definition": "all structures (uncond+cond, no n_nonPt filter). Corresponds to n_all/rate_all of d10b of the gate JSON",
             "novel": _rate_block(df, "novel"),
             "unique": _rate_block(df, "unique"),
             "facet_breakdown_novel": _facet_breakdown(df, "novel"),
@@ -363,19 +363,19 @@ def _phase_block(df: pd.DataFrame) -> dict[str, Any]:
 
 
 def compute_m13(nu_pre: pd.DataFrame, nu_post: pd.DataFrame, gate_json: dict[str, Any]) -> dict[str, Any]:
-    """M13: novel率・unique率の集計。設計図17 §9 M13。
+    """M13: aggregation of the novel and unique rates.
 
-    母集団は共通既定(条件付き・純Pt・facet付与済み)を用いず、gate JSON
-    d10b_novelty_unique_distribution のn_all/rate_allと一致させるため、
-    novelty_unique_{prerelax,postrelax}.csv の全行(n_nonPtフィルタなし)を対象とする
-    （設計図17 §3冒頭「各指標で母集団が異なる場合は当該項に明記」に基づく）。
+    The population does not use the common default (conditioned, pure Pt, facet assigned), but, in order to agree with n_all/rate_all of the gate JSON
+    d10b_novelty_unique_distribution, covers
+    all rows (no n_nonPt filter) of novelty_unique_{prerelax,postrelax}.csv
+    (based on the statement of the design that "when the population differs per indicator, it is stated in the item").
     """
     gate_val = gate_json["checks"]["d10b_novelty_unique_distribution"]["value"]
 
     m13_pre = _phase_block(nu_pre)
     m13_post = _phase_block(nu_post)
 
-    # --- 受け入れ条件（設計図17 §9 M13）: (c)全体の値がgate JSONと一致 ---
+    # --- acceptance condition (M13): (c) the overall values agree with the gate JSON ---
     gate_pre_novel_rate = gate_val["prerelax"]["novel_rate_all"]
     gate_post_novel_rate = gate_val["postrelax"]["novel_rate_all"]
     gate_pre_unique_rate = gate_val["prerelax"]["unique_rate_all"]
@@ -395,7 +395,7 @@ def compute_m13(nu_pre: pd.DataFrame, nu_post: pd.DataFrame, gate_json: dict[str
     mismatches = {k: v for k, v in checks.items() if v[0] != v[1]}
     if mismatches:
         sys.exit(
-            f"ERROR (M13受け入れ条件FAIL): gate JSON d10b_novelty_unique_distribution との不一致: "
+            f"ERROR (M13 acceptance condition FAIL): mismatch with the gate JSON d10b_novelty_unique_distribution: "
             f"{mismatches} (actual_rounded4dp, gate)"
         )
 
@@ -403,8 +403,8 @@ def compute_m13(nu_pre: pd.DataFrame, nu_post: pd.DataFrame, gate_json: dict[str
     n_check_post = m13_post["overall"]["novel"]["n"] == gate_val["postrelax"]["n_all"]
     if not (n_check_pre and n_check_post):
         sys.exit(
-            f"ERROR (M13受け入れ条件FAIL): n不一致 prerelax実測{m13_pre['overall']['novel']['n']} "
-            f"vs gate{gate_val['prerelax']['n_all']}, postrelax実測{m13_post['overall']['novel']['n']} "
+            f"ERROR (M13 acceptance condition FAIL): n mismatch prerelax measured {m13_pre['overall']['novel']['n']} "
+            f"vs gate {gate_val['prerelax']['n_all']}, postrelax measured {m13_post['overall']['novel']['n']} "
             f"vs gate{gate_val['postrelax']['n_all']}"
         )
 
@@ -421,31 +421,31 @@ def compute_m13(nu_pre: pd.DataFrame, nu_post: pd.DataFrame, gate_json: dict[str
 
 
 # ---------------------------------------------------------------------------
-# M14: ファネル各段の件数
+# M14: counts at each stage of the funnels
 # ---------------------------------------------------------------------------
 
 
 def compute_m14(recon: pd.DataFrame, dft_manifest: dict[str, Any]) -> dict[str, Any]:
-    """M14: ファネル各段の件数。設計図17 §9 M14。
+    """M14: counts at each stage of the funnels.
 
-    二つの独立したファネルを出力する:
-      (A) dft_selection_funnel_prerelax_basis: dft_selection_manifest.filter_counts の転記
-          （実測: total/has_target/pure_pt/novel/novel_and_unique はいずれもprerelax基準の
-          逐次フィルタで、novel/novel_and_uniqueもprerelax novelty判定を用いる。実装確認済み）
-      (B) recon_relax_funnel: 生成2944 -> 緩和成功2916 の28件差の内訳（新規、r1追加分）
+    Two independent funnels are output:
+      (A) dft_selection_funnel_prerelax_basis: transcription of dft_selection_manifest.filter_counts
+          (measured: total/has_target/pure_pt/novel/novel_and_unique are all
+          sequential filters on the prerelax basis, and novel/novel_and_unique also use the prerelax novelty decision. Confirmed in the implementation)
+      (B) recon_relax_funnel: breakdown of the 28-structure difference between 2944 generated -> 2916 relaxation successes (new, added later)
     """
     filter_counts = dft_manifest["filter_counts"]
     required_stages = ["total", "has_target", "pure_pt", "novel", "novel_and_unique", "within_tol_select"]
     missing = [s for s in required_stages if s not in filter_counts]
     if missing:
-        sys.exit(f"ERROR: dft_selection_manifest.filter_counts に段が欠落: {missing}")
+        sys.exit(f"ERROR: stages are missing in dft_selection_manifest.filter_counts: {missing}")
 
     funnel_a = {
         "definition": (
-            "10_evaluate/stats/dft_selection_manifest_....json の filter_counts を転記(再計算しない)。"
-            "total(生成数)->has_target(cond!=uncond)->pure_pt(n_nonPt==0, prerelax epa_raw.csv基準)->"
-            "novel(prerelax novelty判定novel==True)->novel_and_unique(prerelax novel かつ unique)->"
-            "within_tol_select(DFT候補=37件)。全段prerelaxデータ基準の逐次フィルタ"
+            "transcription of filter_counts of 10_evaluate/stats/dft_selection_manifest_....json (not recomputed). "
+            "total (number generated)->has_target (cond!=uncond)->pure_pt (n_nonPt==0, on the basis of prerelax epa_raw.csv)->"
+            "novel (prerelax novelty decision novel==True)->novel_and_unique (prerelax novel and unique)->"
+            "within_tol_select (DFT candidates = 37). A sequential filter on the prerelax data basis at every stage"
         ),
         "stages": [
             {"stage": s, "n": filter_counts[s]} for s in required_stages
@@ -458,26 +458,26 @@ def compute_m14(recon: pd.DataFrame, dft_manifest: dict[str, Any]) -> dict[str, 
     n_skipped = int(status_counts.get("skipped", 0))
     if n_ok + n_skipped != n_generated_total:
         sys.exit(
-            f"ERROR (M14): recon_summary.csv の status内訳合計が総数と不一致: "
+            f"ERROR (M14): the sum of the status breakdown of recon_summary.csv does not match the total: "
             f"ok={n_ok} + skipped={n_skipped} != total={n_generated_total}"
         )
     diff = n_generated_total - n_ok
     if diff != n_skipped:
-        sys.exit(f"ERROR (M14): 生成-緩和成功の差分{diff} != skipped件数{n_skipped}")
+        sys.exit(f"ERROR (M14): difference generated - relaxation success {diff} != number skipped {n_skipped}")
 
     skip_breakdown_raw = recon.loc[recon["status"] != "ok", "skip_reason"].value_counts().to_dict()
     skip_breakdown = {str(k): int(v) for k, v in skip_breakdown_raw.items()}
     sum_skip = sum(skip_breakdown.values())
     if sum_skip != diff:
         sys.exit(
-            f"ERROR (M14受け入れ条件FAIL): skip_reason内訳合計{sum_skip} != 差分{diff} "
-            f"(内訳: {skip_breakdown})"
+            f"ERROR (M14 acceptance condition FAIL): sum of the skip_reason breakdown {sum_skip} != difference {diff} "
+            f"(breakdown: {skip_breakdown})"
         )
 
     funnel_b = {
         "definition": (
-            "09_reconstruct/output/.../recon_summary.csv の status/skip_reason 列(全2944構造、"
-            "uncond含む)。Stage9 reconstruct -> Stage10a緩和(post_relax_epa.csv)の接続段"
+            "status/skip_reason columns of 09_reconstruct/output/.../recon_summary.csv (all 2944 structures, "
+            "including uncond). The connecting stage from Stage 9 reconstruct to Stage 10a relaxation (post_relax_epa.csv)"
         ),
         "n_generated_total": n_generated_total,
         "n_relax_success_status_ok": n_ok,
@@ -502,7 +502,7 @@ def compute_m14(recon: pd.DataFrame, dft_manifest: dict[str, Any]) -> dict[str, 
 
 
 # ---------------------------------------------------------------------------
-# M15: 緩和収束率（gate JSONから転記のみ）
+# M15: relaxation convergence rate (only transcribed from the gate JSON)
 # ---------------------------------------------------------------------------
 
 
@@ -511,37 +511,37 @@ def compute_m15(gate_json: dict[str, Any], gate_path: Path) -> dict[str, Any]:
     return {
         "source_gate_key": "g10_7_relax_converged_rate",
         "source_path": str(gate_path.relative_to(PROJECT_ROOT)),
-        "note": "再計算せずgate JSONから転記(設計図17 §9 M15)",
+        "note": "transcribed from the gate JSON without recomputation",
         "value": val,
     }
 
 
 # ---------------------------------------------------------------------------
-# M16: DFT候補37件のEPAターゲット別内訳
+# M16: per-EPA-target breakdown of the 37 DFT candidates
 # ---------------------------------------------------------------------------
 
 
 def compute_m16(dft_candidates: pd.DataFrame, dft_manifest: dict[str, Any]) -> dict[str, Any]:
     n_total = int(len(dft_candidates))
     if n_total != 37:
-        sys.exit(f"ERROR (M16受け入れ条件FAIL): dft_candidates.csv行数{n_total} != 37")
+        sys.exit(f"ERROR (M16 acceptance condition FAIL): number of rows of dft_candidates.csv {n_total} != 37")
     n_manifest = int(dft_manifest["n_candidates"])
     if n_manifest != 37:
-        sys.exit(f"ERROR (M16受け入れ条件FAIL): manifest.n_candidates={n_manifest} != 37")
+        sys.exit(f"ERROR (M16 acceptance condition FAIL): manifest.n_candidates={n_manifest} != 37")
     if n_total != n_manifest:
-        sys.exit(f"ERROR (M16受け入れ条件FAIL): dft_candidates行数{n_total} != manifest.n_candidates{n_manifest}")
+        sys.exit(f"ERROR (M16 acceptance condition FAIL): number of rows of dft_candidates {n_total} != manifest.n_candidates {n_manifest}")
 
     per_target_counts = dft_candidates["cond"].value_counts().sort_index().to_dict()
     per_target = {str(k): int(v) for k, v in per_target_counts.items()}
     sum_check = sum(per_target.values())
     if sum_check != n_total:
-        sys.exit(f"ERROR (M16): per-target内訳合計{sum_check} != 総数{n_total}")
+        sys.exit(f"ERROR (M16): sum of the per-target breakdown {sum_check} != total {n_total}")
 
     facet_counts_raw = dft_candidates["facet"].value_counts().to_dict()
     facet_counts = {str(k): int(v) for k, v in facet_counts_raw.items()}
 
     return {
-        "definition": "10_evaluate/stats/dft_candidates_....csv (=DFT候補37件) の cond列(EPAターゲット)集計",
+        "definition": "aggregation of the cond column (EPA target) of 10_evaluate/stats/dft_candidates_....csv (= the 37 DFT candidates)",
         "n_total": n_total,
         "n_candidates_manifest": n_manifest,
         "per_target": per_target,
@@ -551,17 +551,17 @@ def compute_m16(dft_candidates: pd.DataFrame, dft_manifest: dict[str, Any]) -> d
 
 
 # ---------------------------------------------------------------------------
-# M17: 支持域の正本化とper-target区分
+# M17: canonicalization of the support range and classification per target
 # ---------------------------------------------------------------------------
 
 
 def compute_m17(config: dict[str, Any], dataset_df: pd.DataFrame, pe: pd.DataFrame) -> dict[str, Any]:
     batch2_cfg = config.get("paper", {}).get("batch2")
     if batch2_cfg is None:
-        sys.exit("ERROR: config['paper']['batch2'] が未設定")
+        sys.exit("ERROR: config['paper']['batch2'] is unset")
     for key in ("support_range_ev", "band_position_center_ev", "band_position_between_ev", "band_position_outside_ev"):
         if key not in batch2_cfg:
-            sys.exit(f"ERROR: config['paper']['batch2'] に '{key}' が未設定")
+            sys.exit(f"ERROR: '{key}' of config['paper']['batch2'] is unset")
 
     support_range = [float(v) for v in batch2_cfg["support_range_ev"]]
     center_ev = [float(v) for v in batch2_cfg["band_position_center_ev"]]
@@ -570,26 +570,26 @@ def compute_m17(config: dict[str, Any], dataset_df: pd.DataFrame, pe: pd.DataFra
 
     ds_min_raw = float(dataset_df["epa_eV"].min())
     ds_max_raw = float(dataset_df["epa_eV"].max())
-    # 実装者判断（最終報告参照）: support_range_ev([-5.43,-4.60])は2桁丸め表記のため、
-    # 実測min/maxを2桁に丸めて比較する(厳密一致では-5.427941等が一致しないため)。
+    # Implementer's decision: support_range_ev ([-5.43,-4.60]) is written with 2-digit rounding, so
+    # the measured min/max are rounded to 2 digits and compared (an exact match would not agree with e.g. -5.427941).
     ds_min_r = round(ds_min_raw, 2)
     ds_max_r = round(ds_max_raw, 2)
     if [ds_min_r, ds_max_r] != support_range:
         sys.exit(
-            f"ERROR (M17受け入れ条件FAIL): support_range_ev={support_range} が "
-            f"dataset.csv epa_eVの実測min/max(2桁丸め)=[{ds_min_r},{ds_max_r}]"
-            f"(raw min={ds_min_raw}, raw max={ds_max_raw}) と不一致"
+            f"ERROR (M17 acceptance condition FAIL): support_range_ev={support_range} does not match "
+            f"the measured min/max (rounded to 2 digits) of epa_eV in dataset.csv=[{ds_min_r},{ds_max_r}]"
+            f"(raw min={ds_min_raw}, raw max={ds_max_raw}) (mismatch)"
         )
 
     conds = sorted(pe.loc[pe["cond"] != "uncond", "cond"].unique().tolist())
     if len(conds) != 15:
-        sys.exit(f"ERROR (M17): post_relax_epa.csv のcond数が想定(15)と不一致: 実測{len(conds)} ({conds})")
+        sys.exit(f"ERROR (M17): the number of conds of post_relax_epa.csv does not match the expected (15): measured {len(conds)} ({conds})")
     targets_15 = sorted(float(c.replace("epa_", "")) for c in conds)
 
     all_band = sorted(center_ev + between_ev + outside_ev)
     if all_band != targets_15:
         sys.exit(
-            f"ERROR (M17): band_position区分の合計{all_band} が実測15ターゲット{targets_15} と不一致"
+            f"ERROR (M17): the total of the band_position classification {all_band} does not match the measured 15 targets {targets_15} (mismatch)"
         )
 
     rows = []
@@ -602,15 +602,15 @@ def compute_m17(config: dict[str, Any], dataset_df: pd.DataFrame, pe: pd.DataFra
         elif t in outside_ev:
             band_position = "outside"
         else:
-            sys.exit(f"ERROR (M17): target={t} がband_position区分のいずれにも属さない")
+            sys.exit(f"ERROR (M17): target={t} does not belong to any of the band_position classes")
 
         in_support_numeric = support_range[0] <= t <= support_range[1]
         in_support_band = band_position in ("center", "between")
         if in_support_numeric != in_support_band:
             sys.exit(
-                f"ERROR (M17整合性チェックFAIL): target={t} で数値範囲判定(in_support_numeric="
-                f"{in_support_numeric}) と band_position由来判定(in_support_band={in_support_band}) "
-                f"が不一致。設計図§9のband_position割り当てとsupport_range_evが矛盾している"
+                f"ERROR (M17 consistency check FAIL): target={t} numeric range decision (in_support_numeric="
+                f"{in_support_numeric}) and band_position-derived decision (in_support_band={in_support_band}) "
+                f"mismatch. The band_position assignment of the design and support_range_ev contradict each other"
             )
         rows.append(
             {
@@ -626,30 +626,30 @@ def compute_m17(config: dict[str, Any], dataset_df: pd.DataFrame, pe: pd.DataFra
         "support_range_source": "config['paper']['batch2']['support_range_ev']",
         "dataset_epa_ev_min_max_raw": [ds_min_raw, ds_max_raw],
         "dataset_epa_ev_min_max_rounded2dp": [ds_min_r, ds_max_r],
-        "assertion": "PASS (support_range_ev == dataset.csv epa_eV実測min/max(2桁丸め))",
+        "assertion": "PASS (support_range_ev == measured min/max of epa_eV in dataset.csv (rounded to 2 digits))",
         "band_position_definition": {
             "center_ev": center_ev,
             "between_ev": between_ev,
             "outside_ev": outside_ev,
             "note": (
-                "設計図17 §9 M17記載の割り当てをそのまま使用(第1段)。M5による帯境界との"
-                "事後検証は第2段で行う。in_support(数値範囲判定)とband_position(center/between=in_support、"
-                "outside=out-of-support)の整合を実装内でアサート済み"
+                "The assignment described in the design M17 is used as it is (first part). The post-hoc verification against the band boundaries of M5 "
+                "is done in the second part. The consistency of in_support (numeric range decision) and band_position (center/between = in_support, "
+                "outside = out-of-support) has been asserted inside the implementation"
             ),
         },
         "per_target_classification": rows,
         "note_scope": (
-            "本表(M17)は15ターゲットのin_support/band_position区分の単体テーブル。"
-            "第2段(本改訂)で M8/M9 の per-target 表へ in_support/band_position 列を "
-            "JOIN した（設計図17 §9 M17本文の申し送り事項）"
+            "This table (M17) is a stand-alone table of the in_support/band_position classification of the 15 targets. "
+            "In the second part (this revision) the in_support/band_position columns were "
+            "JOINed into the per-target tables of M8/M9 (a handover item in the text of the design M17)"
         ),
     }
 
 
 # ---------------------------------------------------------------------------
-# 共通母集団（設計図17 §3 冒頭）:
-# 条件付き生成(cond!='uncond')・緩和後(post_relax_epa.csv)・純Pt(n_nonPt==0,
-# novelty_unique_postrelax.csv由来)・facet付与済み。M1(設計図15)と同一の結合。
+# Common population:
+# conditioned generation (cond!='uncond'), post-relaxation (post_relax_epa.csv), pure Pt (n_nonPt==0,
+# derived from novelty_unique_postrelax.csv), facet assigned. The same join as M1.
 # ---------------------------------------------------------------------------
 
 
@@ -661,22 +661,22 @@ def _pop_common(pe: pd.DataFrame, nu_post: pd.DataFrame) -> pd.DataFrame:
         validate="one_to_one",
     )
     if merged["n_nonPt"].isna().any():
-        sys.exit("ERROR: 共通母集団構築でpost_relax_epa.csv <-> novelty_unique_postrelax.csv joinに欠損")
+        sys.exit("ERROR: missing values in the join of post_relax_epa.csv <-> novelty_unique_postrelax.csv when building the common population")
     pop = merged[(merged["cond"] != "uncond") & (merged["n_nonPt"] == 0)].copy()
     if pop.empty:
-        sys.exit("ERROR (A2縮退検査): 共通母集団が空")
+        sys.exit("ERROR (A2 degeneracy check): the common population is empty")
     return pop
 
 
 def _cond_by_target(pop: pd.DataFrame) -> dict[float, str]:
     conds = sorted(pop["cond"].unique().tolist())
     if len(conds) != 15:
-        sys.exit(f"ERROR: 共通母集団のcond数が設計図想定(15)と不一致: 実測{len(conds)} ({conds})")
+        sys.exit(f"ERROR: the number of conds of the common population does not match the expected (15) of the design: measured {len(conds)} ({conds})")
     return {float(c.replace("epa_", "")): c for c in conds}
 
 
 # ---------------------------------------------------------------------------
-# M5: 帯中心間隔／帯内SD比
+# M5: spacing of the band centres / ratio to the within-band SD
 # ---------------------------------------------------------------------------
 
 
@@ -684,7 +684,7 @@ def _band_stats_single(pop: pd.DataFrame, facet: int) -> dict[str, Any]:
     sub = pop.loc[pop["facet"] == facet, "EPA_post"]
     n = int(len(sub))
     if n == 0:
-        sys.exit(f"ERROR (A2縮退検査FAIL): M5 facet={facet} でn=0。比を報告せず停止")
+        sys.exit(f"ERROR (A2 degeneracy check FAIL): M5 facet={facet} has n=0. Stopped without reporting the ratio")
     return {
         "n": n,
         "median_eV": float(sub.median()),
@@ -706,10 +706,10 @@ def _pair_ratio(band_a: dict[str, Any], band_b: dict[str, Any]) -> dict[str, Any
 
 
 def compute_m5(pop: pd.DataFrame) -> dict[str, Any]:
-    """M5: 帯中心間隔／帯内SD比。設計図17 §3 M5。
+    """M5: spacing of the band centres / ratio to the within-band SD.
 
-    主値=プールSD比（√((s1²+s2²)/2)）、単純平均SD比を併記（M5-4）。
-    A7恒等検算: 同一facet帯を2回独立算出し、中心間隔=0・比=0になることを確認。
+    The main value = the pooled-SD ratio (sqrt((s1^2+s2^2)/2)), with the simple-mean SD ratio also shown.
+    A7 identity check: the same facet band is computed twice independently, and it is confirmed that the centre spacing = 0 and the ratio = 0.
     """
     band_111 = _band_stats_single(pop, 111)
     band_100 = _band_stats_single(pop, 100)
@@ -718,7 +718,7 @@ def compute_m5(pop: pd.DataFrame) -> dict[str, Any]:
     pair_111_100 = _pair_ratio(band_111, band_100)
     pair_100_110 = _pair_ratio(band_100, band_110)
 
-    # --- A7（LESSONS C3）: 同一facet帯を独立に2回算出し、退化ケースで0になるか検算 ---
+    # --- A7: compute the same facet band independently twice and check, in the degenerate case, that it gives 0 ---
     degenerate_a = _band_stats_single(pop, 111)
     degenerate_b = _band_stats_single(pop, 111)
     degenerate = _pair_ratio(degenerate_a, degenerate_b)
@@ -728,24 +728,24 @@ def compute_m5(pop: pd.DataFrame) -> dict[str, Any]:
         and degenerate["ratio_mean_sd"] == 0.0
     )
     if not a7_pass:
-        sys.exit(f"ERROR (A7恒等検算FAIL): 同一facet帯比較で0にならない: {degenerate}")
+        sys.exit(f"ERROR (A7 identity check FAIL): the comparison of the same facet band does not give 0: {degenerate}")
 
     return {
-        "population_definition": "共通母集団(cond!='uncond', 緩和後, 純Pt, facet付与済み)",
+        "population_definition": "common population (cond!='uncond', post-relaxation, pure Pt, facet assigned)",
         "population_n": int(len(pop)),
         "bands": {"111": band_111, "100": band_100, "110": band_110},
         "pairs": {
             "111_vs_100": pair_111_100,
             "100_vs_110": pair_100_110,
         },
-        "primary_ratio_definition": "プールSD比(√((s1²+s2²)/2)を分母)を主値とする(設計図17 §3 M5-3)",
+        "primary_ratio_definition": "the pooled-SD ratio (with sqrt((s1^2+s2^2)/2) as the denominator) is the main value",
         "a7_degenerate_check": {"status": "PASS", "detail": degenerate},
-        "note": "旧稿3.43/4.40との比較はしない(設計図§7禁止事項)。本値は新規算出の独立値",
+        "note": "no comparison with the old draft values 3.43/4.40. This value is an independently computed new value",
     }
 
 
 # ---------------------------------------------------------------------------
-# M6: 帯の裾の重なり幅
+# M6: overlap width of the tails of the bands
 # ---------------------------------------------------------------------------
 
 
@@ -755,7 +755,7 @@ def compute_m6(pop: pd.DataFrame, config: dict[str, Any]) -> dict[str, Any]:
     def _extent(facet: int) -> dict[str, Any]:
         vals = pop.loc[pop["facet"] == facet, "EPA_post"].to_numpy()
         if len(vals) == 0:
-            sys.exit(f"ERROR (A2縮退検査FAIL): M6 facet={facet} でn=0")
+            sys.exit(f"ERROR (A2 degeneracy check FAIL): M6 facet={facet} has n=0")
         return {
             "n": int(len(vals)),
             "min_eV": float(vals.min()),
@@ -773,17 +773,17 @@ def compute_m6(pop: pd.DataFrame, config: dict[str, Any]) -> dict[str, Any]:
         return {"raw_overlap_eV": raw, "percentile_overlap_eV": pct}
 
     return {
-        "population_definition": "共通母集団(cond!='uncond', 緩和後, 純Pt, facet付与済み)",
+        "population_definition": "common population (cond!='uncond', post-relaxation, pure Pt, facet assigned)",
         "percentile_band": [pct_lo, pct_hi],
         "band_extent": {str(f): ext[f] for f in FACETS},
         "overlap_111_vs_100": _overlap(111, 100),
         "overlap_100_vs_110": _overlap(100, 110),
-        "primary_definition": "生のmin/max版を主値とする(設計図17 §3 M6)。パーセンタイル版は外れ値感度の併記",
+        "primary_definition": "the raw min/max version is the main value. The percentile version is shown together as an outlier sensitivity",
     }
 
 
 # ---------------------------------------------------------------------------
-# M7: 遷移域のfacet混合比率
+# M7: facet mixing ratio of the transition region
 # ---------------------------------------------------------------------------
 
 
@@ -792,16 +792,16 @@ def compute_m7(pop: pd.DataFrame, config: dict[str, Any], cond_by_target: dict[f
     out = {}
     for t in targets:
         if t not in cond_by_target:
-            sys.exit(f"ERROR (M7): transition_targets_ev の target={t} が共通母集団のcondに存在しない")
+            sys.exit(f"ERROR (M7): target={t} of transition_targets_ev does not exist in the cond of the common population")
         cond = cond_by_target[t]
         sub = pop[pop["cond"] == cond]
         n_total = int(len(sub))
         if n_total == 0:
-            sys.exit(f"ERROR (A2縮退検査FAIL): M7 target={t} でn=0")
+            sys.exit(f"ERROR (A2 degeneracy check FAIL): M7 target={t} has n=0")
         counts = {str(f): int((sub["facet"] == f).sum()) for f in FACETS}
         sum_check = sum(counts.values())
         if sum_check != n_total:
-            sys.exit(f"ERROR (A3 FAIL): M7 target={t} でfacet別件数合計{sum_check} != 母集団n{n_total}")
+            sys.exit(f"ERROR (A3 FAIL): M7 target={t} the sum of the per-facet counts {sum_check} != population n {n_total}")
         dominant_facet = max(counts, key=lambda k: counts[k])
         dominant_pct = 100.0 * counts[dominant_facet] / n_total
         nondominant = {k: v for k, v in counts.items() if k != dominant_facet}
@@ -816,14 +816,14 @@ def compute_m7(pop: pd.DataFrame, config: dict[str, Any], cond_by_target: dict[f
             "a3_check": {"sum": sum_check, "equals_population_n": True},
         }
     return {
-        "population_definition": "共通母集団(cond!='uncond', 緩和後, 純Pt, facet付与済み)、対象condのみ",
+        "population_definition": "common population (cond!='uncond', post-relaxation, pure Pt, facet assigned), target conds only",
         "transition_targets_ev": targets,
         "per_target": out,
     }
 
 
 # ---------------------------------------------------------------------------
-# M8: ±0.05 eV/atom追従率
+# M8: +-0.05 eV/atom follow-up rate
 # ---------------------------------------------------------------------------
 
 
@@ -841,13 +841,13 @@ def compute_m8(
         sub = pop[pop["cond"] == cond]
         n = int(len(sub))
         if n == 0:
-            sys.exit(f"ERROR (A2縮退検査FAIL): M8 target={t} でn=0")
+            sys.exit(f"ERROR (A2 degeneracy check FAIL): M8 target={t} has n=0")
         hits = (sub["EPA_post"] - t).abs() <= tol
         k = int(hits.sum())
         rate = k / n
         ci = _wilson_ci(k, n)
         if cond not in classification_lookup:
-            sys.exit(f"ERROR (M8): M17 per_target_classification にcond={cond} が存在しない(JOIN不能)")
+            sys.exit(f"ERROR (M8): in M17 per_target_classification cond={cond} does not exist (JOIN impossible)")
         cls = classification_lookup[cond]
         per_target[cond] = {
             "target_eV": t,
@@ -860,11 +860,11 @@ def compute_m8(
         }
 
     if len(per_target) != 15:
-        sys.exit(f"ERROR (A4 FAIL): M8 per_target件数{len(per_target)} != 15")
+        sys.exit(f"ERROR (A4 FAIL): M8 per_target count {len(per_target)} != 15")
 
     peak_cond = max(per_target, key=lambda c: per_target[c]["rate"])
     return {
-        "population_definition": "共通母集団(cond!='uncond', 緩和後, 純Pt, facet付与済み)、対象condのみ",
+        "population_definition": "common population (cond!='uncond', post-relaxation, pure Pt, facet assigned), target conds only",
         "tol_eV": tol,
         "per_target": per_target,
         "peak": {"cond": peak_cond, **per_target[peak_cond]},
@@ -872,7 +872,7 @@ def compute_m8(
 
 
 # ---------------------------------------------------------------------------
-# M9: 支持域外の偶発ヒット
+# M9: accidental hits outside the support
 # ---------------------------------------------------------------------------
 
 
@@ -881,15 +881,15 @@ def compute_m9(m8: dict[str, Any], config: dict[str, Any], cond_by_target: dict[
     out = {}
     for t in outside:
         if t not in cond_by_target:
-            sys.exit(f"ERROR (M9): band_position_outside_ev の target={t} が共通母集団のcondに存在しない")
+            sys.exit(f"ERROR (M9): target={t} of band_position_outside_ev does not exist in the cond of the common population")
         cond = cond_by_target[t]
         if cond not in m8["per_target"]:
-            sys.exit(f"ERROR (M9): M8 per_targetにcond={cond} が存在しない")
+            sys.exit(f"ERROR (M9): cond={cond} does not exist in M8 per_target")
         out[cond] = m8["per_target"][cond]
     if len(out) != 6:
-        sys.exit(f"ERROR (A4 FAIL): M9 outsideターゲット件数{len(out)} != 6")
+        sys.exit(f"ERROR (A4 FAIL): M9 number of outside targets {len(out)} != 6")
     return {
-        "population_definition": "共通母集団(cond!='uncond', 緩和後, 純Pt, facet付与済み)、支持域外6ターゲットのみ",
+        "population_definition": "common population (cond!='uncond', post-relaxation, pure Pt, facet assigned), only the 6 targets outside the support",
         "outside_targets_ev": outside,
         "tol_eV": m8["tol_eV"],
         "per_target": out,
@@ -897,7 +897,7 @@ def compute_m9(m8: dict[str, Any], config: dict[str, Any], cond_by_target: dict[
 
 
 # ---------------------------------------------------------------------------
-# M10: facet別・per-targetのnovel率 + 拡張4点
+# M10: per-facet and per-target novel rate + 4 extension points
 # ---------------------------------------------------------------------------
 
 
@@ -910,19 +910,19 @@ def compute_m10(
     s1_metrics: dict[str, Any],
     m16: dict[str, Any],
 ) -> dict[str, Any]:
-    """M10: facet別・per-targetのnovel率。設計図17 §3 M10 + r1追加分4点。"""
-    # (a) facet別novel率（postrelax, 拡張点3: Wilson 95%CI）
+    """M10: per-facet and per-target novel rate. M10 of the design + 4 points added later."""
+    # (a) per-facet novel rate (postrelax, extension point 3: Wilson 95% CI)
     facet_novel = {}
     for f in FACETS:
         sub = pop[pop["facet"] == f]
         n = int(len(sub))
         if n == 0:
-            sys.exit(f"ERROR (A2縮退検査FAIL): M10 facet={f} でn=0")
+            sys.exit(f"ERROR (A2 degeneracy check FAIL): M10 facet={f} has n=0")
         k = int(sub["novel"].sum())
         ci = _wilson_ci(k, n)
         facet_novel[str(f)] = {"n": n, "k": k, "rate": k / n, "wilson_ci95": [ci[0], ci[1]]}
 
-    # (b) per-targetのnovel率（postrelax）
+    # (b) per-target novel rate (postrelax)
     per_target_novel = {}
     for t, cond in sorted(cond_by_target.items()):
         sub = pop[pop["cond"] == cond]
@@ -931,7 +931,7 @@ def compute_m10(
         ci = _wilson_ci(k, n)
         per_target_novel[cond] = {"target_eV": t, "n": n, "k": k, "rate": k / n, "wilson_ci95": [ci[0], ci[1]]}
 
-    # --- 拡張点1: per-target novel率 x per-target密度(M2再利用, 3水準)のSpearman ---
+    # --- extension point 1: Spearman of per-target novel rate x per-target density (reuse of M2, 3 levels) ---
     density_windows = s1_metrics["m2_density_mae_spearman"]["density_window_results"]
     ext1 = {}
     conds_sorted = [cond_by_target[t] for t in sorted(cond_by_target)]
@@ -940,7 +940,7 @@ def compute_m10(
         density_per_target = hw_block["density_per_target"]
         missing = [c for c in conds_sorted if c not in density_per_target]
         if missing:
-            sys.exit(f"ERROR (M10拡張1): 密度データにcond欠落: {missing}")
+            sys.exit(f"ERROR (M10 extension 1): cond missing in the density data: {missing}")
         xs = [density_per_target[c] for c in conds_sorted]
         rho, p = spearmanr(xs, ys)
         ext1[hw_key] = {
@@ -950,7 +950,7 @@ def compute_m10(
             "n": len(conds_sorted),
         }
 
-    # --- 拡張点2: 緩和前のfacet別novel率（novelty_unique_prerelax + recon_summary.facetでJOIN） ---
+    # --- extension point 2: per-facet novel rate before relaxation (JOIN of novelty_unique_prerelax + recon_summary.facet) ---
     pre_cond = nu_pre[nu_pre["cond"] != "uncond"].drop(columns=["facet"]).merge(
         recon[["id", "cond", "facet"]], on=["id", "cond"], how="left"
     )
@@ -963,20 +963,20 @@ def compute_m10(
         sub = pre_valid[pre_valid["facet"] == float(f)]
         n = int(len(sub))
         if n == 0:
-            sys.exit(f"ERROR (M10拡張2縮退検査FAIL): prerelax facet={f} でn=0")
+            sys.exit(f"ERROR (M10 extension 2 degeneracy check FAIL): prerelax facet={f} has n=0")
         k = int(sub["novel"].sum())
         ci = _wilson_ci(k, n)
         prerelax_facet_novel[str(f)] = {"n": n, "k": k, "rate": k / n, "wilson_ci95": [ci[0], ci[1]]}
     ext2 = {
         "population_definition": (
-            "条件付き生成(cond!='uncond')・緩和前(novelty_unique_prerelax.csv)・"
-            "純Pt(n_nonPt==0, prerelax値)。facetはrecon_summary.csv(Stage9,緩和前に確定済み)からJOIN"
+            "conditioned generation (cond!='uncond'), before relaxation (novelty_unique_prerelax.csv), "
+            "pure Pt (n_nonPt==0, prerelax values). The facet is JOINed from recon_summary.csv (Stage 9, fixed before relaxation)"
         ),
         "n_facet_unclassified_excluded": n_facet_unclassified,
         "by_facet": prerelax_facet_novel,
     }
 
-    # --- 拡張点4: M16(DFT候補37件のターゲット別内訳、prerelax基準)との突合 ---
+    # --- extension point 4: cross-check with M16 (per-target breakdown of the 37 DFT candidates, prerelax basis) ---
     m16_per_target = m16["per_target"]
     ext4_rows = []
     for t, cond in sorted(cond_by_target.items()):
@@ -991,9 +991,9 @@ def compute_m10(
         )
     ext4 = {
         "note": (
-            "M16のper_target件数はprerelax novelty判定基準(設計図17 §9 M14で確認済みの事実)、"
-            "本表のpostrelax_novel_rateはpostrelax基準であり母集団の時点が異なるため、"
-            "数値的な一致は主張しない(数値の並記による突合のみ。等値アサーションはしない)"
+            "The per-target counts of M16 are on the prerelax novelty-decision basis (a fact confirmed in M14), "
+            "while postrelax_novel_rate of this table is on the postrelax basis, so the populations are at different points in time and "
+            "numerical agreement is not asserted (cross-check only by showing the numbers side by side. No equality assertion is made)"
         ),
         "rows": ext4_rows,
     }
@@ -1003,13 +1003,13 @@ def compute_m10(
         "per_target_postrelax": per_target_novel,
         "ext1_density_spearman": ext1,
         "ext2_prerelax_facet_breakdown": ext2,
-        "ext3_wilson_ci_note": "facet_breakdown_postrelax / per_target_postrelax の各要素にwilson_ci95として併記済み",
+        "ext3_wilson_ci_note": "also shown as wilson_ci95 in each element of facet_breakdown_postrelax / per_target_postrelax",
         "ext4_m16_crosscheck": ext4,
     }
 
 
 # ---------------------------------------------------------------------------
-# M11: healingのRMSD二分
+# M11: RMSD bisection of healing
 # ---------------------------------------------------------------------------
 
 
@@ -1020,9 +1020,9 @@ def _run_mwu_test(
     bootstrap_seed: int,
     n_bootstrap: int,
 ) -> dict[str, Any]:
-    """既存D10-Cと同じ検定・同じ実装(10_evaluate/scripts/stats_rmsd.py:202-262の
-    run_mwu_test)を物理コピーして流用(設計図17 §3 M11。プロジェクトCLAUDE.md
-    自己完結の原則#3)。"""
+    """The same test and the same implementation as the existing D10-C (run_mwu_test of 10_evaluate/scripts/stats_rmsd.py:202-262)
+    are physically copied and reused (M11 of the design. Self-containment
+    rule of the project)."""
     import statistics
 
     from scipy.stats import mannwhitneyu
@@ -1095,7 +1095,7 @@ def _m11_binarize(
         rgs[["id", "cond", "converged", "rmsd_movable_A"]], on=["id", "cond"], how="left", validate="one_to_one"
     )
     if merged["converged"].isna().any():
-        sys.exit(f"ERROR (M11 {label}): relax_generated_summary.csv joinで欠損")
+        sys.exit(f"ERROR (M11 {label}): missing values in the relax_generated_summary.csv join")
     n_excluded_nonconverged = int((merged["converged"] != True).sum())  # noqa: E712
     conv = merged[merged["converged"] == True]  # noqa: E712
 
@@ -1126,21 +1126,21 @@ def _m11_binarize(
 def compute_m11(
     nu_pre: pd.DataFrame, nu_post: pd.DataFrame, rgs: pd.DataFrame, config: dict[str, Any]
 ) -> dict[str, Any]:
-    """M11: healingのRMSD二分。設計図17 §3 M11。
+    """M11: RMSD bisection of healing.
 
-    母集団（実装者判断・最終報告参照）: 設計図§3冒頭の共通既定(条件付き・純Pt)は
-    facet分類やターゲット別分析(M5-M10)を主眼とした既定であり、M11(healing)が
-    対応する原稿3.3節Fig.3(c)は「緩和前に新規と判定された全構造」を対象にしており
-    条件付き/無条件の区別をしていない(旧稿164行「全2914構造」「920構造」は
-    uncond+cond合算に対応)。このため主値は全構造(uncond+cond)、純Pt限定なし
-    (facetがprerelaxで定義されずnonPt構造がほぼ自動的にnovelになる点はnovelty_unique.py
-    のr2既知事項でありhealing群二分自体には影響しない)とし、共通既定(条件付き・純Pt)
-    版を副値として併記する。
+    Population (implementer's decision; see the final report): the common default of the design (conditioned, pure Pt)
+    is a default aimed mainly at the facet classification and the per-target analysis (M5-M10), and the Fig. 3(c) of Sec. 3.3 of the manuscript
+    to which M11 (healing) corresponds targets "all structures judged novel before relaxation",
+    with no distinction between conditioned/unconditioned (the "all 2914 structures" and "920 structures" of the old draft
+    correspond to uncond+cond combined). Therefore the main value is for all structures (uncond+cond) without the pure-Pt restriction
+    (that facet is not defined at prerelax and that nonPt structures become novel almost automatically is a known matter of novelty_unique.py
+    and does not affect the healing-group bisection itself), and the version with the common default (conditioned, pure Pt)
+    is shown together as a secondary value.
     """
     stats_cfg = config["evaluate"]["stats"]
     bootstrap_seed = int(stats_cfg["bootstrap_seed"])
     min_group_n = int(stats_cfg["min_group_n"])
-    n_bootstrap = 10000  # stats_rmsd.py run()と同じ既存値(evaluate.stats.ci=="bootstrap_10000")
+    n_bootstrap = 10000  # the same existing value as run() of stats_rmsd.py (evaluate.stats.ci=="bootstrap_10000")
 
     pre_novel_all = nu_pre[nu_pre["novel"] == True]  # noqa: E712
     primary = _m11_binarize(pre_novel_all, nu_post, rgs, "primary_all_uncond_and_cond")
@@ -1168,93 +1168,93 @@ def compute_m11(
 
     return {
         "a0_status": (
-            "A0前提確認PASS: per-structure RMSD生値は "
-            "10_evaluate/output/<gen_id>/relax_generated_summary.csv の rmsd_movable_A列に存在する "
-            "(10_evaluate/scripts/stats_rmsd.pyがStage10eで読む入力と同一)。再算出せず参照する"
+            "A0 premise confirmation PASS: the raw per-structure RMSD values are in "
+            "the rmsd_movable_A column of 10_evaluate/output/<gen_id>/relax_generated_summary.csv "
+            "(the same input that 10_evaluate/scripts/stats_rmsd.py reads in Stage 10e). They are referred to without recomputing"
         ),
         "group_definition": (
-            "prerelaxでnovel==True判定の構造を、postrelaxのnovel判定で "
-            "novel_kept(postrelaxもnovel)とhealed(postrelaxはnon-novel)に二分。"
-            "converged==True構造のみ(全数converged, M15参照)"
+            "The structures judged novel==True at prerelax are split by the novel decision at postrelax into "
+            "novel_kept (also novel at postrelax) and healed (non-novel at postrelax). "
+            "Only converged==True structures (all converged; see M15)"
         ),
         "primary_population_all_uncond_and_cond": primary,
         "secondary_population_cond_only_pure_pt_common_default": secondary,
         "population_choice_note": (
-            "実装者判断: 主値は全構造(uncond+cond)母集団(原稿3.3節Fig.3(c)の対象と整合)。"
-            "設計図§3冒頭の共通既定(条件付き・純Pt)に厳密に従う版を副値として併記した。"
-            "旧稿数値(920/382/538/p=8.4e-43等)の再現は目的にしていない(設計図§7禁止事項)"
+            "Implementer's decision: the main value is for the population of all structures (uncond+cond) (consistent with the target of Fig. 3(c) of Sec. 3.3 of the manuscript). "
+            "The version that strictly follows the common default of the design (conditioned, pure Pt) is shown together as a secondary value. "
+            "Reproducing the numbers of the old draft (920/382/538/p=8.4e-43 etc.) is not an aim (prohibited by the design)"
         ),
     }
 
 
 # ---------------------------------------------------------------------------
-# M12: DFT候補37件のNN距離 -- 廃止・M12′(一致なし件数)へ置換
-# (設計図17 §12 / 2026-08-10ユーザー裁定。経緯は本ファイル冒頭docstring参照)
+# M12: NN distance of the 37 DFT candidates -- abolished and replaced by M12-prime (number with no match)
+# (decided by the author. For the history see the docstring at the top of this file)
 # ---------------------------------------------------------------------------
 
 
 def compute_m12_status(dft_candidates: pd.DataFrame) -> dict[str, Any]:
-    """M12は実装前の実測検証で設計図の矛盾が判明したため計算を停止し、
+    """M12 was stopped because a contradiction of the design was found in the measurement before implementation, and
 
-    2026-08-10のユーザー裁定によりM12′(一致なし件数)へ置換された(設計図17 §12)。
-    詳細は本ファイル冒頭docstringの「M12停止の経緯」節、`resolution`フィールド、
-    および実装報告を参照。ここでは当時の停止の事実・根拠となった実測結果・
-    置換後の解決内容のみを記録する(数値のでっち上げをしない)。
+    was replaced by M12' (number with no match) by the author's decision.
+    For the details see the section "History of the stop of M12" in the docstring at the top of this file, the `resolution` field,
+    and the implementation report. Here only the fact of the stop at that time, the measured results that were its basis, and
+    the content of the resolution after the replacement are recorded (no numbers are fabricated).
     """
     n = int(len(dft_candidates))
     return {
         "status": "SUPERSEDED_BY_M12PRIME",
         "n_candidates": n,
         "reason_summary": (
-            "設計図17 §3 M12が指定する sm_presets.novelty 設定(ltol=0.2, stol=0.025, "
-            "angle_tol=5.0)を StructureMatcher.get_rms_dist に用いると、この設定自体が "
-            "novelty判定(fit)の一致許容度と同一であるため、真にnovelな構造(定義上どの参照とも "
-            "この許容度内で一致しない)については全参照ペアがNoneになり、NN距離が原理的に "
-            "定義不能になる(LESSONS C12型: 検査/測定が構造的に成立しない)。"
-            "この矛盾によりM12は廃止され、M12′(一致なし件数)へ置換された(設計図17 §12)"
+            "The sm_presets.novelty setting specified by the design M12 (ltol=0.2, stol=0.025, "
+            "angle_tol=5.0), when used for StructureMatcher.get_rms_dist, is identical to the matching tolerance "
+            "of the novelty decision (fit), so for a truly novel structure (by definition not matching any reference "
+            "within this tolerance) all reference pairs become None and the NN distance becomes "
+            "undefined in principle (type C12: the check/measurement does not hold structurally). "
+            "Because of this contradiction M12 was abolished and replaced by M12' (number with no match)"
         ),
         "empirical_verification": {
             "method": (
-                "37件のDFT候補それぞれについて、postrelax topN cif "
-                "(10_evaluate/output/<gen_id>/topn/<cond>/<id>_topN.cif; novelty判定と同じ前処理: "
-                "unwrap_z + vac_normalize pad_A=12.0)を、学習349構造(同一原子数バケット)に対し "
-                "sm_presets.novelty設定のStructureMatcher.get_rms_distで全ペア照合した"
-                "(実装時の対話的検証。コマンドは実装報告に記載)"
+                "For each of the 37 DFT candidates, the postrelax topN cif "
+                "(10_evaluate/output/<gen_id>/topn/<cond>/<id>_topN.cif; the same preprocessing as the novelty decision: "
+                "unwrap_z + vac_normalize pad_A=12.0) was matched against all pairs of the 349 training structures (same atom-count bucket) with "
+                "StructureMatcher.get_rms_dist of the sm_presets.novelty setting "
+                "(interactive verification at implementation time; the commands are in the implementation report)"
             ),
             "n_with_finite_nn_distance": 19,
             "n_undefined_none_for_all_same_natoms_refs": 18,
             "undefined_fraction": round(18 / 37, 4),
             "cross_check_with_production_data": (
-                "有限値が得られた19件は、novelty_unique_postrelax.csvのmatched_ref_material_id列と"
-                "完全一致した(例: gen_116/epa_-4.7 -> Pt_110_3x3x1_v2-02_a1-22_Pt)。"
-                "これはdft_candidates.csvのnovel/unique列がprerelax判定基準であり(M14で既確認)、"
-                "prerelaxではnovelだった構造の一部がpostrelaxで既知配置へhealingしたことと整合する"
-                "(M11の現象と同根)"
+                "The 19 structures for which finite values were obtained agreed completely with the matched_ref_material_id column of novelty_unique_postrelax.csv "
+                "(example: gen_116/epa_-4.7 -> Pt_110_3x3x1_v2-02_a1-22_Pt). "
+                "This is consistent with the fact that the novel/unique columns of dft_candidates.csv are on the prerelax decision basis (already confirmed in M14) and that "
+                "part of the structures that were novel at prerelax healed to known configurations at postrelax "
+                "(the same root as the phenomenon of M11)"
             ),
             "loosened_tolerance_probe_diagnostic_only": {
-                "settings": "ltol=0.5, stol=0.5, angle_tol=15.0, scale=True (本番不使用・診断目的のみ)",
+                "settings": "ltol=0.5, stol=0.5, angle_tol=15.0, scale=True (not used in production; diagnostic purpose only)",
                 "example_finite_values": [0.160, 0.187, 0.222],
-                "note": "原稿3.4節記載の実例値0.269と同オーダー。旧稿がより緩い設定を使っていた可能性を示唆",
+                "note": "Of the same order as the example value 0.269 in Sec. 3.4 of the manuscript. Suggests that the old draft may have used a looser setting",
             },
         },
         "resolution": (
-            "2026-08-10のユーザー裁定により M12(NN距離) は廃止され、M12′(一致なし件数) へ"
-            "置換された(出典: 設計図17 §12 / コミット 3ad93ff)。M12′の値は本ブロックの "
-            "empirical_verification.n_undefined_none_for_all_same_natoms_refs(=18) と "
-            f"n_candidates(={n}) で表される: 18/{n}件が一致なし"
-            "(sm_presets.novelty設定で学習349構造のいずれとも一致しない=真にnovel)。"
-            "追加実行は不要(第2段の停止時調査で実測済み)"
+            "By the author's decision M12 (NN distance) was abolished and replaced by M12' (number with no match) "
+            "(source: the design / a commit). The value of M12' is expressed in this block by "
+            "empirical_verification.n_undefined_none_for_all_same_natoms_refs(=18) and "
+            f"n_candidates(={n}) as: 18/{n} have no match "
+            "(they match none of the 349 training structures with the sm_presets.novelty setting = truly novel). "
+            "No additional run is needed (already measured in the investigation at the time of the stop in the second part)"
         ),
         "outputs_not_produced": [
-            # M12廃止(2026-08-10ユーザー裁定、設計図17 §12)により恒久的に生成されない。
-            # NN距離という指標自体が廃止されたためCSVは今後も出力しない(再実装待ちではない)。
+            # M12 is permanently not produced because it was abolished by the author's decision.
+            # The NN distance as an indicator itself was abolished, so the CSV is not output in the future either (it is not awaiting reimplementation).
             "12_paper/output/nn_distance_dft_candidates_<gen_id>.csv",
         ],
     }
 
 
 # ---------------------------------------------------------------------------
-# 出力
+# output
 # ---------------------------------------------------------------------------
 
 
@@ -1280,48 +1280,48 @@ def _write_summary_md(
     m17: dict,
 ) -> None:
     lines = []
-    lines.append("# Stage 12 第2バッチ 原稿数値サマリ（M5-M17）")
+    lines.append("# Stage 12 second batch: summary of manuscript numbers (M5-M17)")
     lines.append("")
-    lines.append(f"- gen_id(正本アーム固定): {gen_id}")
-    lines.append("- 設計図: docs/design/17_stage12_paper_metrics_batch2.md §3, §9")
-    lines.append("- 本表は原稿差し替え用ドラフト。manuscript/draft_v4.md への反映は親が別途行う。")
+    lines.append(f"- gen_id (canonical arm fixed): {gen_id}")
+    lines.append("- Design: Stage 12 second-batch manuscript-metrics design")
+    lines.append("- This table is a draft for replacing values in the manuscript. Reflecting it into the manuscript draft is done separately.")
     lines.append(
-        "- M12はDFT候補集団に対し設計図の指定設定が構造的に機能しないため停止していたが、"
-        "2026-08-10のユーザー裁定（設計図17 §12）によりM12は廃止されM12′（一致なし件数）へ"
-        "置換された(詳細下部・実装報告参照)。"
+        "- M12 had been stopped because the setting specified by the design does not work structurally for the DFT candidate population, but "
+        "by the author's decision, M12 was abolished and replaced by M12' (number with no match) "
+        "(see the lower part and the implementation report)."
     )
     lines.append("")
-    lines.append("## 原稿箇所 -> 所在(旧) -> 新値 対応表")
+    lines.append("## Correspondence table: manuscript location -> location (old) -> new value")
     lines.append("")
-    lines.append("| ID | 対象 | 新値 |")
+    lines.append("| ID | target | new value |")
     lines.append("|---|---|---|")
 
     b111, b100, b110 = m5["bands"]["111"], m5["bands"]["100"], m5["bands"]["110"]
     p1 = m5["pairs"]["111_vs_100"]
     p2 = m5["pairs"]["100_vs_110"]
     lines.append(
-        f"| M5 | facet帯中心間隔/帯内SD比(プールSD主値) | n={m5['population_n']}; "
+        f"| M5 | facet band centre spacing / within-band SD ratio (pooled SD as the main value) | n={m5['population_n']}; "
         f"(111)median{b111['median_eV']:.3f}±{b111['sd_eV']:.3f}(n={b111['n']}), "
         f"(100)median{b100['median_eV']:.3f}±{b100['sd_eV']:.3f}(n={b100['n']}), "
         f"(110)median{b110['median_eV']:.3f}±{b110['sd_eV']:.3f}(n={b110['n']}); "
-        f"(111)-(100)比={p1['ratio_pooled_sd']:.2f}(単純平均SD版{p1['ratio_mean_sd']:.2f}), "
-        f"(100)-(110)比={p2['ratio_pooled_sd']:.2f}(単純平均SD版{p2['ratio_mean_sd']:.2f}) |"
+        f"(111)-(100) ratio={p1['ratio_pooled_sd']:.2f} (simple-mean SD version {p1['ratio_mean_sd']:.2f}), "
+        f"(100)-(110) ratio={p2['ratio_pooled_sd']:.2f} (simple-mean SD version {p2['ratio_mean_sd']:.2f}) |"
     )
     o1 = m6["overlap_111_vs_100"]
     o2 = m6["overlap_100_vs_110"]
     lines.append(
-        f"| M6 | facet帯の裾の重なり幅(生min/max版) | "
-        f"(111)-(100)={o1['raw_overlap_eV']:.4f} eV/atom(p1-99版{o1['percentile_overlap_eV']:.4f}); "
-        f"(100)-(110)={o2['raw_overlap_eV']:.4f} eV/atom(p1-99版{o2['percentile_overlap_eV']:.4f}) |"
+        f"| M6 | overlap width of the facet-band tails (raw min/max version) | "
+        f"(111)-(100)={o1['raw_overlap_eV']:.4f} eV/atom (p1-99 version {o1['percentile_overlap_eV']:.4f}); "
+        f"(100)-(110)={o2['raw_overlap_eV']:.4f} eV/atom (p1-99 version {o2['percentile_overlap_eV']:.4f}) |"
     )
     m7_str = "; ".join(
-        f"{t}: 支配{v['dominant_facet']}={v['dominant_pct']:.1f}%, 非支配{v['nondominant_facet_counts']}"
+        f"{t}: dominant {v['dominant_facet']}={v['dominant_pct']:.1f}%, non-dominant {v['nondominant_facet_counts']}"
         for t, v in sorted(m7["per_target"].items(), key=lambda kv: float(kv[0]))
     )
-    lines.append(f"| M7 | 遷移域4ターゲットのfacet混合比率 | {m7_str} |")
+    lines.append(f"| M7 | facet mixing ratio of the 4 targets of the transition region | {m7_str} |")
     peak = m8["peak"]
     lines.append(
-        f"| M8 | ±{m8['tol_eV']} eV/atom追従率(ピーク) | "
+        f"| M8 | +-{m8['tol_eV']} eV/atom follow-up rate (peak) | "
         f"{peak['cond']}: {_fmt_pct(peak['rate'])}({peak['k']}/{peak['n']}, "
         f"95%CI[{_fmt_pct(peak['wilson_ci95'][0])},{_fmt_pct(peak['wilson_ci95'][1])}]) |"
     )
@@ -1329,10 +1329,10 @@ def _write_summary_md(
         f"{v['target_eV']}: {v['k']}/{v['n']}({_fmt_pct(v['rate'])})"
         for v in sorted(m9["per_target"].values(), key=lambda v: v["target_eV"])
     )
-    lines.append(f"| M9 | 支持域外6ターゲットの偶発ヒット | {m9_str} |")
+    lines.append(f"| M9 | accidental hits of the 6 targets outside the support | {m9_str} |")
     fb10 = m10["facet_breakdown_postrelax"]
     lines.append(
-        f"| M10 | facet別novel率(postrelax) | "
+        f"| M10 | per-facet novel rate (postrelax) | "
         f"(111){_fmt_pct(fb10['111']['rate'])}(n={fb10['111']['n']}), "
         f"(100){_fmt_pct(fb10['100']['rate'])}(n={fb10['100']['n']}), "
         f"(110){_fmt_pct(fb10['110']['rate'])}(n={fb10['110']['n']}) |"
@@ -1341,22 +1341,22 @@ def _write_summary_md(
         f"hw={v['window_halfwidth_eV']}:rho={v['spearman_rho']:.3f}(p={v['p_value']:.4f})"
         for v in m10["ext1_density_spearman"].values()
     )
-    lines.append(f"| M10拡張1 | per-target novel率 x 密度 Spearman | {ext1_str} |")
+    lines.append(f"| M10 extension 1 | per-target novel rate x density Spearman | {ext1_str} |")
     m11p = m11["primary_population_all_uncond_and_cond"]
     gk, gh = m11p["groups"]["novel_kept"], m11p["groups"]["healed"]
     mwu = m11p["mann_whitney_u_test"]
     lines.append(
-        f"| M11 | healingのRMSD二分(全構造母集団,主値) | "
-        f"prerelax novel={m11p['n_prerelax_novel']}件、postrelax残存={m11p['n_survived_to_postrelax']}件; "
-        f"novel_kept中央値{gk['median_A']:.4f}Å(n={gk['n']}), healed中央値{gh['median_A']:.4f}Å(n={gh['n']}); "
+        f"| M11 | RMSD bisection of healing (population of all structures, main value) | "
+        f"prerelax novel={m11p['n_prerelax_novel']} structures, remaining in postrelax={m11p['n_survived_to_postrelax']} structures; "
+        f"novel_kept median {gk['median_A']:.4f} A (n={gk['n']}), healed median {gh['median_A']:.4f} A (n={gh['n']}); "
         f"Mann-Whitney p={mwu['p_value']:.3e}, r={mwu['effect_size']:.3f} |"
     )
     m12_ev = m12["empirical_verification"]
     lines.append(
-        f"| M12→M12′ | DFT候補{m12['n_candidates']}件の一致なし件数(NN距離は廃止) | "
+        f"| M12->M12' | no-match count of the {m12['n_candidates']} DFT candidates (NN distance abolished) | "
         f"status={m12['status']}; "
-        f"{m12_ev['n_undefined_none_for_all_same_natoms_refs']}/{m12['n_candidates']}件が一致なし"
-        f"({m12_ev['undefined_fraction'] * 100:.1f}%); 詳細は本summaryの下部参照 |"
+        f"{m12_ev['n_undefined_none_for_all_same_natoms_refs']}/{m12['n_candidates']} have no match"
+        f"({m12_ev['undefined_fraction'] * 100:.1f}%); see the lower part of this summary for details |"
     )
 
     m13_pre_all = m13["prerelax"]["overall"]["novel"]
@@ -1366,46 +1366,46 @@ def _write_summary_md(
     m13_pre_cond = m13["prerelax"]["conditional_only"]["novel"]
     m13_post_cond = m13["postrelax"]["conditional_only"]["novel"]
     lines.append(
-        f"| M13 | novel率(全体/条件付き/無条件, prerelax->postrelax) | "
-        f"全体 {_fmt_pct(m13_pre_all['rate'])}({m13_pre_all['k']}/{m13_pre_all['n']})->"
+        f"| M13 | novel rate (overall/conditioned/unconditioned, prerelax->postrelax) | "
+        f"overall {_fmt_pct(m13_pre_all['rate'])}({m13_pre_all['k']}/{m13_pre_all['n']})->"
         f"{_fmt_pct(m13_post_all['rate'])}({m13_post_all['k']}/{m13_post_all['n']}); "
-        f"条件付き {_fmt_pct(m13_pre_cond['rate'])}->{_fmt_pct(m13_post_cond['rate'])}; "
-        f"無条件 {_fmt_pct(m13_pre_uncond['rate'])}->{_fmt_pct(m13_post_uncond['rate'])} |"
+        f"conditioned {_fmt_pct(m13_pre_cond['rate'])}->{_fmt_pct(m13_post_cond['rate'])}; "
+        f"unconditioned {_fmt_pct(m13_pre_uncond['rate'])}->{_fmt_pct(m13_post_uncond['rate'])} |"
     )
     fb = m14["dft_selection_funnel_prerelax_basis"]["stages"]
     fb_str = " -> ".join(f"{s['stage']}={s['n']}" for s in fb)
     rb = m14["recon_relax_funnel"]
-    lines.append(f"| M14a | DFT候補選定ファネル(prerelax基準) | {fb_str} |")
+    lines.append(f"| M14a | DFT candidate selection funnel (prerelax basis) | {fb_str} |")
     lines.append(
-        f"| M14b | recon/relaxファネル(28件差内訳) | "
-        f"生成{rb['n_generated_total']} -> 緩和成功{rb['n_relax_success_status_ok']} "
-        f"(除外{rb['n_excluded_status_skipped']}件: {rb['skip_reason_breakdown']}) |"
+        f"| M14b | recon/relax funnel (breakdown of the 28-structure difference) | "
+        f"generated {rb['n_generated_total']} -> relaxation succeeded {rb['n_relax_success_status_ok']} "
+        f"(excluded {rb['n_excluded_status_skipped']} structures: {rb['skip_reason_breakdown']}) |"
     )
     m15v = m15["value"]
     lines.append(
-        f"| M15 | 緩和収束率(gate転記) | "
+        f"| M15 | relaxation convergence rate (transcribed from the gate) | "
         f"mean_all={m15v['mean_all']}, CI={m15v['ci_wilson95_all']}, n={m15v['n_all']} |"
     )
     m16_str = ", ".join(f"{k}:{v}" for k, v in sorted(m16["per_target"].items()))
-    lines.append(f"| M16 | DFT候補37件のターゲット別内訳 | {m16_str} |")
+    lines.append(f"| M16 | per-target breakdown of the 37 DFT candidates | {m16_str} |")
     lines.append(
-        f"| M17 | 支持域 {m17['support_range_ev']} の正本化 | "
-        f"dataset.csv epa_eV実測min/max(raw)={m17['dataset_epa_ev_min_max_raw']}、"
-        f"per-target区分は本ファイル内per_target_classification参照 |"
+        f"| M17 | canonicalization of the support range {m17['support_range_ev']} | "
+        f"measured min/max (raw) of epa_eV in dataset.csv={m17['dataset_epa_ev_min_max_raw']}, "
+        f"for the per-target classification see per_target_classification in this file |"
     )
     lines.append("")
-    lines.append("## M12（廃止・M12′へ置換）の経緯（要約）")
+    lines.append("## History of M12 (abolished and replaced by M12') (summary)")
     lines.append("")
     lines.append(f"- status: {m12['status']}")
     lines.append(f"- {m12['reason_summary']}")
     ev = m12["empirical_verification"]
     lines.append(
-        f"- 実測: 37件中{ev['n_undefined_none_for_all_same_natoms_refs']}件"
-        f"({ev['undefined_fraction']*100:.1f}%)が設計図指定の設定でNN距離定義不能"
+        f"- measured: of the 37 candidates, {ev['n_undefined_none_for_all_same_natoms_refs']} "
+        f"({ev['undefined_fraction']*100:.1f}%) have an undefined NN distance with the settings specified by the design"
     )
     lines.append("")
     lines.append(
-        "## 詳細数値は同ディレクトリの manuscript_metrics_batch2_<gen_id>.json を参照。"
+        "## For the detailed numbers, see manuscript_metrics_batch2_<gen_id>.json in the same directory."
     )
     lines.append("")
     with open(path, "w", encoding="utf-8") as f:
@@ -1428,14 +1428,14 @@ def run(config: dict[str, Any]) -> None:
     gate_path = inputs["gate_path"]
     a1_report = inputs["a1_report"]
 
-    print("=== A1: 入力実測確認 ===")
+    print("=== A1: measured confirmation of the inputs ===")
     for k, v in a1_report.items():
         if "n_rows" in v:
             print(f"  {k}: n_rows={v['n_rows']}, columns={v['columns']}")
         else:
             print(f"  {k}: {v}")
 
-    # --- 第1段（M13-M17。既存ロジック不変） ---
+    # --- First part (M13-M17. Existing logic unchanged) ---
     m13 = compute_m13(nu_pre, nu_post, gate_json)
     print(
         "=== M13 done: prerelax overall novel="
@@ -1460,17 +1460,17 @@ def run(config: dict[str, Any]) -> None:
     m17 = compute_m17(config, dataset_df, pe)
     print(f"=== M17 done: support_range_ev={m17['support_range_ev']} ({m17['assertion']}) ===")
 
-    # --- 第2段（M5-M12。本改訂で追加） ---
+    # --- Second part (M5-M12. Added in this revision) ---
     pop = _pop_common(pe, nu_post)
     cond_by_target = _cond_by_target(pop)
-    print(f"=== 共通母集団(cond!='uncond',緩和後,純Pt,facet付与済み) n={len(pop)} ===")
+    print(f"=== common population (cond!='uncond', post-relaxation, pure Pt, facet assigned) n={len(pop)} ===")
 
     m5 = compute_m5(pop)
     print(
         "=== M5 done: (111)-(100)ratio_pooled="
         f"{m5['pairs']['111_vs_100']['ratio_pooled_sd']:.3f} "
         f"(100)-(110)ratio_pooled={m5['pairs']['100_vs_110']['ratio_pooled_sd']:.3f} "
-        f"(A7恒等検算: {m5['a7_degenerate_check']['status']}) ==="
+        f"(A7 identity check: {m5['a7_degenerate_check']['status']}) ==="
     )
 
     m6 = compute_m6(pop, config)
@@ -1506,7 +1506,7 @@ def run(config: dict[str, Any]) -> None:
     )
 
     m12 = compute_m12_status(dft_candidates)
-    print(f"=== M12: {m12['status']} (37件中{m12['empirical_verification']['n_undefined_none_for_all_same_natoms_refs']}件が定義不能) ===")
+    print(f"=== M12: {m12['status']} ({m12['empirical_verification']['n_undefined_none_for_all_same_natoms_refs']} of 37 are undefined) ===")
 
     output_dir = PROJECT_ROOT / "12_paper" / "output"
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -1517,23 +1517,23 @@ def run(config: dict[str, Any]) -> None:
             "registry_gen_id_at_run_time": config["registry"]["gen_id"],
             "design_ref": "docs/design/17_stage12_paper_metrics_batch2.md §3, §9 (M5-M17)",
             "scope_note": (
-                "M12はNN距離定義不能の設計矛盾により停止していたが、2026-08-10のユーザー裁定"
-                "(設計図17 §12)によりM12′(一致なし件数)へ置換された(status参照)。"
-                "CSV/per-structure値は出力しない(NN距離自体が廃止されたため恒久的に不要)。"
+                "M12 had been stopped because of a design contradiction (NN distance undefined), but by the author's decision "
+                "it was replaced by M12' (number with no match) (see status). "
+                "No CSV/per-structure values are output (the NN distance itself was abolished, so they are permanently unnecessary)."
             ),
         },
         "acceptance_checks": {
             "A1_input_realized": a1_report,
             "A0_m11_rmsd_raw_source": a1_report["relax_generated_summary_csv_A0"]["a0_conclusion"],
-            "A2_m5_m6_m7_m8_m9_m10_band_n_check": "PASS (各facet帯/各target n>0。0ならsys.exitで停止する実装)",
-            "A3_m7_facet_count_sum_check": "PASS (各targetでfacet別件数合計=母集団nをアサート、m7.per_target[*].a3_check参照)",
+            "A2_m5_m6_m7_m8_m9_m10_band_n_check": "PASS (n>0 for each facet band / each target. Implemented to stop with sys.exit if 0)",
+            "A3_m7_facet_count_sum_check": "PASS (asserts that the sum of the per-facet counts = population n for each target; see m7.per_target[*].a3_check)",
             "A4_m8_m9_target_coverage": {
                 "m8_n_targets": len(m8["per_target"]),
                 "m9_n_targets": len(m9["per_target"]),
                 "status": "PASS" if len(m8["per_target"]) == 15 and len(m9["per_target"]) == 6 else "FAIL",
             },
             "A5_m12_not_applicable": (
-                "M12はM12′へ置換され37行CSV(NN距離)は恒久的に出力しない(m12.status参照)"
+            "M12 is replaced by M12' and the 37-row CSV (NN distance) is permanently not output (see m12.status)"
             ),
             "A7_m5_degenerate_check": m5["a7_degenerate_check"]["status"],
             "M13_gate_crosscheck": m13["gate_crosscheck"],

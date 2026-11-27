@@ -1,25 +1,25 @@
-# DFT 15 件 集計（設計図115 Step 6）
+# Summary of the 15 DFT calculations
 
-- 窓: |gamma_dft_abs − t_k| ≤ 0.10（t_3 = 2.5516762083896127, t_4 = 2.798655087213802）。「DFT でも窓に残る」= converged ∧ 窓内。
-- 分母は選定件数（未収束も除外せず数える）。残差 = gamma_dft_abs − gamma_mace_post、統計は converged 行のみ。
-- 記述量であり判定ゲートではない（設計図115 §9）。L3 と L4 の順序比較は書かない。
+- Window: |gamma_dft_abs − t_k| ≤ 0.10 (t_3 = 2.5516762083896127, t_4 = 2.798655087213802). "Remains in the window in DFT" = converged ∧ inside the window.
+- The denominator is the number of selected structures (unconverged ones are counted, not excluded). Residual = gamma_dft_abs − gamma_mace_post; statistics use converged rows only.
+- These are descriptive quantities, not a judgement gate. No ordering comparison between L3 and L4 is written.
 
-## 群 L3
-- 選定件数: 5
-- converged 件数: 5 / 5（未収束 0）
-- 残差（converged 5 件）: 中央値 -0.0095、範囲 [-0.3753, +0.0200] J/m^2
-- DFT でも窓に残る件数（k=3, t_3）: 4 / 5（converged 母数 5）
+## Group L3
+- Selected: 5
+- Converged: 5 / 5 (unconverged 0)
+- Residual (5 converged): median -0.0095, range [-0.3753, +0.0200] J/m^2
+- Number remaining in the window in DFT (k=3, t_3): 4 / 5 (converged denominator 5)
 
-## 群 L4
-- 選定件数: 5
-- converged 件数: 4 / 5（未収束 1）
-- 残差（converged 4 件）: 中央値 -0.3941、範囲 [-0.7383, -0.0061] J/m^2
-- DFT でも窓に残る件数（k=4, t_4）: 2 / 5（converged 母数 4）
+## Group L4
+- Selected: 5
+- Converged: 4 / 5 (unconverged 1)
+- Residual (4 converged): median -0.3941, range [-0.7383, -0.0061] J/m^2
+- Number remaining in the window in DFT (k=4, t_4): 2 / 5 (converged denominator 4)
 
-## 群 U
-- 選定件数: 5
-- converged 件数: 5 / 5（未収束 0）
-- 残差（converged 5 件）: 中央値 -0.0060、範囲 [-0.7382, +0.0576] J/m^2
-- DFT でも窓に残る件数（k=3, t_3。k_hit に 3 を含む行 4 件）: 3 / 4（converged 母数 4）
-- DFT でも窓に残る件数（k=4, t_4。k_hit に 4 を含む行 1 件）: 0 / 1（converged 母数 1）
+## Group U
+- Selected: 5
+- Converged: 5 / 5 (unconverged 0)
+- Residual (5 converged): median -0.0060, range [-0.7382, +0.0576] J/m^2
+- Number remaining in the window in DFT (k=3, t_3; 4 rows with 3 in k_hit): 3 / 4 (converged denominator 4)
+- Number remaining in the window in DFT (k=4, t_4; 1 row with 4 in k_hit): 0 / 1 (converged denominator 1)
 

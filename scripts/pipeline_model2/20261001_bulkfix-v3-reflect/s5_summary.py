@@ -1,11 +1,11 @@
 #!/usr/bin/env python
-"""設計図71 §3-5 段S5（生成スモーク。判定なし）の集計: V3/results/smoke_summary.csv（1 行 1 構造・192 行）と smoke_summary.txt。
+"""Summary of the generation smoke run (no verdict): V3/results/smoke_summary.csv (one row per structure, 192 rows) and smoke_summary.txt.
 
-入力: V3/gen/smoke_{t1,tm,t3}/（gen_v3.py の出力: gen_<i>.cif・samples.csv・gen_check.csv）と V3/results/constants.json。
-近接 = min_dist_pre < 2.0 Å（SRC/scripts/c3_aggregate.py の min_dist_mic / broken_pre (a) と同じ定義）。緩和はしない。
-AC-S5-1（192 CIF・FIXED のずれ < 1e-6 Å・MASTER z ∈ [lo,hi]（許容 1e-5 Å）・N ∈ 53〜59・192 行）と
-AC-S5-2（3 目標の N の並びが同一）を機械照合して表示する。解釈・判定はしない。
-使い方（mace-mh の python・CPU）: python s5_summary.py --run <V3> --src <SRC> [--dry-run]
+Inputs: V3/gen/smoke_{t1,tm,t3}/ (output of gen_v3.py: gen_<i>.cif, samples.csv, gen_check.csv) and V3/results/constants.json.
+Proximity = min_dist_pre < 2.0 A (same definition as min_dist_mic / broken_pre (a) in SRC/scripts/c3_aggregate.py). No relaxation.
+Machine-checks and prints check 1 (192 CIFs, FIXED displacement < 1e-6 A, MASTER z in [lo,hi] (tolerance 1e-5 A), N in 53-59, 192 rows) and
+check 2 (the sequence of N is identical for the 3 targets). No interpretation or verdict.
+Usage (python of mace-mh, CPU): python s5_summary.py --run <V3> --src <SRC> [--dry-run]
 """
 from __future__ import annotations
 
@@ -53,13 +53,13 @@ def main() -> int:
         return 0
     for p in (out_csv, out_txt):
         if p.exists():
-            print(f"FATAL: {p} が既に存在（上書き禁止）", file=sys.stderr)
+            print(f"FATAL: {p} already exists (overwriting is forbidden)", file=sys.stderr)
             return 2
     from ase.io import read  # noqa: E402
 
     consts = json.loads((run / "results" / "constants.json").read_text())
     lo, hi = float(consts["Z_LO_FRAC"]), float(consts["Z_HI_FRAC"])
-    tg = consts["targets_abs_top"]  # r3: label_offset=gamma_top_asym の新定義（キーが無ければ KeyError）
+    tg = consts["targets_abs_top"]  # new definition label_offset=gamma_top_asym (a missing key raises KeyError)
     tmap = {"smoke_t1": tg["t_1"], "smoke_tm": tg["t_m"], "smoke_t3": tg["t_3"]}
     scaf = read(src / "templates" / "N56.cif")
     z0 = scaf.get_positions()[:, 2]
@@ -96,18 +96,18 @@ def main() -> int:
         wr = csv.DictWriter(f, fieldnames=list(recs[0]))
         wr.writeheader()
         wr.writerows(recs)
-    w(f"== AC-S5-1 == smoke_summary.csv {len(recs)} 行（期待 192）; 構造 ok（FIXED<{TOL_FIXED_A} Å・z in band(±{TOL_Z_A} Å)・N 53-59・n_atoms==N）= "
+    w(f"== check 1 == smoke_summary.csv {len(recs)} rows (expected 192); structure ok (FIXED<{TOL_FIXED_A} Å, z in band(±{TOL_Z_A} Å), N 53-59, n_atoms==N) = "
       f"{sum(r['ok'] for r in recs)}/{len(recs)}; all_Pt={all(r['all_Pt'] for r in recs)}; max FIXED dev={max(r['fixed_dev_A'] for r in recs):.3e} Å; "
       f"band [{lo:.6f},{hi:.6f}]")
-    w("== AC-S5-2 == 3 目標の N の並びが同一: "
-      f"{nseq['smoke_t1'] == nseq['smoke_tm'] == nseq['smoke_t3']}（先頭 16: {nseq['smoke_t1'][:16]}）")
-    w("\n== 目標別（記述のみ。判定しない）==")
+    w("== check 2 == the sequence of N is identical for the 3 targets: "
+      f"{nseq['smoke_t1'] == nseq['smoke_tm'] == nseq['smoke_t3']} (first 16: {nseq['smoke_t1'][:16]})")
+    w("\n== per target (description only, no verdict) ==")
     for arm in ARMS:
         sel = [r for r in recs if r["target"] == arm]
-        w(f"{arm} target_gamma_abs={tmap[arm]!r} n={len(sel)} 近接(min_dist_pre<2.0)={sum(r['near_lt2'] for r in sel)} "
+        w(f"{arm} target_gamma_abs={tmap[arm]!r} n={len(sel)} near(min_dist_pre<2.0)={sum(r['near_lt2'] for r in sel)} "
           f"min_dist_pre: min={min(r['min_dist_pre'] for r in sel):.3f} median={float(np.median([r['min_dist_pre'] for r in sel])):.3f} "
           f"MASTER z[Å] min={min(r['master_z_min_A'] for r in sel):.3f} max={max(r['master_z_max_A'] for r in sel):.3f}")
-        w(f"   N 分布 {dict(sorted(Counter(r['N'] for r in sel).items()))}; 近接の N 分布 {dict(sorted(Counter(r['N'] for r in sel if r['near_lt2']).items()))}")
+        w(f"   N distribution {dict(sorted(Counter(r['N'] for r in sel).items()))}; N distribution of near pairs {dict(sorted(Counter(r['N'] for r in sel if r['near_lt2']).items()))}")
     out_txt.write_text("\n".join(lines) + "\n")
     w(f"S5_SUMMARY_DONE rows={len(recs)} -> {out_csv}")
     return 0

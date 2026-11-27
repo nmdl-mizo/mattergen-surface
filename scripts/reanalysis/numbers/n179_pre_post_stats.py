@@ -1,9 +1,9 @@
-"""N179-N199: 緩和前後 γ の arm 別平均・中央値と、目標に対する傾き（設計図136 §3-0）。
-標準ライブラリのみ。実行: /usr/bin/python3 -I scratch/n179_pre_post_stats.py
-入力: runs/20261002_bulkfix-v3-eval/results/eval_samples.csv（576 行）, targets.json
-傾き: arm in L1..L4 かつ broken_<stage>==False の構造で x=arm の目標値, y=gamma_<stage> の OLS。
-CI: 構造単位の復元抽出 bootstrap。random.seed(0) の後 2000 回、各回 [random.randrange(n) for _ in range(n)]、
-    傾きを昇順に並べ [49] と [1949] を採る。
+"""N179-N199: arm-wise mean and median of gamma before and after relaxation, and the slope against the target.
+Standard library only. Run: /usr/bin/python3 -I scratch/n179_pre_post_stats.py
+Input: runs/20261002_bulkfix-v3-eval/results/eval_samples.csv (576 rows), targets.json
+Slope: OLS of y=gamma_<stage> on x=target value of the arm, over structures with arm in L1..L4 and broken_<stage>==False.
+CI: bootstrap resampling structures with replacement. After random.seed(0), 2000 times, each time [random.randrange(n) for _ in range(n)];
+    sort the slopes in ascending order and take [49] and [1949].
 """
 import csv, json, os, random, statistics
 
@@ -39,7 +39,7 @@ def slope_ci(stage):
     xs, ys = [], []
     for r in rows:
         if r["arm"] in ("L1", "L2", "L3", "L4") and isfalse(r["broken_" + stage]):
-            # target 列が targets.json と一致することを確認してから targets.json の値を使う
+            # check that the target column agrees with targets.json before using the values of targets.json
             t = targets[r["arm"]]
             assert abs(float(r["target"]) - t) < 1e-9
             xs.append(t)

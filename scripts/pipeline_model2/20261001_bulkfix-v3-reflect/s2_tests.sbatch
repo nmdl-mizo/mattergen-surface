@@ -10,13 +10,13 @@
 #SBATCH --output=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/logs/s2_tests_job_%j.out
 #SBATCH --error=${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/logs/s2_tests_job_%j.err
 #
-# 設計図71 §6 S2: MC/tests/test_surface_reflect.py を gpuix の計算ノードで実行する（統括機では実行しない）。
-# 環境は SRC/scripts/c1_gen.sbatch の activate 行（WT の venv・PYTHONPATH=WT）をそのまま使う。
-# 先に mattergen.__file__ が WT 配下であること（C24）を確認して V3/logs/s2_env_check.txt に保存する。
-# 生出力: V3/logs/s2_tests.txt（pytest）。--time=00:30:00（設計図71 §3-1 5. と同じ短時間・D3）。
+# Run MC/tests/test_surface_reflect.py on a gpuix compute node (not on the login host).
+# The environment reuses the activate lines of SRC/scripts/c1_gen.sbatch as they are (WT venv, PYTHONPATH=WT).
+# First check that mattergen.__file__ is under WT and save the result to V3/logs/s2_env_check.txt.
+# Raw output: V3/logs/s2_tests.txt (pytest). --time=00:30:00 (a short job).
 set -uo pipefail
 NFS_ROOT=${PROJECT_ROOT}
-WT="$NFS_ROOT/mattergen/.claude/worktrees/bulkfix-cell23"
+WT="$NFS_ROOT/${MATTERGEN_MODEL2}"
 VENV="$NFS_ROOT/mattergen/.venv"
 RUN="$NFS_ROOT/fcc-surface/runs/20261001_bulkfix-v3-reflect"
 echo "started $(date) node=$(hostname) job=${SLURM_JOB_ID-none}"
@@ -37,7 +37,7 @@ cat "$RUN/logs/s2_env_check.txt"
 MG_FILE=$("$VENV/bin/python" -c "import mattergen; print(mattergen.__file__)" 2>/dev/null | tail -1)
 case "$(readlink -f "$MG_FILE")" in
   "$(readlink -f "$WT")"/*) : ;;
-  *) echo "FATAL: mattergen.__file__ が WT 配下でない: $MG_FILE" >&2; exit 3 ;;
+  *) echo "FATAL: mattergen.__file__ is not under WT: $MG_FILE" >&2; exit 3 ;;
 esac
 "$VENV/bin/python" -m pytest mattergen/tests/test_surface_reflect.py -q -s -p no:cacheprovider > "$RUN/logs/s2_tests.txt" 2>&1
 RC=$?

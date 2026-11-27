@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""Stage 12 (12_paper) substage s7a / s7b: Δγ の MACE 側集計（s7a）と DFT 側の判定（s7b）。
+"""Stage 12 (12_paper) substage s7a / s7b: MACE-side aggregation of Delta-gamma (s7a) and DFT-side decision (s7b).
 
-設計図38 §3-5（docs/design/38_delta_gamma_and_110_dft_check.md が正本。式・閾値・文言規則をここで
-言い換えない）。scipy に依存しない:
-  - Fisher の片側 p は超幾何分布の厳密和（`math.comb`）
-  - Birch–Murnaghan は x = V^(−2/3) の 3 次多項式を `numpy.polyfit` で求め、dE/dx=0 の根から極小を取る
-転記と算術のみを行い、MACE・VASP・StructureMatcher は呼ばない（設計図38 §2-3）。
+The design document of the Delta-gamma analysis is the reference (the formulas, thresholds and wording rules are not
+reworded here). Does not depend on scipy:
+  - The one-sided Fisher p is the exact sum of the hypergeometric distribution (`math.comb`)
+  - Birch-Murnaghan: fit a cubic polynomial in x = V^(-2/3) with `numpy.polyfit` and take the minimum from the roots of dE/dx=0
+Only transcription and arithmetic are done; MACE, VASP and StructureMatcher are not called.
 
-s7a（P3 の後。ポスター項目1）: delta_gamma_mace.csv・thresholds・train → G38-1〜G38-3、図 dgamma_mace_hist、
+s7a (after the MACE-side stage): delta_gamma_mace.csv, thresholds, train -> G38-1 to G38-3, figure dgamma_mace_hist,
         12_paper/output/delta_gamma_mace_<gen_id>.json
-s7b（P5' の後。ポスター項目2）: dft_trackg_energies.csv ほか → μ_DFT・ε_DFT・G38-4・G38-5・較正集合・図 2 種、
-        delta_gamma_dft_<gen_id>.json・s7_summary.md
+s7b (after the DFT-side stage): dft_trackg_energies.csv etc. -> mu_DFT, eps_DFT, G38-4, G38-5, calibration set, 2 figures,
+        delta_gamma_dft_<gen_id>.json, s7_summary.md
 
-checks（s6 の流儀）: 全 ok でなければ何も書かず exit する。実行は nfsxx の mace-mh env 等、統括機以外
-（統括機の /usr/bin/python3 には numpy が無い。docs 設計図38 §2-3・verification/38/env_s7.log）。
-呼び出し: run.py の --substage s7a / s7b（runner.py 経由）。
+checks (in the style of s6): unless everything is ok, nothing is written and the script exits. Run it in an env such as mace-mh on a compute server, not on the login host
+(the system python3 of the login host has no numpy).
+Call: --substage s7a / s7b of run.py (via runner.py).
 """
 from __future__ import annotations
 
@@ -34,13 +34,13 @@ ARMS = ("cond", "uncond")
 
 
 # ============================================================================
-# 純関数
+# pure functions
 # ============================================================================
 
 
 def fisher_one_sided_p(k_c: int, n_c: int, k_u: int, n_u: int) -> float:
-    """片側 Fisher の厳密 p（対立仮説: 条件付きの収率が高い）。
-    p = Σ_{x≥k_c} C(K,x)·C(N−K, n_c−x) / C(N, n_c)、N=n_c+n_u、K=k_c+k_u（設計図38 §3-5）。"""
+    """Exact one-sided Fisher p (alternative hypothesis: the yield of the conditioned group is higher).
+    p = sum_{x>=k_c} C(K,x)*C(N-K, n_c-x) / C(N, n_c), N=n_c+n_u, K=k_c+k_u."""
     n_tot, k_tot = n_c + n_u, k_c + k_u
     lo = max(k_c, n_c - (n_tot - k_tot))
     hi = min(k_tot, n_c)
@@ -63,9 +63,9 @@ def g38_3_verdict(p: float, alpha: float) -> str:
 
 
 def bm_fit(a_list: list[float], e_cell: list[float]) -> dict[str, float]:
-    """fcc 立方セルの E(a)（セルあたり）を x = V^(−2/3)（V = a³）の 3 次多項式でフィットし、極小を返す。
-    3 次 Birch–Murnaghan は x の 3 次多項式なので係数は線形に決まる。dE/dx=0 の根のうち、フィット範囲内で
-    2 階微分が正のものが極小（複数・皆無なら例外）。戻り値: E_min（セルあたり）、V0、a0。"""
+    """Fit E(a) (per cell) of the fcc cubic cell with a cubic polynomial in x = V^(-2/3) (V = a^3) and return the minimum.
+    The 3rd-order Birch-Murnaghan is a cubic polynomial in x, so the coefficients are determined linearly. Among the roots of dE/dx=0, the one within the fit range with a positive
+    second derivative is the minimum (an exception if there are several or none). Returns: E_min (per cell), V0, a0."""
     a = np.asarray(a_list, dtype=float)
     e = np.asarray(e_cell, dtype=float)
     x = (a ** 3) ** (-2.0 / 3.0)
@@ -89,7 +89,7 @@ def bm_fit(a_list: list[float], e_cell: list[float]) -> dict[str, float]:
 def dgamma_dft_Jm2(
     e0_slab: float, e0_ref: float, n: int, n_ref: int, mu: float, area_A2: float, conv: float
 ) -> float:
-    """§3-0: Δγ_DFT = [E0_slab − E0_ref,110 − (N − N_ref)·μ_DFT] / A_110 × 16.02176634 [J/m²]。"""
+    """Delta-gamma_DFT = [E0_slab - E0_ref,110 - (N - N_ref)*mu_DFT] / A_110 * 16.02176634 [J/m^2]."""
     return (e0_slab - e0_ref - (n - n_ref) * mu) / area_A2 * conv
 
 
@@ -98,20 +98,20 @@ def eps_dft_Jm2(
     area_A2: float, conv: float, sig_cap: int,
 ) -> float:
     """ε_DFT = |E0_clean(7x9x1) − E0_clean(5x7x1)| / A_110 × conv
-              + sig_cap·|μ_DFT(20^3) − μ_DFT(16^3)| / A_110 × conv   [J/m²]（設計図38 §3-0）。
-    sig_cap は |N−63| の最大値（evaluate.delta_gamma.dft_sig_cap）。E0 はスラブ全体 [eV]、μ は [eV/atom]。"""
+              + sig_cap*|mu_DFT(20^3) - mu_DFT(16^3)| / A_110 * conv   [J/m^2].
+    sig_cap is the maximum of |N-63| (evaluate.delta_gamma.dft_sig_cap). E0 is of the whole slab [eV], mu is [eV/atom]."""
     term1 = abs(e0_clean_dense - e0_clean_base) / area_A2 * conv
     term2 = sig_cap * abs(mu_dense - mu_base) / area_A2 * conv
     return term1 + term2
 
 
 def dft_band_Jm2(eps: float, floor: float, mult: float) -> float:
-    """b_DFT = max(floor, mult·ε_DFT)。事前登録した式（結果を見てから動かさない・LESSONS C42）。"""
+    """b_DFT = max(floor, mult*eps_DFT). A pre-registered formula (not moved after seeing the results)."""
     return max(floor, mult * eps)
 
 
 def g38_4_verdict(dg: float, band: float) -> str:
-    """Δγ_DFT < −b → STABLE、> +b → UNSTABLE、それ以外 → INDETERMINATE。"""
+    """Delta-gamma_DFT < -b -> STABLE, > +b -> UNSTABLE, otherwise -> INDETERMINATE."""
     if dg < -band:
         return "STABLE"
     if dg > band:
@@ -120,10 +120,10 @@ def g38_4_verdict(dg: float, band: float) -> str:
 
 
 def g38_5_verdict(cands: list[tuple[str, str]]) -> str:
-    """cands = [(主値の G38-4 verdict, strained の G38-4 verdict), ...]。上から順に最初に当たるもの:
-    (1) ∃ 両方 STABLE → CLAIM_OK (2) ∃ 主値だけ STABLE → CLAIM_FLAG
-    (3) 主値の STABLE が無く INDETERMINATE が 1 件以上 → CLAIM_INDET (4) 全候補 UNSTABLE → CLAIM_NO。
-    候補 0 件は NOT_EVALUATED（G38-2 FLAG が先に効く）。"""
+    """cands = [(G38-4 verdict of the main value, G38-4 verdict of strained), ...]. The first that applies, from the top:
+    (1) exists both STABLE -> CLAIM_OK (2) exists only the main value STABLE -> CLAIM_FLAG
+    (3) no STABLE of the main value and at least one INDETERMINATE -> CLAIM_INDET (4) all candidates UNSTABLE -> CLAIM_NO.
+    With 0 candidates it is NOT_EVALUATED (the G38-2 FLAG takes effect first)."""
     if not cands:
         return "NOT_EVALUATED"
     if any(m == "STABLE" and s == "STABLE" for m, s in cands):
@@ -158,7 +158,7 @@ def _dump(obj: Any, path: Path) -> None:
 
 
 # ============================================================================
-# 入力
+# input
 # ============================================================================
 
 
@@ -172,7 +172,7 @@ def _cfg(config: dict[str, Any]) -> tuple[dict[str, Any], str]:
 
 def _read(path: Path, **kw: Any) -> pd.DataFrame:
     if not path.exists():
-        sys.exit(f"ERROR: 入力が存在しない: {path}")
+        sys.exit(f"ERROR: input does not exist: {path}")
     return pd.read_csv(path, **kw)
 
 
@@ -237,7 +237,7 @@ def run_a(config: dict[str, Any], project_root: Path = PROJECT_ROOT) -> Path:
                 "wilson95": [lo, hi],
                 "n_generated_in_facet": int(len(sub)), "n_excluded": int((sub["excluded"] != "").sum()),
                 "aux_rate_per_generated": (k / len(sub)) if len(sub) else None,
-                "aux_wilson95": [lo2, hi2], "aux_label": "補助（分母=その面の生成件数。verdict を上書きしない）",
+                "aux_wilson95": [lo2, hi2], "aux_label": "auxiliary (denominator = the number generated for that facet. Does not override the verdict)",
             }
         p = fisher_one_sided_p(arms["cond"]["k"], n_req["cond"], arms["uncond"]["k"], n_req["uncond"])
         g38_3[f] = {"arms": arms, "fisher_one_sided_p": p, "verdict": g38_3_verdict(p, alpha),
@@ -262,7 +262,7 @@ def run_a(config: dict[str, Any], project_root: Path = PROJECT_ROOT) -> Path:
 
     result = {
         "meta": {"gen_id": gen_id, "design_ref": DESIGN_REF,
-                 "scope_note": "転記と算術のみ。MLIP・StructureMatcher は呼ばない"},
+                 "scope_note": "Only transcription and arithmetic. MLIP and StructureMatcher are not called"},
         "checks": checks,
         "G38-0": ver["G38-0"],
         "G38-1": th["facets"],
@@ -356,7 +356,7 @@ def run_b(config: dict[str, Any], project_root: Path = PROJECT_ROOT) -> Path:
     def _bulk_name(a: float, dense: bool = False) -> str:
         return f"bulk_k20_a{format(float(a), 'g')}" if dense else f"bulk_a{format(float(a), 'g')}"
 
-    # --- μ_DFT（BM フィット）---
+    # --- mu_DFT (BM fit) ---
     pts = []
     for a in tg["bulk_a_list"]:
         e, n = _e0(_bulk_name(a))
@@ -367,7 +367,7 @@ def run_b(config: dict[str, Any], project_root: Path = PROJECT_ROOT) -> Path:
     e_slab_a, n_slab_a = _e0(_bulk_name(tg["bulk_a_slab"]))
     mu_dft_strained = e_slab_a / n_slab_a
 
-    # --- ε_DFT・b_DFT ---
+    # --- eps_DFT, b_DFT ---
     e_clean_base, n_clean = _e0("clean_110")
     e_clean_dense, _ = _e0("clean_110_k79", need_n=False)
     e16, n16 = _e0(_bulk_name(tg["bulk_a_dense"]))
@@ -380,7 +380,7 @@ def run_b(config: dict[str, Any], project_root: Path = PROJECT_ROOT) -> Path:
     eps = eps_dft_Jm2(e_clean_dense, e_clean_base, mu20, mu16, area, conv, sig_cap)
     band = dft_band_Jm2(eps, cfg["dft_band_floor_Jm2"], cfg["dft_band_mult"])
 
-    # --- Δγ_DFT（clean_110 と、E0 がある (110) の全構造）---
+    # --- Delta-gamma_DFT (clean_110 and all the (110) structures that have E0) ---
     mace_idx = {(r.id, r.cond): r.dgamma_Jm2 for r in tbl[tbl["facet"] == dgc["dft_facet"]].itertuples()}
     rows: list[dict[str, Any]] = []
     for r in en.itertuples(index=False):
@@ -407,7 +407,7 @@ def run_b(config: dict[str, Any], project_root: Path = PROJECT_ROOT) -> Path:
         })
     dft_idx = {(r["id"], r["cond"]): r for r in rows if r["kind"] != "clean_110"}
 
-    # --- 較正集合: MACE→DFT の系統差（ゲートには使わない）---
+    # --- calibration set: systematic MACE->DFT difference (not used for the gates) ---
     calib = [r for r in rows if r["kind"] in ("existing_D", "existing_healed") and r["dgamma_mace_Jm2"] is not None]
     diffs = np.array([r["dgamma_dft_Jm2"] - r["dgamma_mace_Jm2"] for r in calib], dtype=float)
     if len(diffs):
@@ -416,7 +416,7 @@ def run_b(config: dict[str, Any], project_root: Path = PROJECT_ROOT) -> Path:
     else:
         b_sys = mad = None
 
-    # --- 候補ごとの判定 ---
+    # --- decision per candidate ---
     cand_out: list[dict[str, Any]] = []
     missing: list[str] = []
     for r in cand.itertuples(index=False):
@@ -461,7 +461,7 @@ def run_b(config: dict[str, Any], project_root: Path = PROJECT_ROOT) -> Path:
         "G38-4": {"band_Jm2": band, "candidates": cand_out},
         "G38-5": g38_5,
         "calibration": {"n": int(len(calib)), "b_sys_Jm2": b_sys, "mad_Jm2": mad,
-                        "note": "既存 (110) DFT は Δγ と無関係な基準で選ばれている。ゲートには使わない"},
+                        "note": "The existing (110) DFT was chosen by a criterion unrelated to Delta-gamma. Not used for the gates"},
         "dgamma_dft_table": rows,
         "g38_3_from_s7a": mace_json["G38-3"].get(cfg["primary_facet"]),
     }
@@ -544,7 +544,7 @@ def _fig_candidates(
             continue
         at = read(str(src))
         order = np.argsort(at.get_positions()[:, 2])
-        at = at[order[nfix:]]  # 可動原子（z 下位 nfix 個の固定層を除く）
+        at = at[order[nfix:]]  # movable atoms (excluding the nfix lowest atoms in z, which form the fixed layers)
         plot_atoms(at, axes[0][j], rotation="0x,0y,0z", radii=0.6)
         plot_atoms(at, axes[1][j], rotation="-90x,0y,0z", radii=0.6)
         axes[0][j].set_title(
@@ -562,7 +562,7 @@ def _fig_candidates(
 
 
 # ============================================================================
-# 要約 md（設計図38 §9-5 の主張規則。数値は 2 つの JSON から生成）
+# summary md (the claim rules of the design. The numbers are generated from the 2 JSONs)
 # ============================================================================
 
 
@@ -570,36 +570,36 @@ def _summary_md(mace: dict[str, Any], dft: dict[str, Any], cfg: dict[str, Any]) 
     pf = cfg["primary_facet"]
     g3 = mace["G38-3"][pf]
     lines = [
-        "# s7 要約: 生成構造の Δγ（設計図38）",
+        "# s7 summary: Delta-gamma of the generated structures",
         "",
-        f"- gen_id: {dft['meta']['gen_id']}。数値は `delta_gamma_mace_*.json` と `delta_gamma_dft_*.json` から生成した。",
-        "- 「安定」は清浄面（3×3 セルの未再構成 (1×1)）に対する Δγ<0 の意味で使う。原稿の「緩和収束」とは別。",
+        f"- gen_id: {dft['meta']['gen_id']}. The numbers were generated from `delta_gamma_mace_*.json` and `delta_gamma_dft_*.json`.",
+        "- \"Stable\" is used in the sense of Delta-gamma<0 relative to the clean surface (the unreconstructed (1x1) of the 3x3 cell). It is distinct from \"relaxation convergence\" in the manuscript.",
         "",
-        "## MACE 側（s7a）",
-        f"- G38-0: {mace['G38-0']}。G38-1（面ごとの δ_f）: "
-        + ", ".join(f"({f}) δ={v['delta']:.4f} J/m²（n_match={v['n_match']}, {v['verdict']}）"
+        "## MACE side (s7a)",
+        f"- G38-0: {mace['G38-0']}. G38-1 (delta_f per facet): "
+        + ", ".join(f"({f}) delta={v['delta']:.4f} J/m^2 (n_match={v['n_match']}, {v['verdict']})"
                     for f, v in mace["G38-1"].items()),
-        f"- G38-3（{pf} の要求1件あたり sub-pristine 収率）: 条件付き {g3['arms']['cond']['k']}/"
-        f"{g3['arms']['cond']['n_requested']}、無条件 {g3['arms']['uncond']['k']}/"
-        f"{g3['arms']['uncond']['n_requested']}、片側 Fisher p={g3['fisher_one_sided_p']:.3g} → {g3['verdict']}。",
+        f"- G38-3 ({pf}, sub-pristine yield per request): conditioned {g3['arms']['cond']['k']}/"
+        f"{g3['arms']['cond']['n_requested']}, unconditioned {g3['arms']['uncond']['k']}/"
+        f"{g3['arms']['uncond']['n_requested']}, one-sided Fisher p={g3['fisher_one_sided_p']:.3g} -> {g3['verdict']}.",
     ]
     if g3["verdict"] == "NO_DIFF_DETECTED":
-        lines.append("  - `NO_DIFF_DETECTED` は「差が無い」ではなく「この大きさ未満の差は検出できない」の意味。"
-                     "条件付けが安定構造を増やしたとは書かない。")
+        lines.append("  - `NO_DIFF_DETECTED` means not \"there is no difference\" but \"a difference smaller than this size cannot be detected\". "
+                     "Do not write that the conditioning increased stable structures.")
     else:
-        lines.append("  - 「要求あたりの収率が高かった」と読む。エネルギー目標が安定構造を作ったとは書かない"
-                     "（目標 EPA と面指数は連動し、条件付き群の (110) は8水準の目標から出る）。")
+        lines.append("  - Read it as \"the yield per request was higher\". Do not write that the energy target produced the stable structures "
+                     "(the target EPA and the facet index are linked, and the (110) of the conditioned group comes from the targets of 8 levels).")
     lines += [
         "",
-        "## DFT 側（s7b）",
-        f"- μ_DFT = {dft['mu_DFT']['mu_eV']:.6f} eV/atom、a0_DFT = {dft['mu_DFT']['a0_DFT_A']:.4f} Å"
-        f"（μ_DFT,strained = {dft['mu_DFT']['mu_strained_eV']:.6f} eV/atom）。",
-        f"- ε_DFT = {dft['eps_DFT']['eps_Jm2']:.4f} J/m²、b_DFT = {dft['eps_DFT']['band_Jm2']:.4f} J/m²"
-        "（事前登録の式。結果を見てから動かさない）。",
-        f"- 較正集合（既存 (110) DFT、n={dft['calibration']['n']}）の MACE→DFT 系統差 b_sys = "
-        f"{dft['calibration']['b_sys_Jm2']}、MAD = {dft['calibration']['mad_Jm2']}（ゲートには使わない）。",
+        "## DFT side (s7b)",
+        f"- mu_DFT = {dft['mu_DFT']['mu_eV']:.6f} eV/atom, a0_DFT = {dft['mu_DFT']['a0_DFT_A']:.4f} A"
+        f" (mu_DFT,strained = {dft['mu_DFT']['mu_strained_eV']:.6f} eV/atom).",
+        f"- eps_DFT = {dft['eps_DFT']['eps_Jm2']:.4f} J/m^2, b_DFT = {dft['eps_DFT']['band_Jm2']:.4f} J/m^2"
+        " (pre-registered formula; not moved after seeing the results).",
+        f"- Calibration set (existing (110) DFT, n={dft['calibration']['n']}) systematic MACE->DFT difference b_sys = "
+        f"{dft['calibration']['b_sys_Jm2']}, MAD = {dft['calibration']['mad_Jm2']} (not used for the gates).",
         "",
-        "| rank | id (cond) | Δγ_MACE | Δγ_DFT | 判定（主値/strained） | topo_label | novel |",
+        "| rank | id (cond) | Delta-gamma_MACE | Delta-gamma_DFT | decision (main value/strained) | topo_label | novel |",
         "|---|---|---|---|---|---|---|",
     ]
     for c in dft["G38-4"]["candidates"]:
@@ -609,23 +609,23 @@ def _summary_md(mace: dict[str, Any], dft: dict[str, Any], cfg: dict[str, Any]) 
         )
     v = dft["G38-5"]
     claims = {
-        "CLAIM_OK": "DFT でも清浄面より安定な (110) 生成構造がある（3×3 セル。主値・歪み格子 μ の両方で判定帯の外）。",
-        "CLAIM_FLAG": "DFT でも清浄面より安定な (110) 生成構造がある（3×3 セル）。ただし μ の取り方（歪み格子）に依存する。",
-        "CLAIM_INDET": "DFT では清浄面との差が判定帯（±b_DFT）の内側。反証とは書かない。",
-        "CLAIM_NO": "MACE では清浄面より安定、DFT では清浄面より不安定。",
-        "NOT_EVALUATED": "候補が無く、G38-5 は評価しない（G38-2 FLAG）。",
+        "CLAIM_OK": "There are (110) generated structures that are more stable than the clean surface even in DFT (3x3 cell; outside the decision band for both the main value and the strained-lattice mu).",
+        "CLAIM_FLAG": "There are (110) generated structures that are more stable than the clean surface even in DFT (3x3 cell), but this depends on the choice of mu (strained lattice).",
+        "CLAIM_INDET": "In DFT the difference from the clean surface is inside the decision band (+-b_DFT). It is not to be written as a refutation.",
+        "CLAIM_NO": "More stable than the clean surface in MACE, less stable than the clean surface in DFT.",
+        "NOT_EVALUATED": "There are no candidates, so G38-5 is not evaluated (G38-2 FLAG).",
     }
     lines += [
         "",
         f"## G38-5: {v}",
-        f"- 主張の文面（最終文言はユーザーが決める）: {claims[v]}",
-        "- 「再構成 like」は再構成表面そのものではない。周期（3×3 セル。(1×2) は入らない）を書く。"
-        "主張文に付けてよいのは、`CLAIM_OK`/`CLAIM_FLAG` の候補そのもので topo_label が `other` でなく、"
-        "かつユーザーが図を目視して認めた場合だけ。",
-        "- DFT 確認は存在（∃）の主張にだけ使う。「MACE で安定なものの多くが DFT でも安定」のような率は書かない"
-        "（候補は MACE の上位で選抜に偏りがある）。",
+        f"- Claim wording (the final wording is decided by the author): {claims[v]}",
+        "- \"Reconstruction-like\" is not the reconstructed surface itself. State the periodicity (3x3 cell; (1x2) does not fit). "
+        "It may be attached to the claim sentence only when the candidate itself is `CLAIM_OK`/`CLAIM_FLAG`, its topo_label is not `other`, "
+        "and the author has visually inspected the figure and accepted it.",
+        "- DFT confirmation is used only for the claim of existence. Do not write a rate such as \"most of those stable in MACE are also stable in DFT\" "
+        "(the candidates are selected from the top of MACE and are biased).",
         "",
-        "図: `figs/dgamma_mace_hist`・`figs/dgamma_mace_vs_dft`・`figs/dgamma_110_candidates`（pdf/png）。",
+        "figs: `figs/dgamma_mace_hist`, `figs/dgamma_mace_vs_dft`, `figs/dgamma_110_candidates` (pdf/png).",
         "",
     ]
     return "\n".join(lines)

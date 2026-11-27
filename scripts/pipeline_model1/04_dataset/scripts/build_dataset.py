@@ -2,41 +2,41 @@
 """Stage 4: dataset construction (post-relax dedup -> cut -> surface label ->
 EPA label -> split), single unified flow.
 
-移植元（統合元、直接コピーではなく参考実装として機能を統合。docs/design/
-01_pipeline_redesign_strategy.md §3 Stage 4 準拠）:
+Ported from (integrated sources; their functions are merged as
+reference implementations, not copied directly):
   - post-relax dedup: ${PROJECT_ROOT}/MatterGen_Pt_v2/03_dataset/scripts/post_relax_dedup.py
-  - 切り出し:         ${PROJECT_ROOT}/MatterGen_Pt_v2/03_dataset/scripts/cut18.py
-  - EPAラベル:        ${PROJECT_ROOT}/MatterGen_Pt_v2/03_dataset/scripts/build_epa_labels.py
+  - cut:              ${PROJECT_ROOT}/MatterGen_Pt_v2/03_dataset/scripts/cut18.py
+  - EPA label:        ${PROJECT_ROOT}/MatterGen_Pt_v2/03_dataset/scripts/build_epa_labels.py
   - split:            ${PROJECT_ROOT}/MatterGen_Pt_v2/03_dataset/scripts/split_merged_356.py
 
-移植時の変更:
-  - 4スクリプトを単一フローに統合（旧193/189二重フロー廃止, D4/W7解消）
-  - 全パラメータを pipeline.yaml から yaml 注入（D5, sm_presets.dedup_postrelax,
-    dataset.cut_remove_bottom, dataset.split 等）
-  - 切り出し方式を「z上位18残し」から「z昇順45原子削除」へ変更（D8）。
-    assert 入力N∈[61,65]、残N=N-45∈[16,20]
-  - surfaceラベルを固定z-rank9則から幾何ベース（z-gap層クラスタリング）へ変更（D2）
-  - EPAラベルの算出母数を切り出し単位(N=16-20)のSP-EPAに統一。assert N∈[16,20]（W5解消）
-  - split層化キーを旧γ三分位からEPA三分位へ置換（D9。γ工程は全廃）
-  - post-relax dedupの層別キーを facet単独から facet×N原子数へ変更（欠陥数でNが可変な
-    ため、緩和後もN=61-65が混在しうる。SM比較を同一原子数同士に限定して安全側に倒す）
-  - 代表選択・source/facet/n_vac/n_adの付与は、02_dedup/output/*_groups.csvの
-    representativeパス（{facet}_{sym|asym}/...を含む）と、01_enumerate/output/
-    enumerate_ledger.csv（filename, facet, mode, n_vac, n_ad, n_atoms）を
-    03_relax/output/relax_summary.csv 経由でjoinして復元する（旧gamma_labels.csv相当は
-    本パイプラインに存在しないため、来歴を辿れる形で再構成）
+Changes made when porting:
+  - The 4 scripts are merged into a single flow (the old double flow 193/189 is abolished)
+  - All parameters are injected from pipeline.yaml (sm_presets.dedup_postrelax,
+    dataset.cut_remove_bottom, dataset.split, etc.)
+  - The cutting method is changed from "keep the top 18 in z" to "remove 45 atoms in ascending z".
+    assert input N in [61,65], remaining N = N-45 in [16,20]
+  - The surface label is changed from the fixed z-rank-9 rule to a geometry-based one (z-gap layer clustering)
+  - The EPA label is computed on the SP-EPA of the cut unit (N=16-20) throughout. assert N in [16,20]
+  - The split stratification key is replaced from the old gamma terciles by EPA terciles (the gamma step is abolished entirely)
+  - The stratification key of the post-relax dedup is changed from facet alone to facet x number of atoms N (N varies with the number of defects,
+    so N=61-65 can still be mixed after relaxation. SM comparison is limited to structures with the same number of atoms, on the safe side)
+  - The assignment of representative selection and source/facet/n_vac/n_ad is restored by joining the
+    representative path of 02_dedup/output/*_groups.csv (which contains {facet}_{sym|asym}/...) and
+    01_enumerate/output/enumerate_ledger.csv (filename, facet, mode, n_vac, n_ad, n_atoms)
+    via 03_relax/output/relax_summary.csv (there is no equivalent of the old gamma_labels.csv
+    in this pipeline, so the provenance is reconstructed in a traceable form)
 
-処理フロー（main）:
-  Step 1: post-relax dedup（SM: sm_presets.dedup_postrelax, facet×N原子数で層別）
-  Step 2: 生成単位切り出し（D8: z昇順に dataset.cut_remove_bottom 原子を削除）
-  Step 3: surfaceラベル（D2: 幾何ベース, z-gap層クラスタリング）
-  Step 4: EPAラベル（切り出し単位のMACE SP -> EPA = E_SP / N, N∈[16,20]）
-  Step 5: split（source×facet×EPA三分位で層化, seed=dataset.split.seed, ratio=dataset.split.ratio）
+Processing flow (main):
+  Step 1: post-relax dedup (SM: sm_presets.dedup_postrelax, stratified by facet x number of atoms)
+  Step 2: cutting of the generation unit (remove dataset.cut_remove_bottom atoms in ascending z)
+  Step 3: surface label (geometry-based, z-gap layer clustering)
+  Step 4: EPA label (MACE SP of the cut unit -> EPA = E_SP / N, N in [16,20])
+  Step 5: split (stratified by source x facet x EPA tercile, seed=dataset.split.seed, ratio=dataset.split.ratio)
 
-出力: 04_dataset/output/dataset.csv, 04_dataset/output/sigma_train.json,
+Output: 04_dataset/output/dataset.csv, 04_dataset/output/sigma_train.json,
       04_dataset/output/postrelax_groups.csv, 04_dataset/output/cut/*.cif
 
-使い方:
+Usage:
   python build_dataset.py --config <pipeline.yaml> [--device cuda|cpu]
 """
 from __future__ import annotations
@@ -56,7 +56,7 @@ from ase.io import write as ase_write
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 
-PAD = 12.0  # post-relax dedup用の真空正規化パディング[A]（旧post_relax_dedup.py踏襲）
+PAD = 12.0  # vacuum-normalization padding [A] for the post-relax dedup (follows the old post_relax_dedup.py)
 
 
 # --------------------------------------------------------------------------
@@ -78,7 +78,7 @@ def load_config(config_path: str) -> dict[str, Any]:
 
 
 def resolve_mace_model(mace_model_cfg: dict[str, Any]) -> str | None:
-    """00_raw/scripts/run.py, 03_relax/scripts/relax_slabs.py と同方式。"""
+    """Same approach as 00_raw/scripts/run.py and 03_relax/scripts/relax_slabs.py."""
     path = mace_model_cfg.get("path")
     if path is None or path == "<FILL>":
         print(
@@ -103,8 +103,8 @@ def load_mace_calc(config: dict[str, Any], device: str):
 
 
 def load_relax_summary() -> dict[str, dict[str, str]]:
-    """03_relax/output/relax_summary.csv を relaxed_cif パス -> row の辞書にする。
-    converged=='True' の行のみ（下流は converged/ のみ参照, W4)。
+    """Turn 03_relax/output/relax_summary.csv into a dict relaxed_cif path -> row.
+    Only rows with converged=='True' (downstream refers only to converged/).
     """
     summary_path = PROJECT_ROOT / "03_relax" / "output" / "relax_summary.csv"
     if not summary_path.exists():
@@ -118,7 +118,7 @@ def load_relax_summary() -> dict[str, dict[str, str]]:
 
 
 def load_enumerate_ledger() -> dict[str, dict[str, str]]:
-    """01_enumerate/output/enumerate_ledger.csv を filename(stem) -> row の辞書にする。"""
+    """Turn 01_enumerate/output/enumerate_ledger.csv into a dict filename(stem) -> row."""
     ledger_path = PROJECT_ROOT / "01_enumerate" / "output" / "enumerate_ledger.csv"
     if not ledger_path.exists():
         sys.exit(f"ERROR: {ledger_path} not found. Run Stage 1 first.")
@@ -130,8 +130,8 @@ def load_enumerate_ledger() -> dict[str, dict[str, str]]:
 
 
 def infer_source(src_path: str) -> str:
-    """02_dedup代表のsrcパス（.../01_enumerate/output/{facet}_{sym|asym}/...）から
-    source(sym/asym)を復元する。
+    """Restore source (sym/asym) from the src path of a 02_dedup representative
+    (.../01_enumerate/output/{facet}_{sym|asym}/...).
     """
     for part in Path(src_path).parts:
         if part.endswith("_sym"):
@@ -142,8 +142,8 @@ def infer_source(src_path: str) -> str:
 
 
 def build_provenance_index() -> list[dict[str, Any]]:
-    """03_relax収束構造それぞれについて、facet/source/n_vac/n_ad/material_id/energy_eVを
-    relax_summary.csv(src=02_dedup代表パス) + enumerate_ledger.csv 経由で復元する。
+    """For each converged 03_relax structure, restore facet/source/n_vac/n_ad/material_id/energy_eV
+    via relax_summary.csv (src = 02_dedup representative path) + enumerate_ledger.csv.
     """
     relax_rows = load_relax_summary()
     ledger = load_enumerate_ledger()
@@ -180,7 +180,7 @@ def build_provenance_index() -> list[dict[str, Any]]:
 
 
 def vac_normalize(atoms):
-    """真空正規化: c を 原子z厚+PAD に縮小し、スラブを中央に再センター（旧post_relax_dedup.py踏襲）。"""
+    """Vacuum normalization: shrink c to the atomic z thickness + PAD and re-centre the slab (follows the old post_relax_dedup.py)."""
     a = atoms.copy()
     z = a.positions[:, 2]
     thick = z.max() - z.min()
@@ -195,8 +195,8 @@ def vac_normalize(atoms):
 def step1_postrelax_dedup(
     entries: list[dict[str, Any]], sm_cfg: dict[str, Any], out_dir: Path
 ) -> list[dict[str, Any]]:
-    """facet×N原子数で層別してSMマッチング。各クラスタ代表=energy最小。
-    group台帳を postrelax_groups.csv に書き出し、代表entryのリストを返す。
+    """Stratify by facet x number of atoms N and run SM matching. Each cluster representative = minimum energy.
+    Write the group ledger to postrelax_groups.csv and return the list of representative entries.
     """
     from pymatgen.analysis.structure_matcher import StructureMatcher
     from pymatgen.io.ase import AseAtomsAdaptor
@@ -206,7 +206,7 @@ def step1_postrelax_dedup(
         primitive_cell=False, scale=sm_cfg["scale"], attempt_supercell=False,
     )
 
-    # facet x N原子数で層別（入力Nは緩和で変化しない=61-65のいずれか）
+    # stratify by facet x number of atoms N (the input N does not change by relaxation = one of 61-65)
     strata: dict[tuple[str, int], list[dict[str, Any]]] = defaultdict(list)
     for e in entries:
         natom = len(ase_read(e["relaxed_cif"]))
@@ -258,8 +258,8 @@ def step1_postrelax_dedup(
 
 
 def step2_cut(entries: list[dict[str, Any]], n_remove_bottom: int, out_dir: Path) -> list[dict[str, Any]]:
-    """緩和済み構造からz昇順に n_remove_bottom 原子を削除し、生成単位を切り出す（D8）。
-    assert 入力N∈[61,65]、残N=N-n_remove_bottom∈[16,20]。
+    """Remove n_remove_bottom atoms in ascending z from the relaxed structure and cut out the generation unit.
+    assert input N in [61,65], remaining N = N-n_remove_bottom in [16,20].
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     cut_entries = []
@@ -268,8 +268,8 @@ def step2_cut(entries: list[dict[str, Any]], n_remove_bottom: int, out_dir: Path
         n_in = len(a)
         assert 61 <= n_in <= 65, f"{e['relaxed_cif']}: input N={n_in} out of [61,65]"
         z = a.get_positions()[:, 2]
-        order = np.argsort(z)  # z昇順
-        keep_idx = order[n_remove_bottom:]  # 下位n_remove_bottom削除 -> 残りを保持
+        order = np.argsort(z)  # ascending z
+        keep_idx = order[n_remove_bottom:]  # remove the lowest n_remove_bottom -> keep the rest
         cut = a[keep_idx]
         n_out = len(cut)
         assert 16 <= n_out <= 20, (
@@ -292,22 +292,22 @@ def step2_cut(entries: list[dict[str, Any]], n_remove_bottom: int, out_dir: Path
 
 
 def geometric_surface_label(cut_cif_path: str, z_gap_A: float) -> list[bool]:
-    """切り出し後の構造に幾何ベースのsurfaceラベルを付与する。
+    """Assign a geometry-based surface label to the cut structure.
 
-    定義（2026-08-08 ユーザー確定, docs/design/05_stage4_surface_label_fix.md §2-6）:
-      アドアトム + 最表面原子層 = True / バルク側の原子層 = False
-      切り出し単位は「2原子層 - 空孔 + アドアトム」なので、
-      「z最下層のみ False、それ以外すべて True」と等価。
+    Definition:
+      adatom + outermost atomic layer = True / atomic layers on the bulk side = False
+      The cut unit is "2 atomic layers - vacancies + adatoms", so this is
+      equivalent to "only the lowest z layer is False, all the others are True".
 
-    層分割は **Cartesian z（Å）の絶対 gap** で行う。fractional を使うと、
-    切り出し構造が元スラブのセル（c=28.4-36.6 A）を保持するため実効閾値が
-    構造ごとに 1.42-1.83 A で揺れ、Pt の層間距離の帯に食い込む（§2-5 欠陥A）。
+    The layers are split by the **absolute gap in Cartesian z (A)**. With fractional coordinates, because
+    the cut structure keeps the cell of the original slab (c=28.4-36.6 A), the effective threshold
+    would fluctuate between 1.42 and 1.83 A from structure to structure and cut into the band of the Pt interlayer distance.
     """
     from pymatgen.core import Structure
 
     struct = Structure.from_file(cut_cif_path)
     n = len(struct)
-    cart_z = np.array([site.coords[2] for site in struct])   # ★ frac_coords ではなく coords
+    cart_z = np.array([site.coords[2] for site in struct])   # NOTE: coords, not frac_coords
 
     order = np.argsort(cart_z)
     sorted_z = cart_z[order]
@@ -318,9 +318,9 @@ def geometric_surface_label(cut_cif_path: str, z_gap_A: float) -> list[bool]:
         raise ValueError(
             f"{cut_cif_path}: no layer separation found "
             f"(max adjacent z-gap={gaps.max():.4f} A <= threshold={z_gap_A} A). "
-            f"N={n}. 層が1つに潰れている＝閾値かデータのどちらかが異常。"
+            f"N={n}. The layers collapsed into one: either the threshold or the data is abnormal."
         )
-    n_bottom = int(above[0]) + 1          # 下から数えて最初の切れ目まで = バルク側の層
+    n_bottom = int(above[0]) + 1          # counted from the bottom up to the first break = layers on the bulk side
 
     surface = np.ones(n, dtype=bool)
     for sorted_pos in range(n_bottom):
@@ -340,7 +340,7 @@ def step3_surface_label(entries: list[dict[str, Any]], z_gap_A: float) -> list[d
     for nb, cnt in sorted(n_bottom_hist.items()):
         if nb != 9:
             print(f"  NOTE: {cnt} structure(s) have bottom layer of {nb} atoms (expected 9) "
-                  f"- 層をまたいだ原子移動の可能性。記録のみ、停止しない")
+                  f"- possible atom movement across layers. Recorded only; not stopping")
     return entries
 
 
@@ -350,7 +350,7 @@ def step3_surface_label(entries: list[dict[str, Any]], z_gap_A: float) -> list[d
 
 
 def step4_epa_label(entries: list[dict[str, Any]], calc) -> list[dict[str, Any]]:
-    """切り出し単位のMACE SP -> EPA = E_SP / N。assert N∈[16,20]（W5解消）。"""
+    """MACE SP of the cut unit -> EPA = E_SP / N. assert N in [16,20]."""
     for e in entries:
         a = ase_read(e["cut_cif"])
         n = len(a)
@@ -370,8 +370,8 @@ def step4_epa_label(entries: list[dict[str, Any]], calc) -> list[dict[str, Any]]
 
 
 def step5_split(entries: list[dict[str, Any]], split_cfg: dict[str, Any]) -> list[dict[str, Any]]:
-    """source(sym/asym) x facet x EPA三分位で層化し、train/val/testに割り当てる。
-    比率・seedは pipeline.yaml の dataset.split から注入。
+    """Stratify by source (sym/asym) x facet x EPA tercile and assign train/val/test.
+    The ratio and seed are injected from dataset.split of pipeline.yaml.
     """
     import random
 
@@ -431,7 +431,7 @@ def main() -> None:
     sm_cfg = config["sm_presets"]["dedup_postrelax"]
     dataset_cfg = config["dataset"]
     n_remove_bottom = dataset_cfg["cut_remove_bottom"]
-    z_gap_A = dataset_cfg["surface_z_gap_A"]     # ← KeyError で止める。.get(..., 0.5) にしないこと
+    z_gap_A = dataset_cfg["surface_z_gap_A"]     # <- stop with KeyError. Do not use .get(..., 0.5)
 
     out_dir = PROJECT_ROOT / "04_dataset" / "output"
     cut_dir = out_dir / "cut"

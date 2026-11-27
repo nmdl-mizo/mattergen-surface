@@ -1,10 +1,10 @@
 #!/usr/bin/env python
-"""sp_count.py — p1_s4_sp.py が書く単点 CSV（file,energy_eV,n_atoms）の件数を **整数 1 つだけ**標準出力へ出す（設計図72 §5b(ii) E_sp の有限性）。
-使い方: sp_count.py <csv> rows|nerr
-  rows : データ行数（csv モジュールで数える。ERR メッセージ中の改行・カンマで行数がずれない）
-  nerr : energy_eV 列が「有限の実数に読めない」行の数（`ERR:...`・nan・inf・空）。防ぎたい危険は「失敗・非有限のエネルギーが黙って集計に入ること」なので、
-         文字列 "ERR" の出現ではなく値の読み取り結果で判定する（LESSONS C19）。
-読めない（ファイル無し・列 energy_eV 無し）ときは何も出さず rc=2（呼び出し側は fail-closed にする）。
+"""sp_count.py - print the number of rows of the single-point CSV (file,energy_eV,n_atoms) written by the single-point script as **exactly one integer** to stdout (finiteness of E_sp).
+Usage: sp_count.py <csv> rows|nerr
+  rows : number of data rows (counted with the csv module, so newlines and commas inside ERR messages do not shift the count)
+  nerr : number of rows whose energy_eV column "cannot be read as a finite real number" (`ERR:...`, nan, inf, empty). The danger to prevent is that "a failed or non-finite energy silently enters the aggregation",
+         so the decision is made on the result of reading the value, not on the appearance of the string "ERR".
+If the file cannot be read (no file, or no energy_eV column), print nothing and return rc=2 (the caller makes it fail-closed).
 """
 import csv
 import math
@@ -19,11 +19,11 @@ def main() -> int:
         with open(sys.argv[1], newline="") as fp:
             rd = csv.DictReader(fp)
             if rd.fieldnames is None or "energy_eV" not in rd.fieldnames:
-                print(f"energy_eV 列が無い: {rd.fieldnames}", file=sys.stderr)
+                print(f"no energy_eV column: {rd.fieldnames}", file=sys.stderr)
                 return 2
             rows = [r for r in rd if any((v or "").strip() for v in r.values())]
     except OSError as ex:
-        print(f"読めない: {ex}", file=sys.stderr)
+        print(f"cannot read: {ex}", file=sys.stderr)
         return 2
 
     def finite(s):

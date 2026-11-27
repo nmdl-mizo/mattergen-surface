@@ -6,10 +6,10 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=24000M
-# 設計図72: CPU（nfsxx-in の hx17-22・--time なし）で mace-mh env の python スクリプトを1本実行する汎用の包み（V3/scripts/run_mace_cpu.sbatch の複写）。
-# 使い方（nfsxx-in で）: sbatch --wait --output=<log> --error=<log> run_cpu.sbatch <script.py> [args...]
-# MatterGen（WT の venv・torch_scatter）は hx では動かない（GLIBC_2.32 不足）。ここでは使わない。
-# 環境: SRC/scripts/a3_topology_build.sbatch と同じ PY（topology_key24 もこの env で動いた実績）。
+# Generic wrapper that runs one python script of the mace-mh env on CPU (hx nodes of the CPU cluster, no --time) (copy of V3/scripts/run_mace_cpu.sbatch).
+# Usage (on the CPU cluster login node): sbatch --wait --output=<log> --error=<log> run_cpu.sbatch <script.py> [args...]
+# MatterGen (WT venv, torch_scatter) does not run on hx (GLIBC_2.32 is missing). It is not used here.
+# Environment: same PY as SRC/scripts/a3_topology_build.sbatch (topology_key24 has also been run in this env).
 set -uo pipefail
 export PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}" OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 PY=${PROJECT_ROOT}/miniconda3/envs/mace-mh/bin/python

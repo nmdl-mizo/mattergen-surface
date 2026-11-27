@@ -31,7 +31,7 @@
   "area_A2": 100.67617448039753,
   "conv": 16.02176634,
   "all_converged": true,
-  "note": "E_ref は双極子つき clean_110 を使用（補正なしの E_ref とは混ぜない）。未収束があれば all_converged=false で値は参考扱い",
+  "note": "E_ref uses the dipole-corrected clean_110 (do not mix with an E_ref without the correction). If any structure is unconverged, all_converged=false and the values are for reference only",
   "gen_23": {
     "dgamma_dip_Jm2": -0.059251693340288125,
     "dgamma_nodip_Jm2": -0.05924956243441811,

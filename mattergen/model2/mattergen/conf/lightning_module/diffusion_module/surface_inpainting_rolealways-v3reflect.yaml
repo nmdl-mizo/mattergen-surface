@@ -1,0 +1,33 @@
+# Copy of surface_inpainting_rolealways.yaml (the earlier variant of this model). The only differences are the following two:
+#   (1) corruption: pos uses mattergen.surface.reflect.SurfaceReflectedVESDE (z is reflected within [z_lo_frac, z_hi_frac]).
+#       z_lo_frac/z_hi_frac are the same values as Z_LO_FRAC/Z_HI_FRAC in the constants file of the bulk-fixed model (computed by a formula).
+#       The other arguments are the same as the earlier corruption/surface_inpainting.yaml (wrapping_boundary 1.0, sigma_max 5.0, limit_info_key num_atoms;
+#       sigma_min is the default 0.01).
+#   (2) loss_fn: MaterialsLoss -> mattergen.surface.reflect.SurfaceReflectMaterialsLoss (same arguments; reduce stays sum).
+# pre_corruption_fn (p_unconditional 0.2; surface_role is always a condition) is unchanged. The original yaml is not modified.
+_target_: mattergen.surface.diffusion.SurfaceInpaintingDiffusionModule
+model: mattergen
+corruption:
+  _target_: mattergen.diffusion.corruption.multi_corruption.MultiCorruption
+  sdes:
+    pos:
+      _target_: mattergen.surface.reflect.SurfaceReflectedVESDE
+      wrapping_boundary: 1.0
+      sigma_max: 5.0
+      limit_info_key: num_atoms
+      z_lo_frac: 0.4551438039708187
+      z_hi_frac: 0.7116769746349706
+loss_fn:
+  _target_: mattergen.surface.reflect.SurfaceReflectMaterialsLoss
+  reduce: sum
+  include_pos: true
+  include_cell: false
+  include_atomic_numbers: false
+  weights:
+    pos: 1.0
+pre_corruption_fn:
+  _target_: mattergen.property_embeddings.SetEmbeddingType
+  # CFG: drop out gamma to the unconditional case so that the unconditional score is learned (prerequisite for guided generation). Same 0.2 as the original setting.
+  p_unconditional: 0.2
+  dropout_fields_iid: false
+  always_conditional_fields: [surface_role]

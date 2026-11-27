@@ -9,5 +9,5 @@
   "L4": 128,
   "U(i<64)": 64
  },
- "note": "L1 を基準に L2〜L4（各 128 対）と U（先頭 64 対）の MASTER 行の prior sha256 を比べた"
+ "note": "Prior sha256 values of the MASTER rows were compared for L2 to L4 (128 pairs each) and U (first 64 pairs) against L1"
 }

@@ -1,47 +1,47 @@
 #!/usr/bin/env python3
-"""Stage 10c: 条件追従（condfollow）MAE。一次評価点(raw)・副次評価点(postrelax)
-の両方を単一スクリプトで出す（設計図13 §3-3点7、W12解消）。
+"""Stage 10c: condition-following (condfollow) MAE. Both the primary evaluation point (raw) and the secondary evaluation point (postrelax)
+are produced by a single script.
 
-一次指標は閾値フリーの MAE（設計図 01:523-526）。on-target 率は 10d の掃引のみ
-で扱う（本スクリプトでは閾値を一切使わない）。
+The primary indicator is the threshold-free MAE. The on-target rate is handled only by the sweep of 10d
+(this script uses no threshold at all).
 
-入力:
+Input:
   raw:       08_epa_raw/output/<gen_id>/epa_raw.csv (achieved=EPA)
              + 07_generate/output/<gen_id>/generated_index.csv (target)
-             + 09_reconstruct/output/<gen_id>/recon_summary.csv (facet引き継ぎ)
-  postrelax: 10_evaluate/output/<gen_id>/post_relax_epa.csv (achieved=EPA_post, facet列あり)
+             + 09_reconstruct/output/<gen_id>/recon_summary.csv (facet carried over)
+  postrelax: 10_evaluate/output/<gen_id>/post_relax_epa.csv (achieved=EPA_post, with a facet column)
              + 07_generate/output/<gen_id>/generated_index.csv (target)
-  学習EPA域: 04_dataset/output/dataset.csv の epa_eV min/max
+  training EPA range: epa_eV min/max of 04_dataset/output/dataset.csv
 
-出力: 10_evaluate/stats/condfollow_{raw,postrelax}_<gen_id>.csv
-      列: scope, scope_value, region, composition, n, mae_eV, bias_eV, median_abs_dev_eV, evalpoint
-      （scope は overall|cond|facet|facet_cond|excluded_uncond、
-      composition は pure_pt|has_nonpt|all。r2 追加、設計図13 §3-3点3b・点8）
+Output: 10_evaluate/stats/condfollow_{raw,postrelax}_<gen_id>.csv
+      columns: scope, scope_value, region, composition, n, mae_eV, bias_eV, median_abs_dev_eV, evalpoint
+      (scope is overall|cond|facet|facet_cond|excluded_uncond,
+      composition is pure_pt|has_nonpt|all)
 
-r2改訂（2026-08-09、設計図13 §12 r2-1）: Stage 8 全量実行で 2,944 構造中 23 構造
-（31 原子）に非 Pt が混入していたことが判明（`gates/08_epa_raw/gate_20260809-122104.json`
-の `n_nonpt_recorded`）。既存の scope×region の粒度は維持し、それに
-composition（pure_pt/has_nonpt/all の3値）を掛けて全通り出力する。
-論文本文のヘッドライン数値は composition=pure_pt。
+Revision: in the full Stage 8 run, 23 of 2,944 structures
+(31 atoms) turned out to contain non-Pt atoms (`n_nonpt_recorded` of the Stage 8 gate record).
+The existing granularity of scope x region is kept, and it is multiplied by
+composition (the 3 values pure_pt/has_nonpt/all), and all combinations are output.
+The headline number in the manuscript is composition=pure_pt.
 
-実装者判断（委任報告に明記）:
-- region 別集計（設計図§3-3点6）は scope=overall にのみ region=interp/extrap の
-  行を追加する形にした。A13「scope=condの行が15行(uncondを除く)ある」は
-  r0/r1 時点での row count 制約から逆算した解釈だったが、r2 の composition
-  追加により scope=cond の行数は 15×3(pure_pt/has_nonpt/all) になる
-  （設計図13 §12 r2-6 の指示「scope×region の粒度は維持し、それに
-  composition を掛ける」に従った結果。A13 は今回の依頼range外）。
-- 「除外件数(uncond)をCSVに明記する」（設計図§3-3点3）は、専用の診断行
-  （scope="excluded_uncond", scope_value="uncond"）として同じCSVに1行追加する
-  形で実現した（スキーマ上の4 scope種はそのまま全て存在する。追加行のみ）。
-  r2 でこの診断行も composition ごとに3行出す。
-- facet が Stage 9 側で "" (facet_unclassified 等) の行は、facet/facet_cond
-  scope の集計対象から除外する（overall/cond scope には含める）。これは
-  silent fallback（不明値を勝手に埋める）ではなく、Stage 9 が明示的に記録した
-  「facet不明」を尊重して該当スコープから除く判断。除外にはならない
-  overall/cond の n には影響しない。
-- composition="all" は pure_pt と has_nonpt を合わせた集合（r0/r1 時点の
-  無層別の集計と同値）。
+Implementer's decisions:
+- The region-wise aggregation was made by adding rows with region=interp/extrap
+  only to scope=overall. With the composition
+  added, the number of scope=cond rows is 15x3 (pure_pt/has_nonpt/all)
+  (a result of following the instruction "keep the granularity of scope x region and
+  multiply it by composition").
+
+- "Record the number of excluded (uncond) in the CSV" is realized by adding one row to the same CSV as a dedicated diagnostic row
+  (scope="excluded_uncond", scope_value="uncond")
+  (all 4 scope kinds of the schema still exist; only the row is added).
+  This diagnostic row is also output as 3 rows, one per composition.
+- Rows whose facet is "" on the Stage 9 side (facet_unclassified etc.) are excluded from the aggregation of the facet/facet_cond
+  scopes (but included in the overall/cond scopes). This is not a
+  silent fallback (filling unknown values arbitrarily); it respects the
+  "facet unknown" explicitly recorded by Stage 9 and removes those rows from the relevant scopes. It does not affect
+  n of overall/cond, which are not excluded.
+- composition="all" is the set of pure_pt and has_nonpt combined (equivalent to the
+  unstratified aggregation).
 """
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ def _region_of(target: float, lo: float, hi: float) -> str:
 
 
 def load_target_lookup(gen_id: str) -> dict[tuple[str, str], float | None]:
-    """generated_index.csv から (id, cond) -> epa_target（uncond は None）。"""
+    """(id, cond) -> epa_target from generated_index.csv (None for uncond)."""
     index_csv = PROJECT_ROOT / "07_generate" / "output" / gen_id / "generated_index.csv"
     if not index_csv.exists():
         sys.exit(f"ERROR: {index_csv} not found. Run Stage 7 first.")
@@ -107,7 +107,7 @@ def load_facet_lookup_from_recon(gen_id: str) -> dict[tuple[str, str], str]:
 
 
 def load_nonpt_lookup(gen_id: str) -> dict[tuple[str, str], int]:
-    """08_epa_raw/output/<gen_id>/epa_raw.csv の (id, cond) -> n_nonPt（r2追加）。"""
+    """(id, cond) -> n_nonPt of 08_epa_raw/output/<gen_id>/epa_raw.csv."""
     epa_raw_csv = PROJECT_ROOT / "08_epa_raw" / "output" / gen_id / "epa_raw.csv"
     if not epa_raw_csv.exists():
         sys.exit(f"ERROR: {epa_raw_csv} not found. Run Stage 8 first.")
@@ -236,8 +236,8 @@ def _filter_by_composition(points: list[dict[str, Any]], composition: str) -> li
 def build_rows(
     points: list[dict[str, Any]], evalpoint: str, n_excluded_uncond: dict[str, int]
 ) -> list[dict[str, Any]]:
-    """設計図13 §3-3点3b・点8（r2追加）: 既存の scope x region の粒度を維持し、
-    それに composition（pure_pt/has_nonpt/all）を掛けて全通り出力する。
+    """Keep the existing granularity of scope x region and
+    multiply it by composition (pure_pt/has_nonpt/all), outputting all combinations.
     """
     rows: list[dict[str, Any]] = []
 

@@ -16,13 +16,13 @@ fine-tuned model registered by Stage 6, builds the 16-condition
   present in config/pipeline.yaml as of this writing (design §3-4 only
   specifies direct-mode keys), so this branch will raise a plain KeyError
   if selected without first adding those keys -- intentional fail-loud
-  behavior (LESSONS C1), not a silent fallback.
+  behavior, not a silent fallback.
 
 Design reference: docs/design/10_stage7_generate.md §3-1/§3-2.
 `--smoke` truncates the condition list to a single uncond condition with
 `generate.smoke_num_batches` batches (design §3-2 step 3), for the
 calibration-rung smoke run required before the full 16-condition sweep
-(design §5, LESSONS D7 discipline).
+(design §5).
 
 Important constraints (design §7):
 - ${PROJECT_ROOT}/mattergen is a shared repo (Sigma5 GB project). This
@@ -34,10 +34,10 @@ Important constraints (design §7):
 - Generation completion is not awaited (direct mode detaches via
   `setsid nohup`, mirroring 06_finetune/scripts/run.py). The launch
   script itself writes 07_generate/output/<gen_id>/ALL_DONE via
-  runner_guards.py's write_done_marker() (n>0 guard, LESSONS B3) as its
+  runner_guards.py's write_done_marker() (n>0 guard) as its
   last step, once every condition attempted in this invocation has
   exited 0. A per-condition VRAM precheck (runner_guards.py
-  vram_precheck(), LESSONS B4(1)) runs immediately before each
+  vram_precheck()) runs immediately before each
   mattergen-generate call, inside the launch script itself (GPU13-in has
   no resource isolation and can be shared with other jobs mid-sweep).
 
@@ -73,14 +73,14 @@ NFS_PROJECT_ROOT = "${PROJECT_ROOT}/pt-surface-model-for-paper"
 RUNNER_GUARDS_NFS_PATH = "${PROJECT_ROOT}/bin/runner_guards.py"
 
 # Conservative floor for the per-condition VRAM precheck embedded in the
-# launch script (LESSONS B4(1)). No historical peak-VRAM measurement exists
+# launch script. No historical peak-VRAM measurement exists
 # specifically for mattergen-generate (inference only, no gradients) at
 # batch_size=64; the old SLURM sweep (job 707308) used a `--gres=shard:23`
 # allocation successfully at the same batch_size, so 10 GiB is a deliberately
 # conservative fraction of that precedent, not a calibrated value. Not
 # sourced from pipeline.yaml because design §3-4 does not list a
 # `generate.vram_min_free_gib` key (implementer judgment call; see
-# delegation report for design 10_stage7_generate.md).
+# the stage 7 notes).
 VRAM_MIN_FREE_GIB = 10.0
 
 SHEBANG = "#!/bin/bash\n"
@@ -106,12 +106,12 @@ source .venv/bin/activate
 export REQUESTS_CA_BUNDLE=$(python -c "import certifi;print(certifi.where())")
 """
 
-# One block per condition (design §3-2 step 4: "1条件あたり1回、for ループで回す").
+# One block per condition (looped once per condition).
 # `set -euo pipefail` is active for the whole script, but the VRAM precheck
 # and mattergen-generate call are captured explicitly (not left to bare -e)
 # so the log gets an explicit FAILED marker naming the condition before the
-# script exits -- this is the "ログ末尾のマーカ" that liveness/failure
-# monitoring is supposed to use instead of `pgrep -f` (LESSONS B4(2)).
+# script exits -- this is the explicit end-of-log marker that liveness/failure
+# monitoring is supposed to use instead of `pgrep -f`.
 CONDITION_BLOCK_TEMPLATE = """
 echo "[run_generate] condition={cond_name} start=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 python3 {runner_guards_path} vram-precheck --min-free-gib {vram_min_free_gib}
@@ -135,7 +135,7 @@ echo "[run_generate] condition={cond_name} done rc=0 at $(date -u +%Y-%m-%dT%H:%
 """
 
 # Written once, after every condition block has succeeded (unreachable if
-# any condition above failed, since that branch calls `exit`). LESSONS B3:
+# any condition above failed, since that branch calls `exit`).
 # n>0 guard via runner_guards.py write-done-marker, not a bare touch.
 FOOTER_TEMPLATE = """
 python3 {runner_guards_path} write-done-marker --dir {out_dir_root} --glob "*/generated_crystals.extxyz" --min-count {n_conditions}
@@ -157,9 +157,9 @@ def load_config(config_path: str) -> dict[str, Any]:
 
 
 def localize(p: str) -> str:
-    """${NFS_MOUNT_SERVER}/... と ${NFS_MOUNT_LOCAL}/... は同一の物理位置を指すが、ホストに
-    よって片方しか存在しない。実在する方を返す。どちらも無ければ sys.exit で明示的に
-    停止する（silent fallback 禁止）。physically copied from
+    """${NFS_MOUNT_SERVER}/... and ${NFS_MOUNT_LOCAL}/... point to the same physical location, but only
+    one of them exists depending on the host. Return the one that exists. If neither
+    exists, stop explicitly with sys.exit (no silent fallback). physically copied from
     06_finetune/scripts/run.py per project convention #3 (no symlinks / no
     cross-stage imports); see that file's localize() docstring for full
     rationale. NOT applied to path *strings* embedded in the generated
@@ -230,7 +230,7 @@ def build_conditions(g: dict[str, Any], smoke: bool) -> list[tuple[str, str, int
     """Design §3-2 step 3. Returns [(cond_name, props_literal, num_batches), ...].
 
     Conditions with num_batches == 0 are dropped from the returned list
-    (design 16 §5b / S1-F1,F2: a generic zero-batch skip, not uncond-specific
+    (a generic zero-batch skip, not uncond-specific
     -- mattergen-generate's transform.py raises on an empty --num_batches=0
     sample, so such a condition must never reach the launch script). The skip
     is never silent: one line is printed to stdout per dropped condition.
@@ -295,7 +295,7 @@ def main() -> None:
     out_root = PROJECT_ROOT / "07_generate" / "output" / str(gen_id)
     out_root.mkdir(parents=True, exist_ok=True)
 
-    # --- 事前検証 a/b: model_state.json の checkpoint sha256 が実ファイルと一致するか ---
+    # --- precheck a/b: the checkpoint sha256 in model_state.json matches the actual file ---
     model_state_path = model_dir_local / "model_state.json"
     if not model_state_path.exists():
         sys.exit(f"ERROR: {model_state_path} not found. Register Stage 6 output first.")
@@ -328,7 +328,7 @@ def main() -> None:
         )
     print(f"[run.py] checkpoint sha256 verified: {ckpt_path} ({actual_sha[:12]}...)")
 
-    # --- 事前検証 c: 直近の G6 ゲート JSON が overall PASS ---
+    # --- precheck c: the latest G6 gate JSON is overall PASS ---
     gate_dir = PROJECT_ROOT / "gates" / "06_finetune"
     gate_files = sorted(gate_dir.glob("gate_*.json")) if gate_dir.exists() else []
     if not gate_files:
@@ -343,7 +343,7 @@ def main() -> None:
         )
     print(f"[run.py] G6 gate PASS confirmed: {latest_gate_path}")
 
-    # --- 事前検証 d: sampling_config が実在する ---
+    # --- precheck d: sampling_config exists ---
     sampling_config_path_raw = g["sampling_config_path"]
     sampling_config_name = g["sampling_config_name"]
     sampling_config_dir_local = Path(localize(sampling_config_path_raw))
@@ -352,7 +352,7 @@ def main() -> None:
         sys.exit(f"ERROR: sampling config not found: {sampling_config_file}")
     print(f"[run.py] sampling_config found: {sampling_config_file}")
 
-    # --- 事前検証 e: model_path の確定 (design §3-0 P1: model_link は不要) ---
+    # --- precheck e: determine model_path (model_link is not needed) ---
     if not (model_dir_local / "config.yaml").exists():
         sys.exit(
             f"ERROR: {model_dir_local / 'config.yaml'} not found. "
@@ -361,7 +361,7 @@ def main() -> None:
     model_path_nfs = f"{NFS_PROJECT_ROOT}/06_finetune/output/{model_id}"
     print(f"[run.py] model_path (no model_link, per P1): {model_path_nfs}")
 
-    # --- provenance: mattergen リポの状態 ---
+    # --- provenance: state of the mattergen repo ---
     mattergen_path_raw = cfg["external"]["mattergen"]["path"]
     mattergen_path_local = Path(localize(str(mattergen_path_raw)))
     state, patch = git_state(mattergen_path_local)
@@ -373,12 +373,12 @@ def main() -> None:
         f"dirty={state['dirty']} diff_files={len(state['diff_files'])}"
     )
 
-    # --- 条件リストの構築 (design §3-2 step 3) ---
+    # --- build the condition list ---
     conditions = build_conditions(g, args.smoke)
     print(f"[run.py] conditions ({'smoke' if args.smoke else 'full'}): "
           f"{[c[0] for c in conditions]} (num_batches={[c[2] for c in conditions]})")
 
-    # --- 起動スクリプト生成 (design §3-2 step 4) ---
+    # --- generate the launch script ---
     out_root_nfs = f"{NFS_PROJECT_ROOT}/07_generate/output/{gen_id}"
     body = GENERATE_PREAMBLE_TEMPLATE.format(mattergen_path=str(mattergen_path_raw))
     for cond_name, props, num_batches in conditions:
@@ -443,7 +443,7 @@ def main() -> None:
     with open(out_root / "generation_params.json", "w", encoding="utf-8") as f:
         json.dump(generation_params, f, indent=2)
 
-    # --- 起動 (design §3-2 step 5; skipped entirely under --dry-run) ---
+    # --- launch (skipped entirely under --dry-run) ---
     if not args.dry_run:
         if execution == "slurm":
             cmd = ["ssh", "nfsix0-in", f"sbatch {shlex.quote(str(script_path))}"]

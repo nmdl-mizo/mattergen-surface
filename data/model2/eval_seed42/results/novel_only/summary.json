@@ -63,7 +63,7 @@
   "n_multi_split_without_train": 0,
   "novel_with_key_pre_in_train_keys": 0,
   "novel_with_key_pre_unresolved": 2,
-  "relation_note": "not_train_match(173)=unassignable+val+test+multi_split+enum_other+novel の件数和。distinct な配置数ではなく標本の件数（novel 47 も件数）",
+  "relation_note": "not_train_match(173) = sum of the counts of unassignable+val+test+multi_split+enum_other+novel. These are sample counts, not numbers of distinct configurations (novel 47 is also a count)",
   "distinct_key_post_by_arm_novel": {
    "L1": 4,
    "L2": 14,
@@ -103,7 +103,7 @@
     "judge_n_pairs_tied": 0
    }
   },
-  "note": "全体母集団（all）で既存の estimates.json（中央値・hit）と judge.json（T・nq・n）を再現した検算"
+  "note": "Cross-check reproducing the existing estimates.json (median, hit) and judge.json (T, nq, n) on the whole population (all)"
  },
  "level_stats": {
   "pre": {

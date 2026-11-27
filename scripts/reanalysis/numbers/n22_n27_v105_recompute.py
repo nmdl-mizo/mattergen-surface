@@ -1,4 +1,4 @@
-"""N22-N27/N26/N38: v105 eval_samples.csv から Δ_k 等を純 Python で再計算し v105_gate.json と照合。分母は要求数（1280）、除外は miss。"""
+"""N22-N27/N26/N38: recompute Delta_k etc. in pure Python from the v105 eval_samples.csv and compare with v105_gate.json. The denominator is the requested number (1280); exclusions count as misses."""
 import csv, json, math, collections
 D='${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/'
 rows=list(csv.DictReader(open(D+'eval_samples.csv')))

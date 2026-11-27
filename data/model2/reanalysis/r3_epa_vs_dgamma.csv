@@ -1,21 +1,21 @@
 sample_set,stratum,n,spearman_rho,boot_lo,boot_hi,note
-gen,all_facets,2891,-0.225272,-0.268763,-0.181725,bootstrap B=2000 有効 2000
-gen,facet=100,517,0.630992,0.568087,0.687239,bootstrap B=2000 有効 2000
-gen,facet=110,1453,0.633625,0.594588,0.670000,bootstrap B=2000 有効 2000
-gen,facet=111,921,0.832238,0.806908,0.853832,bootstrap B=2000 有効 2000
-gen,facet=110_Ntop=16,27,0.931624,0.812194,0.971727,bootstrap B=2000 有効 2000
-gen,facet=110_Ntop=17,183,0.796108,0.692156,0.867521,bootstrap B=2000 有効 2000
-gen,facet=110_Ntop=18,801,0.859845,0.823053,0.892662,bootstrap B=2000 有効 2000
-gen,facet=110_Ntop=19,287,0.845560,0.781822,0.898407,bootstrap B=2000 有効 2000
-gen,facet=110_Ntop=20,155,0.799861,0.706419,0.864374,bootstrap B=2000 有効 2000
-gen,facet_weighted_mean(n加重),2891,0.696427,0.672647,0.717943,bootstrap B=2000 有効 2000（facet 内で復元抽出）
-train,all_facets,349,-0.478599,-0.553589,-0.393106,bootstrap B=2000 有効 2000
-train,facet=100,90,0.702120,0.545991,0.819797,bootstrap B=2000 有効 2000
-train,facet=110,178,0.527186,0.392064,0.643654,bootstrap B=2000 有効 2000
-train,facet=111,81,0.780149,0.623619,0.886557,bootstrap B=2000 有効 2000
-train,facet=110_Ntop=16,3,,,,n<10 のため ρ を出さない
-train,facet=110_Ntop=17,23,0.919960,0.770031,0.975990,bootstrap B=2000 有効 2000
-train,facet=110_Ntop=18,100,0.907783,0.837884,0.946753,bootstrap B=2000 有効 2000
-train,facet=110_Ntop=19,33,0.827874,0.589597,0.949338,bootstrap B=2000 有効 2000
-train,facet=110_Ntop=20,19,0.954386,0.815067,0.998221,bootstrap B=2000 有効 2000
-train,facet_weighted_mean(n加重),349,0.631008,0.545504,0.703465,bootstrap B=2000 有効 2000（facet 内で復元抽出）
+gen,all_facets,2891,-0.225272,-0.268763,-0.181725,bootstrap B=2000 valid 2000
+gen,facet=100,517,0.630992,0.568087,0.687239,bootstrap B=2000 valid 2000
+gen,facet=110,1453,0.633625,0.594588,0.670000,bootstrap B=2000 valid 2000
+gen,facet=111,921,0.832238,0.806908,0.853832,bootstrap B=2000 valid 2000
+gen,facet=110_Ntop=16,27,0.931624,0.812194,0.971727,bootstrap B=2000 valid 2000
+gen,facet=110_Ntop=17,183,0.796108,0.692156,0.867521,bootstrap B=2000 valid 2000
+gen,facet=110_Ntop=18,801,0.859845,0.823053,0.892662,bootstrap B=2000 valid 2000
+gen,facet=110_Ntop=19,287,0.845560,0.781822,0.898407,bootstrap B=2000 valid 2000
+gen,facet=110_Ntop=20,155,0.799861,0.706419,0.864374,bootstrap B=2000 valid 2000
+gen,facet_weighted_mean(n-weighted),2891,0.696427,0.672647,0.717943,bootstrap B=2000 valid 2000 (resampled within facet)
+train,all_facets,349,-0.478599,-0.553589,-0.393106,bootstrap B=2000 valid 2000
+train,facet=100,90,0.702120,0.545991,0.819797,bootstrap B=2000 valid 2000
+train,facet=110,178,0.527186,0.392064,0.643654,bootstrap B=2000 valid 2000
+train,facet=111,81,0.780149,0.623619,0.886557,bootstrap B=2000 valid 2000
+train,facet=110_Ntop=16,3,,,,rho not computed because n<10
+train,facet=110_Ntop=17,23,0.919960,0.770031,0.975990,bootstrap B=2000 valid 2000
+train,facet=110_Ntop=18,100,0.907783,0.837884,0.946753,bootstrap B=2000 valid 2000
+train,facet=110_Ntop=19,33,0.827874,0.589597,0.949338,bootstrap B=2000 valid 2000
+train,facet=110_Ntop=20,19,0.954386,0.815067,0.998221,bootstrap B=2000 valid 2000
+train,facet_weighted_mean(n-weighted),349,0.631008,0.545504,0.703465,bootstrap B=2000 valid 2000 (resampled within facet)

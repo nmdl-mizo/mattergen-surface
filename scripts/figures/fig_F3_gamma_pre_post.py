@@ -1,9 +1,9 @@
-"""Fig.4 (案A): 学習データの γ 分布・無条件生成・条件付き生成の散布図（上段: 緩和前 γ_pre、下段: 緩和後 γ_post）。
-一次データ:
-  - 学習データ: data/model2/training/{train,val,test}.csv + constants.json
-  - 生成データ: data/model2/eval_seed42/results/eval_samples.csv
-  - 目標値: data/model2/eval_seed42/results/targets.json
-実行: python scripts/figures/fig_F3_gamma_pre_post.py（出力先は環境変数 FIG_OUT_DIR、既定 ./fig_out）。
+"""Fig.4 (plan A): scatter plots of the gamma distribution of the training data, unconditional generation, and conditional generation (top row: gamma_pre before relaxation, bottom row: gamma_post after relaxation).
+Primary data:
+  - training data: data/model2/training/{train,val,test}.csv + constants.json
+  - generated data: data/model2/eval_seed42/results/eval_samples.csv
+  - target values: data/model2/eval_seed42/results/targets.json
+Run: python scripts/figures/fig_F3_gamma_pre_post.py (output directory is the environment variable FIG_OUT_DIR, default ./fig_out).
 """
 import json
 import os

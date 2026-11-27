@@ -1,6 +1,6 @@
-"""N72-N76: DFT 15 件の窓残存集計（設計図128 Step 1）。
-入力: dft_table.csv。t_3, t_4 の出典は runs/20261031_v3-nontrain-confirm/dft/dft_summary.md:3-4。
-窓内 = converged and |gamma_dft_abs - t_k| <= 0.10。分母は選定件数（未収束含む）。
+"""N72-N76: window-retention summary of the 15 DFT structures.
+Input: dft_table.csv. The source of t_3 and t_4 is runs/20261031_v3-nontrain-confirm/dft/dft_summary.md:3-4.
+In window = converged and |gamma_dft_abs - t_k| <= 0.10. The denominator is the number of selected structures (including unconverged ones).
 """
 import csv
 import json

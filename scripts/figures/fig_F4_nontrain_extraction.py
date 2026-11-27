@@ -1,16 +1,16 @@
-"""F4: 学習分割の外の配置への取り出し（設計図130 M18: 系列名を All in window / Outside model-fitting split / Outside enumeration に改め、3 系列は入れ子: All ⊇ outside split ⊇ outside enumeration）。条件あり - 無条件 の窓内率差（Newcombe 95% CI）、L3・L4。
-一次データ: data/model2/confirmation/v105_gate.json
-  系列 窓内全体        = G-105-H.delta_all[k]   (Delta^all_k)
-  系列 学習外配置のみ  = G-105-NT.delta[k]      (Delta_k, NT and hit)
-  系列 未列挙配置のみ  = s2_novel_only.delta[k] (感度 s2; 単独 verdict は FLAG。判定に使わない記述用)
-数値は json から読む（図内に数値テキストは書かない）。実行: python scripts/figures/fig_F4_nontrain_extraction.py（出力先は環境変数 FIG_OUT_DIR、既定 ./fig_out）。
+"""F4: extraction into configurations outside the training split (series renamed to All in window / Outside model-fitting split / Outside enumeration; the 3 series are nested: All ⊇ outside split ⊇ outside enumeration). Difference of in-window rate, conditional minus unconditional (Newcombe 95% CI), L3 and L4.
+Primary data: data/model2/confirmation/v105_gate.json
+  series "all in window"           = G-105-H.delta_all[k]   (Delta^all_k)
+  series "outside training only"   = G-105-NT.delta[k]      (Delta_k, NT and hit)
+  series "outside enumeration only" = s2_novel_only.delta[k] (sensitivity s2; its stand-alone verdict is FLAG; for description only, not used for judgment)
+Numbers are read from the json (no numeric text is written in the figure). Run: python scripts/figures/fig_F4_nontrain_extraction.py (output directory is the environment variable FIG_OUT_DIR, default ./fig_out).
 """
 import json
 import os
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))   # paperfig.py（スキル assets v1.1.0 のコピー）
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # copy of paperfig.py (v1.1.0)
 import matplotlib.pyplot as plt
 import numpy as np
 from paperfig import COL_1, OKABE_ITO, save_fig, setup_style

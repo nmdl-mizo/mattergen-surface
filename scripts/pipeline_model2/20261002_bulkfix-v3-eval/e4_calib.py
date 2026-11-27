@@ -1,17 +1,17 @@
 #!/usr/bin/env python
-"""e4_calib.py — 設計図72 §3-0 目標・§3-4 較正・§9-1 verdict witness（AC-E0・AC-E4）。GPU 不要（CPU）。アンカーは新 train（810・未拡張）。test は使わない。
+"""e4_calib.py - targets, calibration and verdict witness. No GPU needed (CPU). The anchor is the new train set (810, not extended). The test set is not used.
 
-サブコマンド:
-  targets    EV/results/targets.json（t_1=q10, t_2=q50, t_4=q90, t_3=(t_2+t_4)/2。新 train の γ）。
-  calibrate  EV/results/calibration.json: 対解析（事前登録の主）と N 層別解析（対が成立しない場合の事前登録の代替）の両方の thr_in を、
-             生成前の N 列（EV/results/n_seq.csv の先頭 128 件）で較正する。どちらを使うかは生成後の prior sha で決まる（e4_judge.py。両方を出して選ぶことはしない）。
-  witness    §9-1 の verdict witness 8 行（AC-E4）＋自己検査＋補足の witness。生出力 EV/logs/e4_witness.txt、要約 EV/results/e4_witness.json。
-             停止基準（oracle PASS < 0.9、片側・アトラクタ・本番型ヌルの PASS > 0.05）に当たれば exit 5。
+Subcommands:
+  targets    EV/results/targets.json (t_1=q10, t_2=q50, t_4=q90, t_3=(t_2+t_4)/2; gamma of the new train set).
+  calibrate  EV/results/calibration.json: calibrate thr_in for both the pair analysis (preregistered primary) and the N-stratified analysis (preregistered alternative when pairing does not hold),
+             using the N column before generation (the first 128 rows of EV/results/n_seq.csv). Which one is used is decided after generation by the prior sha (e4_judge.py; both are not produced and then chosen between).
+  witness    8 verdict-witness rows + self-check + supplementary witnesses. Raw output EV/logs/e4_witness.txt, summary EV/results/e4_witness.json.
+             Exit 5 if a stop criterion is met (oracle PASS < 0.9, or PASS > 0.05 for the one-sided, attractor or production-type null).
 
-null_in: 対 i・水準 k ごとに N_i をもつ新 train 構造を水準と無関係に引いた標本で T（1,000 回）→ q97.5。
-oracle_in: 対 i・水準 k ごとに N_i をもち |γ − t_k| ≤ 0.10 の新 train 構造から 1 つ引く（範囲外の (i,k) は除く。範囲内で該当なしなら N_i で γ が t_k に最も近い構造）→ T の中央値。
-thr_in = max(null_in の q97.5, 0.3 × oracle_in の中央値)（係数 0.3 は設計図65 §3-6 の裁定を継承）。discriminable = oracle_in 中央値 > 2 × null_in q97.5。
-乱数: numpy.random.SeedSequence(entropy=20261002, spawn_key=(tid,))（タスクごとに独立・ワーカー数によらず再現）。
+null_in: for each pair i and level k, samples drawn from new-train structures with N_i independently of the level -> T (1,000 times) -> q97.5.
+oracle_in: for each pair i and level k, draw one new-train structure with N_i and |gamma - t_k| <= 0.10 (exclude out-of-range (i,k); if none is found within range, the structure of N_i whose gamma is closest to t_k) -> median of T.
+thr_in = max(q97.5 of null_in, 0.3 x median of oracle_in) (the coefficient 0.3 is inherited from the earlier calibration). discriminable = median of oracle_in > 2 x q97.5 of null_in.
+Random numbers: numpy.random.SeedSequence(entropy=20261002, spawn_key=(tid,)) (independent per task; reproducible regardless of the number of workers).
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def _rng(tid: int):
 
 
 # ----------------------------------------------------------------------------------------------
-# 新 train の参照（γ・N・配置の署名・MASTER 座標）
+# Reference of the new train set (gamma, N, placement signature, MASTER coordinates)
 # ----------------------------------------------------------------------------------------------
 class TrainPool:
     def __init__(self, with_coords: bool = True):
@@ -67,7 +67,7 @@ class TrainPool:
                 if self.cell_diag is None:
                     self.cell_diag = cd
                 elif np.abs(cd - self.cell_diag).max() > 1e-6:
-                    ec.fatal(f"{r['material_id']}: セルが他の構造と違う")
+                    ec.fatal(f"{r['material_id']}: cell differs from the other structures")
                 self.master.append(fr)
             for n, idx in self.by_n.items():
                 gids = ec.assign_tied_groups([self.master[j] for j in idx], self.cell_diag)
@@ -81,7 +81,7 @@ class TrainPool:
 def load_nseq(n: int = ec.N_PAIRS) -> np.ndarray:
     d = pd.read_csv(f"{ec.EV}/results/n_seq.csv")
     if len(d) < n or list(d["idx"][:n]) != list(range(n)):
-        ec.fatal(f"n_seq.csv が不正（{len(d)} 行）")
+        ec.fatal(f"n_seq.csv is invalid ({len(d)} rows)")
     return d["N"].to_numpy()[:n].astype(int)
 
 
@@ -107,7 +107,7 @@ def oracle_cands(pool, t):
 
 
 def draw_structs(pool, N_arr, k_arr, rng, oracle_levels=(), cand=None):
-    """標本ごとの train 構造の添字。既定は水準と無関係（ヌル）。oracle_levels の水準だけ ±0.10 以内の構造から引く。"""
+    """Index of the train structure for each sample. By default independent of the level (null). Only for the levels in oracle_levels, draw from structures within +-0.10."""
     s = np.empty(len(N_arr), dtype=int)
     for n in np.unique(N_arr):
         sel = N_arr == n
@@ -121,7 +121,7 @@ def draw_structs(pool, N_arr, k_arr, rng, oracle_levels=(), cand=None):
 
 
 def build_table(pool, nseq, s, k_arr, i_arr, inr_arr, rng, broken=None):
-    """L（512 行）+ U（64 行。健全性の率の分母のためだけ。非 broken）の合成標本。"""
+    """Synthetic sample of L (512 rows) + U (64 rows; only for the denominator of the soundness rate; non-broken)."""
     nL = len(s)
     nU = ec.N_U
     return dict(
@@ -140,10 +140,10 @@ def table_health(tab) -> dict:
 
 
 # ----------------------------------------------------------------------------------------------
-# 較正
+# Calibration
 # ----------------------------------------------------------------------------------------------
 def T_paired_arrays(k, i, g, inr, tg):
-    """対解析の T（較正用。broken なし）。tied の対と範囲外を除く。"""
+    """T of the pair analysis (for calibration; no broken). Excludes tied pairs and out-of-range ones."""
     tied, _ = lib.tied_info(i, inr, tg)
     uni = inr & ~np.isin(i, list(tied)) if tied else inr
     return lib.T_of(k[uni], i[uni], g[uni])
@@ -190,7 +190,7 @@ def calibrate_core(pool, t, nseq, n_reps: int, tid_base: int):
 def cmd_targets(args):
     p = Path(ec.EV) / "results" / "targets.json"
     if p.exists():
-        ec.fatal(f"{p} が既に存在（上書き禁止）")
+        ec.fatal(f"{p} already exists (overwriting is forbidden)")
     rows = ec.read_split("train")
     g = np.array([r["gamma"] for r in rows])
     t = ec.compute_targets(g)
@@ -199,13 +199,13 @@ def cmd_targets(args):
         by_n.setdefault(r["N"], []).append(r["gamma"])
     inr = ec.in_range_table(by_n, t)
     j = dict(t_1=t[1], t_2=t[2], t_3=t[3], t_4=t[4], n_train=len(rows), min=float(g.min()), max=float(g.max()),
-             quantile_method="numpy.quantile 既定（linear）。t_1=q10, t_2=q50, t_4=q90, t_3=(t_2+t_4)/2",
+             quantile_method="numpy.quantile default (linear). t_1=q10, t_2=q50, t_4=q90, t_3=(t_2+t_4)/2",
              arms={"L1": t[1], "L2": t[2], "L3": t[3], "L4": t[4], "U": None},
              n_by_N={str(n): len(v) for n, v in sorted(by_n.items())},
              min_by_N={str(n): float(min(v)) for n, v in sorted(by_n.items())}, max_by_N={str(n): float(max(v)) for n, v in sorted(by_n.items())},
              out_of_range_N_k={f"N{n}_L{k}": True for (n, k), v in sorted(inr.items()) if not v},
              reviewer_hand_calc=[2.0854, 2.3047, 2.5517, 2.7987],
-             source="V3/data/csv_top/train.csv の surface_energy_J_m2（γ_上面の絶対値）")
+             source="surface_energy_J_m2 of V3/data/csv_top/train.csv (absolute value of gamma of the top surface)")
     p.write_text(json.dumps(j, indent=1, ensure_ascii=False) + "\n")
     print(json.dumps(j, indent=1, ensure_ascii=False))
     print("E4_TARGETS_DONE")
@@ -214,20 +214,20 @@ def cmd_targets(args):
 def cmd_calibrate(args):
     out_p = Path(ec.EV) / "results" / "calibration.json"
     if out_p.exists():
-        ec.fatal(f"{out_p} が既に存在（上書き禁止）")
+        ec.fatal(f"{out_p} already exists (overwriting is forbidden)")
     t0 = time.time()
     t = ec.load_targets()
     pool = TrainPool()
     nseq = load_nseq()
-    print(f"targets={t}  train={len(pool.g)}  N 別件数={ {n: len(v) for n, v in sorted(pool.by_n.items())} }  構造の座標が重複する train 構造={pool.n_dup_structs()}")
-    print(f"N 列(先頭 16)={nseq[:16].tolist()} N 別件数={ {int(n): int((nseq == n).sum()) for n in np.unique(nseq)} }")
+    print(f"targets={t}  train={len(pool.g)}  counts per N={ {n: len(v) for n, v in sorted(pool.by_n.items())} }  train structures with duplicated coordinates={pool.n_dup_structs()}")
+    print(f"N column (first 16)={nseq[:16].tolist()} counts per N={ {int(n): int((nseq == n).sum()) for n in np.unique(nseq)} }")
     cal = calibrate_core(pool, t, nseq, args.reps, tid_base=900)
     cal.update(seed=SEED, targets={str(k): v for k, v in t.items()}, n_seq_first16=nseq[:16].tolist(),
                N_counts={str(int(n)): int((nseq == n).sum()) for n in np.unique(nseq)},
-               coef_note="係数 0.3 は設計図65 §3-6 の裁定を継承（設計図72 §3-4）",
-               note_pairing="paired が事前登録の主。stratified は prior sha が全対で一致しない場合の事前登録の代替（§3-4）。どちらを使うかは e4_judge.py が prior sha で決める",
+               coef_note="the coefficient 0.3 is inherited from the earlier calibration",
+               note_pairing="paired is the preregistered primary analysis. stratified is the preregistered alternative used when the prior sha does not agree for all pairs. e4_judge.py decides which one to use from the prior sha",
                created=time.strftime("%FT%T"))
-    # AC-E0 の要約キー（主＝paired）
+    # summary keys (primary = paired)
     P = cal["paired"]
     cal["ac_e0"] = dict(null_in_q97_5=P["null_in"]["q97_5"], oracle_in_median=P["oracle_in"]["median"], thr_in=P["thr_in"],
                         discriminable=P["discriminable"], n_ik_out_of_range=cal["n_ik_out_of_range"], n_ik=cal["n_ik"])
@@ -237,14 +237,14 @@ def cmd_calibrate(args):
         print(f"[{mode}] null_in q97.5={m['null_in']['q97_5']:.4f} (median {m['null_in']['median']:.4f} sd {m['null_in']['sd']:.4f} n_nan {m['null_in']['n_nan']})  "
               f"oracle_in median={m['oracle_in']['median']:.4f} (q2.5 {m['oracle_in']['q2_5']:.4f} q97.5 {m['oracle_in']['q97_5']:.4f} sd {m['oracle_in']['sd']:.4f} n_nan {m['oracle_in']['n_nan']})  "
               f"thr_in={m['thr_in']:.4f} (0.3×oracle={m['thr_components']['coef_x_oracle_median']:.4f})  discriminable={m['discriminable']}")
-    print(f"範囲外の (i,k) = {cal['n_ik_out_of_range']}/{cal['n_ik']}  内訳={cal['out_of_range_by_N_k']}  oracle の最近接フォールバック (N,k) 数={cal['n_oracle_nearest_fallback']}")
-    print(f"対解析の tied 対の平均割合: {P['tied_pair_frac_mean']}")
+    print(f"out-of-range (i,k) = {cal['n_ik_out_of_range']}/{cal['n_ik']}  breakdown={cal['out_of_range_by_N_k']}  number of oracle nearest-structure fallbacks (N,k)={cal['n_oracle_nearest_fallback']}")
+    print(f"mean fraction of tied pairs in the pair analysis: {P['tied_pair_frac_mean']}")
     print(f"E4_CALIBRATE_DONE discriminable(paired)={P['discriminable']} elapsed={time.time() - t0:.0f}s")
     sys.exit(0 if P["discriminable"] else 4)
 
 
 # ----------------------------------------------------------------------------------------------
-# witness（§9-1）
+# witness
 # ----------------------------------------------------------------------------------------------
 _W = {}
 
@@ -289,13 +289,13 @@ def make_witness_table(kind: str, rng):
             for j in sl:
                 m = pool.master[s[j]]
                 if kind == "prodnull":
-                    m = m + rng.normal(0.0, 1e-3, size=m.shape) / cd[None, :]   # 各腕独立の 1e-3 Å の摂動（tied にしない）
+                    m = m + rng.normal(0.0, 1e-3, size=m.shape) / cd[None, :]   # independent 1e-3 A perturbation per arm (not tied)
                 coords.append(m)
-            gids = ec.assign_tied_groups(coords, cd)       # tied は座標で判定（本番と同じ関数）
+            gids = ec.assign_tied_groups(coords, cd)       # tied is judged by coordinates (same function as production)
             for j, gg in zip(sl, gids):
                 tg[j] = i * 10 + gg
         if kind == "prodnull":
-            g = g + rng.normal(0.0, 0.02, size=len(g))     # 各腕独立の N(0, 0.02²) J/m²
+            g = g + rng.normal(0.0, 0.02, size=len(g))     # independent N(0, 0.02^2) J/m^2 per arm
         tab["g"][:nL] = g
     tab["tg"] = tg
     if kind == "health":
@@ -337,7 +337,7 @@ def run_witness(kind: str, n_iter: int, inner_perm: int, tid: int):
         return float(np.mean([any(x.startswith(prefix) for x in r) for r in rs]))
 
     return dict(kind=kind, mode=mode, n_iter=n_iter, inner_perm=inner_perm, thr_in=thr, probs=pr,
-                reason_rates={p: frac_reason(p) for p in ("片側", "アトラクタ", "健全性", "条件無視", "弱い追従", "未評価", "T未定義")},
+                reason_rates={p: frac_reason(p) for p in ("one_sided", "attractor", "soundness", "condition_ignored", "weak_tracking", "not_evaluated", "T_undefined")},
                 T_median=float(np.nanmedian(Ts)), T_q10=float(np.nanquantile(Ts, 0.1)), T_q90=float(np.nanquantile(Ts, 0.9)),
                 tied_rate_min=float(np.nanmin(trs)) if not np.all(np.isnan(trs)) else None,
                 tied_rate_median=float(np.nanmedian(trs)) if not np.all(np.isnan(trs)) else None,
@@ -355,12 +355,12 @@ def run_k_false(tid: int):
 
 
 def self_checks(w):
-    """統計の正本との一致・fast 置換ヌル・tied の同値を実測する（C12: 検査自体が落ちる側と通る側で働くことの確認）。"""
-    from p1_s0b_calib import compute_T, compute_u  # R1 の正本（変更しない）
+    """Measure agreement with the reference statistics, the fast permutation null and the equivalence of tied (check that the check itself works on both the failing and the passing side)."""
+    from p1_s0b_calib import compute_T, compute_u  # reference implementation of the earlier recipe (unchanged)
     rng = _rng(777)
     pool, i_arr, k_arr, N_arr, inr, cand, nseq = (_W[x] for x in ("pool", "i_arr", "k_arr", "N_arr", "inr", "cand", "nseq"))
-    w("=== 自己検査")
-    # (a) u_within・T_of が p1_s0b_calib.compute_u・compute_T（群＝対 i）と一致（残存 2 件未満の群は T_of が落とすので、比較側も先に落とす）
+    w("=== self-check")
+    # (a) u_within and T_of agree with compute_u and compute_T of the earlier calibration (group = pair i; groups with fewer than 2 remaining samples are dropped by T_of, so the comparison side drops them first)
     mu = mt = 0.0
     for _ in range(20):
         s = draw_structs(pool, N_arr, k_arr, rng, oracle_levels=LEVELS if rng.random() < 0.5 else (), cand=cand)
@@ -368,8 +368,8 @@ def self_checks(w):
         gid2, k2, g2 = lib._drop_small(i_arr[inr], k_arr[inr], g[inr])
         mu = max(mu, float(np.abs(lib.u_within(gid2, g2) - compute_u(gid2, g2)).max()))
         mt = max(mt, abs(lib.T_of(k2, gid2, g2) - compute_T(k2, gid2, g2)))
-    w(f"(a) u_within vs p1_s0b_calib.compute_u（群＝対 i）: 最大差 {mu:.2e}  T_of vs compute_T: 最大差 {mt:.2e}（20 標本。期待 < 1e-12）")
-    # (b) fast 置換ヌルと素朴な置換（compute_T を並べ替えごとに呼ぶ）の q97.5 の一致
+    w(f"(a) u_within vs compute_u of the earlier calibration (group = pair i): max difference {mu:.2e}  T_of vs compute_T: max difference {mt:.2e} (20 samples; expected < 1e-12)")
+    # (b) agreement of the q97.5 of the fast permutation null and of the naive permutation (calling compute_T per permutation)
     s = draw_structs(pool, N_arr, k_arr, rng)
     i2, k2, g2 = lib._drop_small(i_arr[inr], k_arr[inr], pool.g[s][inr])
     fast = lib.perm_null(k2, i2, g2, rng, n_perm=4000)
@@ -379,8 +379,8 @@ def self_checks(w):
         kp = ks.groupby(i2).transform(lambda x: rng.permutation(x.to_numpy())).to_numpy()
         Ts.append(compute_T(kp, i2, g2))
     slow = float(np.quantile(Ts, 0.975))
-    w(f"(b) 置換ヌル q97.5: fast(4000 回)={fast:.4f}  素朴(compute_T を並べ替えごとに呼ぶ・1000 回)={slow:.4f}  差={abs(fast - slow):.4f}（許容 0.03）")
-    # (c) tied の判定は座標で行う: 同一構造×4 は tied、同じ N の別構造×4 は tied でない
+    w(f"(b) permutation-null q97.5: fast (4000 permutations)={fast:.4f}  naive (calling compute_T per permutation, 1000 permutations)={slow:.4f}  difference={abs(fast - slow):.4f} (tolerance 0.03)")
+    # (c) tied is judged by coordinates: 4 copies of one structure are tied, 4 different structures of the same N are not tied
     bad = 0
     for _ in range(100):
         n = int(rng.choice([m for m, v in pool.by_n.items() if len(v) >= 4]))
@@ -390,20 +390,20 @@ def self_checks(w):
         diff4 = rng.choice(idx, size=4, replace=False)
         diff = ec.assign_tied_groups([pool.master[int(x)] for x in diff4], pool.cell_diag)
         bad += int(len(set(same)) != 1) + int(len(set(diff)) != 4)
-    w(f"(c) tied（座標で判定）: 同一構造×4 は 1 群、同じ N の別構造×4 は 4 群: 不一致 {bad}/200（期待 0）")
-    # (d) 退化: 定数入力で T が NaN（0 に丸めない）・全標本同一で tied_rate=1
+    w(f"(c) tied (judged by coordinates): 4 copies of one structure form 1 group, 4 different structures of the same N form 4 groups: mismatches {bad}/200 (expected 0)")
+    # (d) degenerate: T is NaN for constant input (not rounded to 0); tied_rate=1 when all samples are identical
     nanT = lib.T_of(np.array([1, 2, 3, 4] * 3), np.repeat(np.arange(3), 4), np.full(12, 0.5))
-    w(f"(d) 退化: γ が定数の 3 対 → T = {nanT}（期待 nan）")
+    w(f"(d) degenerate: 3 pairs with constant gamma -> T = {nanT} (expected nan)")
     return dict(u_diff=mu, T_diff=mt, null_fast=fast, null_slow=slow, null_diff=abs(fast - slow), tied_mismatch=bad, nan_T=bool(np.isnan(nanT)))
 
 
 def cmd_witness(args):
     t0 = time.time()
-    sfx = "_r3" if args.r3 else ""   # r3（設計図72 §9-1 のアトラクタ行）は別名で出す。r1 の出力は上書きしない
+    sfx = "_r3" if args.r3 else ""   # r3 (the attractor row) is written under a separate name. The output of r1 is not overwritten
     out_log, out_json = Path(ec.EV) / "logs" / f"e4_witness{sfx}.txt", Path(ec.EV) / "results" / f"e4_witness{sfx}.json"
     for p in (out_log, out_json):
         if p.exists():
-            ec.fatal(f"{p} が既に存在（上書き禁止）")
+            ec.fatal(f"{p} already exists (overwriting is forbidden)")
     lines = []
 
     def w(s=""):
@@ -411,7 +411,7 @@ def cmd_witness(args):
         lines.append(s)
 
     cal = json.loads((Path(ec.EV) / "results" / "calibration.json").read_text())
-    w(f"# AC-E4 verdict witness{' (r3: アトラクタ行のみ null 標本の置換)' if args.r3 else ''}  {time.strftime('%F %T')}  seed={SEED}  反復 {args.n_iter} 回/行  置換ヌルの内側の並べ替え {args.inner_perm} 回（本番の e4_judge は 10,000 回）")
+    w(f"# verdict witness{' (r3: only the attractor row uses a replaced null sample)' if args.r3 else ''}  {time.strftime('%F %T')}  seed={SEED}  iterations {args.n_iter} per row  permutations inside the permutation null {args.inner_perm} (production e4_judge uses 10,000)")
     w(f"thr_in(paired)={cal['paired']['thr_in']:.4f}  thr_in(strat)={cal['strat']['thr_in']:.4f}  null_in q97.5={cal['paired']['null_in']['q97_5']:.4f}  oracle_in median={cal['paired']['oracle_in']['median']:.4f}")
     _init_worker()
     sc = self_checks(w)
@@ -420,8 +420,8 @@ def cmd_witness(args):
     supp = ["attractor_X1", "strat_oracle", "strat_null"]
     tasks = [(k, 100 + j) for j, k in enumerate(registered + supp)]
     if args.r3:
-        # r3: 「アトラクタ」行は null 標本（attractor_X1）の置換。他の行の kind・乱数 tid は r1 と同一（アトラクタ行だけが r1 と異なる）。
-        # 補足の attractor_X1 は登録行に昇格したので重複させない（tid 107 は欠番のまま）。
+        # r3: the "attractor" row replaces the null sample (attractor_X1). The kind and random tid of the other rows are the same as in r1 (only the attractor row differs from r1).
+        # The supplementary attractor_X1 was promoted to a registered row, so it is not duplicated (tid 107 stays unused).
         supp = ["strat_oracle", "strat_null"]
         tasks = [(("attractor_X1" if k == "attractor" else k), tid) for k, tid in tasks if k != "attractor_X1"]
     results = {}
@@ -437,65 +437,65 @@ def cmd_witness(args):
         return f"PASS={p['PASS']:.3f} FAIL={p['FAIL']:.3f} FLAG={p['FLAG']:.3f}"
 
     w("")
-    w("=== §9-1 verdict witness（事前登録の 8 行。新 train の構造から合成）")
+    w("=== verdict witness (the 8 preregistered rows; synthesized from structures of the new train set)")
     rows = []
     r = results["oracle"]
     ok = r["probs"]["PASS"] >= 0.9
-    rows.append(("PASS（oracle 標本・broken 0）", f"PASS≥0.9", f"{pr(r)}  T 中央値={r['T_median']:.3f} (q10 {r['T_q10']:.3f})", ok))
+    rows.append(("PASS (oracle sample, broken 0)", f"PASS≥0.9", f"{pr(r)}  T median={r['T_median']:.3f} (q10 {r['T_q10']:.3f})", ok))
     r = results["null"]
     ok = r["probs"]["FAIL"] >= 0.9
-    rows.append(("FAIL（独立抽出）", "FAIL≥0.9", f"{pr(r)}  T 中央値={r['T_median']:.3f}", ok))
+    rows.append(("FAIL (independent draw)", "FAIL≥0.9", f"{pr(r)}  T median={r['T_median']:.3f}", ok))
     r = results["dup"]
     ok = (r["tied_rate_min"] == 1.0) and r["probs"]["FAIL"] == 1.0
-    rows.append(("FAIL（条件無視・複製）", "tied_rate=1.0 → FAIL", f"{pr(r)}  tied_rate min={r['tied_rate_min']} median={r['tied_rate_median']}  理由「条件無視」率={r['reason_rates']['条件無視']:.3f}", ok))
+    rows.append(("FAIL (condition ignored, duplicated)", "tied_rate=1.0 -> FAIL", f"{pr(r)}  tied_rate min={r['tied_rate_min']} median={r['tied_rate_median']}  reason 'condition_ignored' rate={r['reason_rates']['condition_ignored']:.3f}", ok))
     r = results["prodnull"]
     ok = r["probs"]["FAIL"] >= 0.9 and abs(r["T_median"]) < 0.05
-    rows.append(("FAIL（本番型ヌル・複製+独立 N(0,0.02²)+座標 1e-3 Å 摂動）", "T の中央値≈0・FAIL≥0.9",
-                 f"{pr(r)}  T 中央値={r['T_median']:.4f}  tied_rate max/median={r['tied_rate_median']}", ok))
+    rows.append(("FAIL (production-type null: duplicated + independent N(0,0.02^2) + 1e-3 A coordinate perturbation)", "median of T about 0, FAIL>=0.9",
+                 f"{pr(r)}  T median={r['T_median']:.4f}  tied_rate max/median={r['tied_rate_median']}", ok))
     r = results["health"]
     ok = r["probs"]["FLAG"] == 1.0 and r["health_flag_rate"] == 1.0
-    rows.append(("FLAG（健全性・L4 の 30% broken）", "G-72-0 FLAG → G-72-1 FLAG", f"{pr(r)}  G-72-0 FLAG 率={r['health_flag_rate']:.3f}  理由「健全性」率={r['reason_rates']['健全性']:.3f}", ok))
+    rows.append(("FLAG (soundness, 30% broken in L4)", "soundness FLAG -> verdict FLAG", f"{pr(r)}  soundness-FLAG rate={r['health_flag_rate']:.3f}  reason 'soundness' rate={r['reason_rates']['soundness']:.3f}", ok))
     r = results["oneside"]
-    ok = r["probs"]["PASS"] <= 0.05 and r["reason_rates"]["片側"] >= 0.9
-    rows.append(("FLAG（片側・L4 だけ oracle）", "PASS≤0.05・理由「片側」≥0.9", f"{pr(r)}  理由「片側」率={r['reason_rates']['片側']:.3f}  T 中央値={r['T_median']:.3f}", ok))
+    ok = r["probs"]["PASS"] <= 0.05 and r["reason_rates"]["one_sided"] >= 0.9
+    rows.append(("FLAG (one-sided, only L4 is oracle)", "PASS<=0.05, reason 'one_sided'>=0.9", f"{pr(r)}  reason 'one_sided' rate={r['reason_rates']['one_sided']:.3f}  T median={r['T_median']:.3f}", ok))
     r = results["attractor"]
-    ok = r["probs"]["PASS"] <= 0.05 and r["reason_rates"]["アトラクタ"] >= 0.9
-    att_lab = ("r3: null 標本の L1 の 60%・L2 の 30% を min_gamma へ置換（X1 と同じ構成）" if args.r3 else "oracle の L1 の 60%・L2 の 30% を min_gamma へ置換")
-    rows.append((f"FLAG（アトラクタ・{att_lab}）", "PASS≤0.05・理由「アトラクタ」≥0.9",
-                 f"{pr(r)}  理由「アトラクタ」率={r['reason_rates']['アトラクタ']:.3f}  T 中央値={r['T_median']:.3f}", ok))
+    ok = r["probs"]["PASS"] <= 0.05 and r["reason_rates"]["attractor"] >= 0.9
+    att_lab = ("r3: 60% of L1 and 30% of L2 of the null sample replaced by min_gamma (same construction as X1)" if args.r3 else "60% of L1 and 30% of L2 of the oracle replaced by min_gamma")
+    rows.append((f"FLAG (attractor: {att_lab})", "PASS<=0.05, reason 'attractor'>=0.9",
+                 f"{pr(r)}  reason 'attractor' rate={r['reason_rates']['attractor']:.3f}  T median={r['T_median']:.3f}", ok))
     r = results["K_false"]
     ok = (r["discriminable"] is False)
-    rows.append(("G-72-K false（t_1〜t_4 を t_2 に置いて較正）", "discriminable=false",
-                 f"discriminable={r['discriminable']}  oracle_in 中央値={r['oracle_median']:.4f}  null_in q97.5={r['null_q97_5']:.4f}  thr_in={r['thr_in']:.4f}", ok))
+    rows.append(("discriminability false (calibrated with t_1..t_4 all set to t_2)", "discriminable=false",
+                 f"discriminable={r['discriminable']}  oracle_in median={r['oracle_median']:.4f}  null_in q97.5={r['null_q97_5']:.4f}  thr_in={r['thr_in']:.4f}", ok))
     for name, exp, got, ok in rows:
-        w(f"[{'OK' if ok else 'NG'}] {name}\n      期待: {exp}\n      実測: {got}")
+        w(f"[{'OK' if ok else 'NG'}] {name}\n      expected: {exp}\n      measured: {got}")
 
     w("")
-    w("=== 補足（事前登録外。設計図の表の witness が通らない／落ちない可能性の確認用。判定には使わない）")
+    w("=== supplementary (outside the preregistration; to check whether the witnesses in the table could fail to pass or fail to fail; not used for verdicts)")
     if not args.r3:
       r = results["attractor_X1"]
-      w(f"[補足 S1] アトラクタ X1 型（SRC/a5_calib.py:330-336 の X1 と同じ構成: **null 標本**の L1 の 60%・L2 の 30% を min_gamma へ置換）: {pr(r)}  理由「アトラクタ」率={r['reason_rates']['アトラクタ']:.3f}  T 中央値={r['T_median']:.3f}")
+      w(f"[supplement S1] attractor type X1 (same construction as X1 of an earlier calibration: 60% of L1 and 30% of L2 of the **null sample** replaced by min_gamma): {pr(r)}  reason 'attractor' rate={r['reason_rates']['attractor']:.3f}  T median={r['T_median']:.3f}")
       r = results["attractor"]
-      w(f"[補足 S1'] 登録どおり（oracle 標本の置換）の理由の内訳: 片側率={r['reason_rates']['片側']:.3f} アトラクタ率={r['reason_rates']['アトラクタ']:.3f} 弱い追従率={r['reason_rates']['弱い追従']:.3f} 健全性率={r['reason_rates']['健全性']:.3f}")
+      w(f"[supplement S1'] reason breakdown as registered (replacement of the oracle sample): one_sided rate={r['reason_rates']['one_sided']:.3f} attractor rate={r['reason_rates']['attractor']:.3f} weak_tracking rate={r['reason_rates']['weak_tracking']:.3f} soundness rate={r['reason_rates']['soundness']:.3f}")
     r = results["oracle"]
-    w(f"[補足 S2] oracle の理由の内訳（PASS でない場合）: 片側率={r['reason_rates']['片側']:.3f} アトラクタ率={r['reason_rates']['アトラクタ']:.3f} 健全性率={r['reason_rates']['健全性']:.3f}")
-    for k, lab in (("strat_oracle", "S3 N 層別 oracle（thr_in は stratified の較正）"), ("strat_null", "S4 N 層別 独立抽出")):
+    w(f"[supplement S2] reason breakdown of the oracle (when not PASS): one_sided rate={r['reason_rates']['one_sided']:.3f} attractor rate={r['reason_rates']['attractor']:.3f} soundness rate={r['reason_rates']['soundness']:.3f}")
+    for k, lab in (("strat_oracle", "S3 N-stratified oracle (thr_in from the stratified calibration)"), ("strat_null", "S4 N-stratified independent draw")):
         r = results[k]
-        w(f"[補足 {lab}] {pr(r)}  T 中央値={r['T_median']:.3f}  thr_in={r['thr_in']:.4f}")
+        w(f"[supplement {lab}] {pr(r)}  T median={r['T_median']:.3f}  thr_in={r['thr_in']:.4f}")
 
-    # --- 停止基準（§3-4） ---
+    # --- stop criteria ---
     stop = []
     if results["oracle"]["probs"]["PASS"] < 0.9:
-        stop.append(f"oracle の PASS 率 {results['oracle']['probs']['PASS']:.3f} < 0.9")
-    for k, lab in (("oneside", "片側"), ("attractor", "アトラクタ"), ("prodnull", "本番型ヌル")):
+        stop.append(f"oracle PASS rate {results['oracle']['probs']['PASS']:.3f} < 0.9")
+    for k, lab in (("oneside", "one-sided"), ("attractor", "attractor"), ("prodnull", "production-type null")):
         if results[k]["probs"]["PASS"] > 0.05:
-            stop.append(f"{lab} の PASS 率 {results[k]['probs']['PASS']:.3f} > 0.05")
+            stop.append(f"{lab} PASS rate {results[k]['probs']['PASS']:.3f} > 0.05")
     w("")
-    w(f"停止基準（oracle の PASS 率<0.9、片側・アトラクタ・本番型ヌルの PASS 率>0.05）に当たるもの: {len(stop)} 件")
+    w(f"stop criteria (oracle PASS rate<0.9; PASS rate>0.05 for one-sided, attractor and production-type null) met by: {len(stop)} rows")
     for s_ in stop:
         w(f"  - {s_}")
     n_ng = sum(1 for _, _, _, ok in rows if not ok)
-    w(f"witness 8 行のうち期待を満たさない行: {n_ng}")
+    w(f"witness rows (of 8) not meeting expectation: {n_ng}")
     w(f"E4_WITNESS_DONE elapsed={time.time() - t0:.0f}s stop_triggered={bool(stop)}")
     out_log.write_text("\n".join(lines) + "\n")
     out_json.write_text(json.dumps(dict(self_checks=sc, results=results, stop=stop, rows=[dict(name=a, expect=b, got=c, ok=bool(d)) for a, b, c, d in rows],
@@ -514,7 +514,7 @@ def main():
     p.add_argument("--n-iter", type=int, default=1000)
     p.add_argument("--inner-perm", type=int, default=1000)
     p.add_argument("--workers", type=int, default=4)
-    p.add_argument("--r3", action="store_true", help="設計図72 r3 の構成（アトラクタ行＝null 標本の置換）。出力は e4_witness_r3.{txt,json}")
+    p.add_argument("--r3", action="store_true", help="the r3 construction (attractor row = replaced null sample). Output goes to e4_witness_r3.{txt,json}")
     p.set_defaults(fn=cmd_witness)
     args = ap.parse_args()
     args.fn(args)

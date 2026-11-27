@@ -1,23 +1,23 @@
 #!/usr/bin/env python3
-"""Stage 10f: 参照スラブ（清浄 3 面＋(111) 対照 2 枚）の MACE 緩和。
+"""Stage 10f: MACE relaxation of the reference slabs (3 clean facets + 2 (111) controls).
 
-設計図38 §3-2（docs/design/38_delta_gamma_and_110_dft_check.md）。生成構造の Δγ_MACE が
-差し引く E_ref,f（清浄スラブを Stage 10a と同じ手順で緩和したエネルギー）と、式の負の対照
-（W3: ctrl_111_vac・ctrl_111_ad）を作る。GPU 必須（LESSONS D1。MACE を統括機で走らせない）。
+Make E_ref,f subtracted by Delta-gamma_MACE of the generated structures (the energy of the clean slab relaxed by the same procedure as Stage 10a), and the negative controls of the formula
+(ctrl_111_vac, ctrl_111_ad).
+A GPU is required (MACE is not run on the login host).
 
-入力: yaml `evaluate.reference_relax`（inputs / controls / out_subdir）。
-出力: 10_evaluate/output/<gen_id>/<out_subdir>/（`relax/`・`topn/` の外。G10-3(b)・G10-6 の rglob
-      に入らない）
-        reference_relax_summary.csv  列 name,src,n_atoms,energy_eV,fmax_final,steps,converged,opt
+Input: yaml `evaluate.reference_relax` (inputs / controls / out_subdir).
+Output: 10_evaluate/output/<gen_id>/<out_subdir>/ (outside `relax/` and `topn/`, so it is not picked up by the rglob of the
+      downstream checks)
+        reference_relax_summary.csv  columns name,src,n_atoms,energy_eV,fmax_final,steps,converged,opt
         <name>_relaxed.cif
-        ctrl_inputs/<name>_input.cif（対照の緩和前入力。完了マーカの glob に数えない別ディレクトリ）
-        10f_DONE（write_done_marker・min_count=5・非再帰）
+        ctrl_inputs/<name>_input.cif (pre-relaxation input of the controls; a separate directory that the glob of the completion marker does not count)
+        10f_DONE (write_done_marker, min_count=5, non-recursive)
 
-緩和は `relax_generated.relax_one`（固定原子 np.argsort(z)[:nfix]）をそのまま使い、
-nfix/fmax/bfgs_steps/fire_steps/timeout は `evaluate.relax_generated` をキー参照する。
-未収束が 1 件でもあれば summary は書くが完了マーカは書かず非ゼロ終了する（LESSONS C1）。
+The relaxation uses `relax_generated.relax_one` (fixed atoms np.argsort(z)[:nfix]) as it is, and
+nfix/fmax/bfgs_steps/fire_steps/timeout are referenced by key from `evaluate.relax_generated`.
+If even one structure has not converged, the summary is written but the completion marker is not, and the script exits non-zero.
 
-呼び出し: run.py の --substage 10f。直接実行は禁止（runner.py 経由）。
+Call: --substage 10f of run.py. Direct execution is prohibited (go through runner.py).
 """
 from __future__ import annotations
 
@@ -37,11 +37,11 @@ SUMMARY_FIELDNAMES = [
 ]
 
 
-# --- 構造の構成（純関数。MACE を呼ばない。テスト可能）-----------------------------
+# --- construction of the structures (pure functions. MACE is not called. Testable) -----------------------------
 
 
 def z_layers(atoms: Atoms, tol_A: float) -> list[list[int]]:
-    """z 昇順に原子 index を層へ分ける。隣り合う z の差が tol_A 超で新しい層。"""
+    """Split the atom indices into layers in ascending z. A new layer starts where the difference of adjacent z exceeds tol_A."""
     z = atoms.get_positions()[:, 2]
     order = np.argsort(z, kind="stable")
     layers: list[list[int]] = [[int(order[0])]]
@@ -53,7 +53,7 @@ def z_layers(atoms: Atoms, tol_A: float) -> list[list[int]]:
 
 
 def build_vacancy_top_layer(atoms: Atoms, tol_A: float) -> tuple[Atoms, int]:
-    """最上層（z ≥ z_max − tol_A）の原子のうち index 最小の 1 個を除く。(新構造, 除いた index)"""
+    """Remove, among the atoms of the top layer (z >= z_max - tol_A), the one with the smallest index. (new structure, removed index)"""
     z = atoms.get_positions()[:, 2]
     top = [i for i in range(len(atoms)) if z[i] >= z.max() - tol_A]
     drop = min(top)
@@ -64,8 +64,8 @@ def build_vacancy_top_layer(atoms: Atoms, tol_A: float) -> tuple[Atoms, int]:
 def _top_layer_neighbors(
     atoms: Atoms, i0: int, top: list[int], tol_A: float
 ) -> list[tuple[int, tuple[int, int], np.ndarray]]:
-    """最上層内で原子 i0 の最近接（距離 d_nn 付近）を、周期像（面内シフト）込みで列挙する。
-    要素は (index, (s1, s2), 位置)。index・シフトの昇順。"""
+    """Enumerate the nearest neighbours of atom i0 within the top layer (around the distance d_nn), including periodic images (in-plane shifts).
+    The elements are (index, (s1, s2), position). In ascending order of index and shift."""
     cell = atoms.cell.array
     pos = atoms.get_positions()
     cands = []
@@ -83,13 +83,13 @@ def _top_layer_neighbors(
 
 
 def build_adatom_fcc_hollow(atoms: Atoms, tol_A: float) -> tuple[Atoms, dict[str, Any]]:
-    """最上層の上に fcc hollow 位置へ 1 原子を足す（設計図38 §3-2 手順1）。
+    """Add one atom at the fcc hollow position above the top layer.
 
-    - 高さ: 最上層 z（層の平均）+ 層間隔（z クラスタ平均の差の中央値）
-    - 面内位置: 最上層の隣り合う 3 原子が作る三角形のうち、直下（第 2 層＝最上層の一つ下）に原子が
-      ない（＝fcc hollow。直下にあれば hcp hollow）ものの重心。最上層 index 最小の原子を頂点に含む
-      三角形から選ぶ（再現性のため。三角形は (index, シフト) の昇順で最初の fcc を採る）
-    戻り値の dict: 選んだ三角形の頂点 index（シフト付き）・高さ・重心など（ログ用）。
+    - height: z of the top layer (layer mean) + layer spacing (median of the differences of the z-cluster means)
+    - in-plane position: among the triangles formed by three adjacent atoms of the top layer, the centroid of the one that has no atom
+      directly below (2nd layer = one below the top layer) (= fcc hollow; if there is an atom below it is hcp hollow). It is chosen
+      from the triangles that contain the atom with the smallest top-layer index as a vertex (for reproducibility; the first fcc in the ascending order of (index, shift) is taken)
+    Return value dict: the vertex indices (with shifts) of the chosen triangle, the height, the centroid, etc. (for the log).
     """
     layers = z_layers(atoms, tol_A)
     if len(layers) < 3:
@@ -145,7 +145,7 @@ CONTROL_BUILDERS: dict[str, Callable[..., tuple[Atoms, Any]]] = {
 }
 
 
-# --- 実行 -----------------------------------------------------------------------
+# --- execution -----------------------------------------------------------------------
 
 
 def _require(config: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, Any]]:
@@ -166,8 +166,8 @@ def _require(config: dict[str, Any]) -> tuple[str, dict[str, Any], dict[str, Any
 def relax_all(
     config: dict[str, Any], calc: Any, out_dir: Path, project_root: Path = PROJECT_ROOT
 ) -> list[dict[str, Any]]:
-    """参照 3 枚＋対照 2 枚を緩和して out_dir へ書く（MACE ロード・VRAM 検査は呼び出し側）。
-    summary CSV と relaxed CIF を書き、行のリストを返す。"""
+    """Relax the 3 references + 2 controls and write them to out_dir (MACE loading and VRAM check are done by the caller).
+    Write the summary CSV and the relaxed CIFs, and return the list of rows."""
     import relax_generated
 
     _, rr, rg = _require(config)
@@ -221,8 +221,8 @@ def relax_all(
 
 
 def finalize(rows: list[dict[str, Any]], out_dir: Path) -> None:
-    """未収束が 1 件でもあれば非ゼロ終了（完了マーカは書かない・LESSONS C1）。全収束なら
-    write_done_marker（非再帰の既定・min_count=5。設計図37）。"""
+    """Exit non-zero if even one structure has not converged (the completion marker is not written). If all converged, call
+    write_done_marker (non-recursive default, min_count=5)."""
     import runner_guards_local as guards
 
     bad = [r["name"] for r in rows if not r["converged"]]
@@ -239,7 +239,7 @@ def run(config: dict[str, Any]) -> None:
     gen_id, rr, rg = _require(config)
     out_dir = PROJECT_ROOT / "10_evaluate" / "output" / gen_id / rr["out_subdir"]
 
-    # LESSONS B4(1)/D6: 開始直前に物理 VRAM 空きを確認（10a と同じ閾値）
+    # Check the free physical VRAM just before the start (same threshold as 10a)
     guards.vram_precheck(min_free_gib=relax_generated.VRAM_MIN_FREE_GIB)
     calc = relax_generated.load_calc(config, rg["device"])
 

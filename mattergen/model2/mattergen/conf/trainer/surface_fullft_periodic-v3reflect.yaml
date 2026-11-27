@@ -1,0 +1,54 @@
+# Copy of trainer/surface_fullft_periodic.yaml (earlier variant). The content is identical to the original (no differences other than comments).
+# trainer/default.yaml copy + periodic checkpoints (every 250 epochs, all kept).
+# The ModelCheckpoint of default.yaml (the single best loss_val one + last) is kept as is, and the second one below is added.
+#   every_n_epochs: 250, save_top_k: -1 -> checkpoints for epochs 249, 499, 749 (0-based) are kept.
+#   save_on_train_epoch_end: True is required (when check_val_every_n_epoch != 1, PyTorch Lightning defers
+#   saving to on_validation_end, so saving can fail to happen depending on the validation loop. The explicit
+#   setting forces the save path at the end of the train epoch).
+# default.yaml is shared with other projects and is not modified.
+_target_: pytorch_lightning.Trainer
+accelerator: 'gpu'
+devices: 1
+num_nodes: 1
+precision: 32
+max_epochs: ${data_module.max_epochs}
+accumulate_grad_batches: 1
+gradient_clip_val: 0.5
+gradient_clip_algorithm: value
+check_val_every_n_epoch: 5
+strategy:
+  _target_: pytorch_lightning.strategies.ddp.DDPStrategy
+  find_unused_parameters: true
+
+logger:
+  _target_: pytorch_lightning.loggers.WandbLogger
+  project: mattergen-surface
+  entity: null
+  job_type: train
+  settings:
+    _target_: wandb.Settings
+    start_method: fork
+    _save_requirements: False
+
+callbacks:
+  - _target_: pytorch_lightning.callbacks.LearningRateMonitor
+    logging_interval: step
+    log_momentum: False
+  - _target_: pytorch_lightning.callbacks.ModelCheckpoint
+    monitor: loss_val
+    mode: min
+    save_top_k: 1
+    save_last: True
+    verbose: false
+    every_n_epochs: 1
+    filename: "{epoch}-{loss_val:.2f}"
+  - _target_: pytorch_lightning.callbacks.ModelCheckpoint
+    save_top_k: -1
+    save_last: False
+    verbose: false
+    every_n_epochs: 250
+    save_on_train_epoch_end: True
+    filename: "periodic-{epoch}-{step}"
+  - _target_: pytorch_lightning.callbacks.TQDMProgressBar
+    refresh_rate: 50
+  - _target_: mattergen.common.data.callback.SetPropertyScalers

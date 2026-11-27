@@ -5,34 +5,34 @@
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=4
 #SBATCH --mem=24000M
-# 設計図99 §3-A 4.-5.（A-judge）・§3-B 4.（B-judge）: E_ と同じ集計（e3_aggregate.py → e4_judge.py judge → estimates）。CPU（nfsix0-in の ix14-23。mace-mh env。gpuix の afterok と同じクラスタで依存を張れる）。
-# thr_in は複写した $RUN/results/calibration.json の値（0.2941424852371579、paired）を --cal で渡す。nq は seed ごとのデータで出す（置換 10000 回、default_rng(0)＝e4_judge の既定）。
-# 環境変数（必須）: G_ROOT（サブ run のルート）、G_TAG。任意: G_WAIT_FILE（このファイルが現れるまで待つ。s43 の判定は dft/selection_list.json を待つ＝AC-7「selection_list.json の mtime が judge.json より前」を機構で保証）、
-#   G_WAIT_MAX_SEC（待つ上限秒。既定なし＝G_WAIT_FILE があるときは必須。超えたら rc=6）。
-# 入力: $G_ROOT/{n_seq.csv, gen/<arm>/, sp/<arm>.csv, relax/<arm>/shard_*/}。出力: $G_ROOT/results/{eval_samples.csv, eval_extra.csv, pairing.json, judge.json, estimates.json, n_seq.csv}。
-# 完了マーカ: $RUN/logs/judge_${G_TAG}_DONE（中身 rc）。既にあれば停止（E_ の judge は上書き禁止）。
+# Judge stages (A-judge and B-judge): the same aggregation as the main evaluation (e3_aggregate.py -> e4_judge.py judge -> estimates). CPU (nodes of the gpuix cluster; mace-mh env; a dependency can be set on the gpuix afterok within the same cluster).
+# thr_in is the value of the copied $RUN/results/calibration.json (0.2941424852371579, paired), passed with --cal. nq is computed from the data of each seed (10000 permutations, default_rng(0) = the default of e4_judge).
+# Environment variables (required): G_ROOT (root of the sub-run), G_TAG. Optional: G_WAIT_FILE (wait until this file appears; the s43 judgement waits for dft/selection_list.json, which guarantees by mechanism that selection_list.json is older than judge.json),
+#   G_WAIT_MAX_SEC (upper limit of the wait in seconds. No default; required when G_WAIT_FILE is given. rc=6 if exceeded).
+# Input: $G_ROOT/{n_seq.csv, gen/<arm>/, sp/<arm>.csv, relax/<arm>/shard_*/}. Output: $G_ROOT/results/{eval_samples.csv, eval_extra.csv, pairing.json, judge.json, estimates.json, n_seq.csv}.
+# Completion marker: $RUN/logs/judge_${G_TAG}_DONE (content = rc). Stop if it already exists (the judge of the main evaluation must not be overwritten).
 set -uo pipefail
 NFS=${PROJECT_ROOT}
 RUN=$NFS/fcc-surface/runs/20261026_bulkfix-v3-robustness
 PY=$NFS/miniconda3/envs/mace-mh/bin/python
 : "${G_ROOT:?}" "${G_TAG:?}"
-case "$G_ROOT" in "$RUN"/*) : ;; *) echo "FATAL: G_ROOT が RUN 配下でない: $G_ROOT" >&2; exit 2 ;; esac
+case "$G_ROOT" in "$RUN"/*) : ;; *) echo "FATAL: G_ROOT is not under RUN: $G_ROOT" >&2; exit 2 ;; esac
 export V3R_EVAL_ROOT="$RUN" PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}" OPENBLAS_NUM_THREADS="${SLURM_CPUS_PER_TASK:-4}"
 DONE="$RUN/logs/judge_${G_TAG}_DONE"
 echo "started $(date) node=$(hostname) job=${SLURM_JOB_ID-none} root=$G_ROOT V3R_EVAL_ROOT=$V3R_EVAL_ROOT"
-[ -e "$DONE" ] && { echo "FATAL: $DONE が既にある（再投入禁止）" >&2; exit 2; }
+[ -e "$DONE" ] && { echo "FATAL: $DONE already exists (no resubmission)" >&2; exit 2; }
 if [ -n "${G_WAIT_FILE-}" ]; then
-  : "${G_WAIT_MAX_SEC:?G_WAIT_FILE があるのに G_WAIT_MAX_SEC が無い（自己終了条件が必要・D2）}"
+  : "${G_WAIT_MAX_SEC:?G_WAIT_FILE is set but G_WAIT_MAX_SEC is missing (a self-terminating condition is required)}"
   t0=$(date +%s)
   while [ ! -s "$G_WAIT_FILE" ]; do
-    [ $(( $(date +%s) - t0 )) -ge "$G_WAIT_MAX_SEC" ] && { echo "FATAL: $G_WAIT_FILE が ${G_WAIT_MAX_SEC}s 待っても現れない" >&2; echo 6 > "$DONE"; exit 6; }
+    [ $(( $(date +%s) - t0 )) -ge "$G_WAIT_MAX_SEC" ] && { echo "FATAL: $G_WAIT_FILE did not appear after waiting ${G_WAIT_MAX_SEC}s" >&2; echo 6 > "$DONE"; exit 6; }
     sleep 60
   done
-  echo "待機終了: $G_WAIT_FILE を確認 ($(stat -c '%y' "$G_WAIT_FILE"))"
+  echo "wait finished: confirmed $G_WAIT_FILE ($(stat -c '%y' "$G_WAIT_FILE"))"
 fi
-for need in "$G_ROOT/n_seq.csv" "$RUN/results/calibration.json" "$RUN/results/targets.json" "$RUN/results/split_keys.csv"; do [ -s "$need" ] || { echo "FATAL: $need が無い" >&2; echo 2 > "$DONE"; exit 2; }; done
+for need in "$G_ROOT/n_seq.csv" "$RUN/results/calibration.json" "$RUN/results/targets.json" "$RUN/results/split_keys.csv"; do [ -s "$need" ] || { echo "FATAL: $need is missing" >&2; echo 2 > "$DONE"; exit 2; }; done
 mkdir -p "$G_ROOT/results"
-if [ -e "$G_ROOT/results/n_seq.csv" ]; then cmp -s "$G_ROOT/n_seq.csv" "$G_ROOT/results/n_seq.csv" || { echo "FATAL: results/n_seq.csv が n_seq.csv と違う" >&2; echo 2 > "$DONE"; exit 2; }
+if [ -e "$G_ROOT/results/n_seq.csv" ]; then cmp -s "$G_ROOT/n_seq.csv" "$G_ROOT/results/n_seq.csv" || { echo "FATAL: results/n_seq.csv differs from n_seq.csv" >&2; echo 2 > "$DONE"; exit 2; }
 else cp "$G_ROOT/n_seq.csv" "$G_ROOT/results/n_seq.csv"; fi
 run_step() { echo "=== $* ($(date))"; "$@"; local r=$?; echo "rc=$r"; return $r; }
 rc=0

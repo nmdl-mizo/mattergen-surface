@@ -4,50 +4,50 @@ meta:
   base_seed: 42
 
 registry:
-  dataset_id: ds-20260808-N349   # Stage 4 再実行 (2026-08-08 09:16:57-09:44:17 UTC) で確定。G4 PASS
-  model_id: mdl-epasurf-s42-20260808   # Stage 6 投入用。設計図01 §3 Stage 6 の命名規則に従う
-  gen_id: gen-epasurf-s42-20260808   # 正本アーム（設計図10 §3-4）。2026-08-11 に g40 から復帰（Stage 11 本投入のため・ユーザー承認）。設計図16 s2（guidance 4.0比較）実行時は一時的に gen-epasurf-s42-g40-20260810 へ戻すこと
+  dataset_id: ds-20260808-N349   # fixed by the re-run of Stage 4 (2026-08-08 09:16:57-09:44:17 UTC). Gate PASS
+  model_id: mdl-epasurf-s42-20260808   # for Stage 6 submission. Follows the naming rule of the pipeline design
+  gen_id: gen-epasurf-s42-20260808   # canonical arm. Restored from g40 on 2026-08-11 (for the full Stage 11 submission). When running the guidance 4.0 comparison (s2), temporarily set it back to gen-epasurf-s42-g40-20260810
 
 external:
   mattergen:
-    path: ${PROJECT_ROOT}/mattergen
-    commit: "<FILL>"
+    path: mattergen/model1   # relative to the root of this repository
+    commit: "80ff7cf+mattergen_state.patch (renamed copy in mattergen/model1; see NOTICE)"
   mace_model:
     path: ${PROJECT_ROOT}/MatterGen_Pt_v2/02_relax/models/mace-mh-1.model
     sha256: ec00a2705854622fbbd898ccfb7701072fcd674709102d009fb919c1b8cc5dde
     head: omat_pbe
   conda_env:
     name: mace-mh
-    export_sha256: "<FILL>"
+    export_sha256: "95ec9cb5aa4c8fba9b9bf77758062cdcf3978cab0286b71ead75edf142fba592"
   vasp:
     bin: ${VASP_INSTALL}/vasp.6.4.2-vtst-OPT_AXIS/vasp.6.4.2/bin/vasp_std
     version: "6.4.2-vtst"
-    # r4(2026-08-09): 旧値 ${VASP_INSTALL}/vasp.6.4.2/bin/vasp_std は入れ子1段を飛ばした誤パス（job 1691581が execve ENOENT で即死）。
-    # 本パスは計算ノード(hx5)上で test -x 実測済み。ログインノード(nfsxx-in)からは同一物が ${VASP_INSTALL}/... として見える（マウント名が異なる）
+    # r4 (2026-08-09): the old value ${VASP_INSTALL}/vasp.6.4.2/bin/vasp_std was a wrong path skipping one nesting level (the job died immediately with execve ENOENT).
+    # This path was confirmed with test -x on a compute node. From the login node it is seen as the same file as ${VASP_INSTALL}/... (the mount name differs)
   compute_python:
-    # 計算ノード上で ase を必要とする処理（11_dft の sp-from-relax）専用の Python 環境。
-    # 設計図24 §3-4。統括機の ~/.local は計算ノードから未マウントのため使えない（2026-08-13 実測）。
+    # Python environment only for processing that needs ase on a compute node (sp-from-relax of 11_dft).
+    # The ~/.local of the login host is not mounted on the compute nodes, so it cannot be used (measured 2026-08-13).
     #
-    # r5(2026-08-14): vasp-vs-nnp-env -> mace-mh へ変更。旧値は ase は持つが **PyYAML を持たず**、
-    # run.py が冒頭で辿る import 連鎖（run.py:38-40 import make_inputs -> dft_utils.py:44 import yaml）が
-    # インポート時点で ModuleNotFoundError になる。フェーズ3（healed 19件）を投入していれば
-    # 19件 x 5.5〜8h の relax 後に全件 SP で落ち、2026-08-11 の事故が再演していた（投入前に検出）。
-    # 旧値の選定は「ase があるか」だけを見ており、ジョブが実際に辿る import 連鎖を検査していなかった
-    # （LESSONS C13「必ず通るべき入力で通ることを確認する」の不履行）。
-    # site-packages 実測（2026-08-14、${PROJECT_ROOT}/miniconda3/envs/*）:
+    # r5 (2026-08-14): changed from vasp-vs-nnp-env to mace-mh. The old value has ase but **no PyYAML**, so
+    # the import chain that run.py follows at the start (run.py:38-40 import make_inputs -> dft_utils.py:44 import yaml)
+    # would have raised ModuleNotFoundError at import time. If phase 3 (19 healed structures) had been submitted,
+    # all the SPs would have failed after 19 x 5.5-8 h of relaxation, repeating an earlier incident (detected before submission).
+    # The old value was chosen by looking only at "whether ase exists" and did not check the import chain that the job actually follows
+    # (a failure to confirm that an input that must pass does pass).
+    # Measured site-packages (2026-08-14, miniconda3/envs/*):
     #   vasp-vs-nnp-env: ase O / yaml X / pymatgen O / numpy O / scipy O
-    #   mace-mh, mace-env, mattergen-env, sigma5-db: 5点すべて O
-    # mace-mh はプロジェクト標準の MLIP 環境（CLAUDE.md「env=共有NFS mace-mh」）。
-    # 環境を差し替えるときは `import ase` 単体ではなく `import make_inputs` の連鎖で検査すること。
-    conda_sh: ${PROJECT_ROOT}/miniconda3/etc/profile.d/conda.sh   # 計算ノードから見えるリモート実体パス
-    env_name: mace-mh                                               # ase/yaml/pymatgen/numpy/scipy を実測確認（2026-08-14）
+    #   mace-mh, mace-env, mattergen-env, sigma5-db: all 5 are O
+    # mace-mh is the standard MLIP environment of the project (env = the shared NFS mace-mh).
+    # When replacing the environment, check with the chain `import make_inputs`, not with `import ase` alone.
+    conda_sh: ${PROJECT_ROOT}/miniconda3/etc/profile.d/conda.sh   # real remote path visible from the compute nodes
+    env_name: mace-mh                                               # ase/yaml/pymatgen/numpy/scipy confirmed by measurement (2026-08-14)
   wandb_credentials:
     path: ${WANDB_CREDENTIALS_FILE}
-    purpose: W&B API 認証（register_model.py が machine api.${WANDB_HOST} の password を読む）
+    purpose: W&B API authentication (register_model.py reads the password of machine api.${WANDB_HOST})
   runner_guards:
     path: ${PROJECT_ROOT}/bin/runner_guards.py
     sha256: 2b67d1e69bc56dc23ded052823254bb482d18cab04dd9afa6a225d681487468d
-    note: 物理コピー元。本リポジトリでは 10_evaluate/scripts/runner_guards_local.py へコピーして使う（原則3）
+    note: Physical copy source. In this repository it is copied to 10_evaluate/scripts/runner_guards_local.py and used (principle 3)
 
 legacy_readonly:
   mattergen_pt_v2: ${PROJECT_ROOT}/MatterGen_Pt_v2
@@ -85,18 +85,18 @@ sm_presets:
     angle_tol: 5.0
     scale: false
   calibration_pairs:
-    # 既知等価ペア（並進バリアント、(0.1,0.1,0) fractionalシフト）
+    # known equivalent pair (translation variant, fractional shift of (0.1,0.1,0))
     equivalent:
       - [02_dedup/calibration/equivalent_translated_A.cif, 02_dedup/calibration/equivalent_translated_B.cif]
-    # 既知非等価ペア（G2 FAIL Job 1691238のfalse merge例、fp一致だがSM.fit=Falseで棄却されるべき）
+    # known non-equivalent pair (the false-merge example of the earlier gate failure; the fingerprints agree but it should be rejected by SM.fit=False)
     non_equivalent:
       - [02_dedup/calibration/non_equivalent_gate_fail_A.cif, 02_dedup/calibration/non_equivalent_gate_fail_B.cif]
 
 dedup:
-  # Stage 2 multi-key fingerprint + exact SM 設定（docs/design/04_stage2_dedup_multikey_v2.md）
-  nproc: 32                         # C4 本実行の並列度（実測: 39,200 SM calls / 単価4.77s → 32並列で約1.6h。設計図の停止基準4h以内）
+  # Stage 2 multi-key fingerprint + exact SM settings
+  nproc: 32                         # parallelism of the full run (measured: 39,200 SM calls / unit cost 4.77 s -> about 1.6 h with 32 workers; within the stop criterion of 4 h)
   bucket_parallel: true
-  fingerprint_only_debug: false     # デバッグ時のみ true
+  fingerprint_only_debug: false     # true only for debugging
   join_ledger_path: 01_enumerate/output/enumerate_ledger.csv
   site_type_recovery: main          # main | fallback | disabled
   adversarial_sample_size: 200
@@ -116,8 +116,8 @@ relax:
 dataset:
   cut_remove_bottom: 45
   surface_label: geometric_layer
-  surface_z_gap_A: 0.5          # Cartesian z の絶対 gap 閾値（Å）。docs/design/05_stage4_surface_label_fix.md §2-7
-  surface_bulk_layer_atoms: 9   # 3x3 スーパーセルの1原子層あたりの原子数。docs/design/06_g4_surface_label_gate.md §3-1
+  surface_z_gap_A: 0.5          # absolute gap threshold of Cartesian z (A)
+  surface_bulk_layer_atoms: 9   # number of atoms per atomic layer of the 3x3 supercell
   split:
     ratio: [0.8, 0.1, 0.1]
     stratify: [source, facet, epa_tercile]
@@ -128,88 +128,88 @@ finetune:
   adapter: sf_epa_surface
   seed: 42
   config_name: finetune-sf-epa-surface     # hydra --config-name
-  data_module: miyamoto_sf_epa_surface     # hydra data_module=
+  data_module: surf_epa_surface     # hydra data_module=
   base_model: ${PROJECT_ROOT}/mattergen/outputs/mattergen_base
-  accumulate_grad_batches: 8   # 実バッチ=512//8=64。4(=バッチ128)は GPU13-in(47.27GiB)で OOM 実測（2026-08-08）。実効バッチは 512 で不変
-  partition: gpuix                          # SLURM パーティション
-  nodelist: gpu1,gpu3,gpu4                  # 96GB 級（skill の優先順位1）
-  time_limit: "3-00:00:00"                  # LESSONS D3: 同種実績なし -> 3日を明示
+  accumulate_grad_batches: 8   # actual batch = 512//8 = 64. 4 (= batch 128) was measured to OOM on a 47.27 GiB GPU (2026-08-08). The effective batch stays 512
+  partition: gpuix                          # SLURM partition
+  nodelist: gpu1,gpu3,gpu4                  # 96 GB class (first priority)
+  time_limit: "3-00:00:00"                  # no comparable track record -> 3 days stated explicitly
   execution: direct        # slurm | direct
-  direct_host: GPU13-in    # execution=direct のときの実行ホスト（SLURM 外ワークステーション）
+  direct_host: GPU13-in    # execution host when execution=direct (a workstation outside SLURM)
 
 generate:
-  # 設計図10 §3-4（2026-08-08、G7-5のみ2026-08-08コーディネータ訂正で更新）
+  # Stage 7 settings (G7-5 updated by the coordinator's correction of 2026-08-08)
   execution: direct                        # direct | slurm
   direct_host: GPU13-in
   batch_size: 64
-  num_batches_uncond: 0    # ★g40本実行: uncond抜き（設計図16 §3。正本値16）
-  num_batches_epa: 2       # 正本値と同じ（各ターゲット128構造）
+  num_batches_uncond: 0    # NOTE g40 full run: no uncond (canonical value 16)
+  num_batches_epa: 2       # same as the canonical value (128 structures per target)
   smoke_num_batches: 1
-  epa_values: [-5.4, -5.3, -5.2, -5.1, -5.0, -4.9, -4.8, -4.7, -4.6]   # ★g40本実行: 支持域内9値（設計図16 §3。正本値は15値リスト）
-  diffusion_guidance_factor: 4.0   # ★g40アーム（正本値2.0）
+  epa_values: [-5.4, -5.3, -5.2, -5.1, -5.0, -4.9, -4.8, -4.7, -4.6]   # NOTE g40 full run: 9 values inside the support (the canonical value is a list of 15 values)
+  diffusion_guidance_factor: 4.0   # NOTE g40 arm (canonical value 2.0)
   sampling_config_name: sf_WithSurface
   sampling_config_path: ${PROJECT_ROOT}/mattergen/sampling_conf
-  num_atoms_distribution: MIYAMOTO_SF_MERGED356
+  num_atoms_distribution: SURF_MERGED356
   checkpoint_epoch: best
   record_trajectories: false
-  # --- G7-5r（2026-08-09 改訂。旧 G7-5 の向き依存欠陥への対処。設計図11 §3-5）---
-  g7_5_anchor_p_old: 0.9759       # 変更（旧 0.646）。旧モデル2,944構造の sep_either 実測
-  g7_5_margin: 0.05               # 据え置き（登録済み値を再調整しない）
-  g7_5_absolute_floor: 0.90       # 変更（旧 0.50。0.50 は sep_up スケールの値で sep_either には空文）
-  g7_5_flag_p_threshold: 0.9518   # 新規。非分離率が旧の2倍(4.82%)超で FLAG（FAIL 力なし）
-  # --- D7-A（向き比診断・ゲート力なし）---
-  d7a_r_old: 0.662                # 旧モデルの分離成功構造における向き比
-  d7a_rho_old: 0.90               # 旧モデルの EPA深さ×向き比 Spearman（参照値）
-  d7a_rho_threshold: 0.45         # n=15 片側5%有意
-  # --- D7-B（退化・意味論診断・FLAG 級、FAIL 力なし）---
-  d7b_delta_z_min_A: 0.7          # Pt(110) 理想層間距離 1.39Å の半分
-  d7b_bulk_zspan_max_A: 0.65      # Stage 4 ラベル較正の安定窓上端
-  d7b_flag_fraction: 0.05         # この割合以上で FLAG
+  # --- G7-5r (revised 2026-08-09. A fix for the orientation-dependence defect of the old G7-5) ---
+  g7_5_anchor_p_old: 0.9759       # changed (old 0.646). Measured sep_either of the 2,944 structures of the old model
+  g7_5_margin: 0.05               # unchanged (the registered value is not readjusted)
+  g7_5_absolute_floor: 0.90       # changed (old 0.50. 0.50 was a sep_up-scale value and meaningless for sep_either)
+  g7_5_flag_p_threshold: 0.9518   # new. FLAG (no FAIL power) when the non-separation rate exceeds twice the old one (4.82%)
+  # --- D7-A (orientation-ratio diagnostic; no gate power) ---
+  d7a_r_old: 0.662                # orientation ratio of the separated structures of the old model
+  d7a_rho_old: 0.90               # Spearman of EPA depth x orientation ratio of the old model (reference value)
+  d7a_rho_threshold: 0.45         # one-sided 5% significance for n=15
+  # --- D7-B (degeneracy/semantics diagnostic; FLAG level, no FAIL power) ---
+  d7b_delta_z_min_A: 0.7          # half of the ideal Pt(110) interlayer distance 1.39 A
+  d7b_bulk_zspan_max_A: 0.65      # upper end of the stable window of the Stage 4 label calibration
+  d7b_flag_fraction: 0.05         # FLAG at or above this fraction
 
 evaluate:
-  epa_phase_primary: raw_generated        # 既存（変更しない）
+  epa_phase_primary: raw_generated        # existing (not changed)
   relax_generated:
-    nfix: 45                              # 既存
-    fmax: 0.01                            # 既存
-    cell_filter: none                     # 既存
-    device: cuda                          # 追加
-    opt: bfgs+fire                        # 追加
-    bfgs_steps: 1000                      # 追加
-    fire_steps: 2000                      # 追加
-    cell_drift_max_A: 1.0e-6              # 追加（セル固定の自己検証閾値。Stage 3 の G3 と同値）
-    n_top_range: [16, 20]                 # 追加（切り出し後の原子数 assert）
-    n_top_out_of_range: exclude           # ★g40アーム限定・設計図16 §5c。正本アーム復帰時に削除。
-                                           # exclude=範囲外構造を除外・記録（既定は assert）
-    per_structure_timeout_sec: 900        # 追加
-    n_shards: 4                           # 追加（10a のシャード分割数。既定 4）
+    nfix: 45                              # existing
+    fmax: 0.01                            # existing
+    cell_filter: none                     # existing
+    device: cuda                          # added
+    opt: bfgs+fire                        # added
+    bfgs_steps: 1000                      # added
+    fire_steps: 2000                      # added
+    cell_drift_max_A: 1.0e-6              # added (threshold of the self-check of the fixed cell; same value as the Stage 3 gate)
+    n_top_range: [16, 20]                 # added (assert of the number of atoms after cutting)
+    n_top_out_of_range: exclude           # NOTE g40 arm only. Delete when returning to the canonical arm.
+                                           # exclude = exclude and record out-of-range structures (the default is assert)
+    per_structure_timeout_sec: 900        # added
+    n_shards: 4                           # added (number of shards of 10a. Default 4)
   novelty:
-    reference_split: all                  # 追加（all | train。既定 all。設計図13 §3-2 の理由参照）
-    ltol: 0.2                             # 追加
-    stol: 0.025                           # 追加
-    angle_tol: 5.0                        # 追加
-    primitive_cell: false                 # 追加
-    scale: false                          # 追加
-    attempt_supercell: false              # 追加
-    unique_scope: within_cond             # 追加（旧実装と同じく cond 内でのみ重複除去）
-    synthetic_test_cases: 5               # 追加（unwrap_z 合成テストの最小件数）
+    reference_split: all                  # added (all | train. Default all)
+    ltol: 0.2                             # added
+    stol: 0.025                           # added
+    angle_tol: 5.0                        # added
+    primitive_cell: false                 # added
+    scale: false                          # added
+    attempt_supercell: false              # added
+    unique_scope: within_cond             # added (as in the old implementation, duplicates are removed only within a cond)
+    synthetic_test_cases: 5               # added (minimum number of synthetic tests of unwrap_z)
   ontarget:
     sweep_grid_eV:
-      min: 0.005                          # 既存
-      max: 0.30                           # 既存
-      step: 0.005                         # 既存
-    tol_report_sigma: 0.224               # 既存（σ_train への倍率。0.224 × 0.221249 = 0.049560 eV/atom）
-    tol_select_sigma: 0.1                 # 既存（0.1 × 0.221249 = 0.022125 eV/atom）
-    robustness_factors: [0.5, 1.5]        # 追加（設計図 01:530「tol_report±50%」）
-    robustness_rho_floor: 0.9             # 追加（順位の Spearman ρ 下限）
-    knife_edge_tol_delta: 0.20            # 追加（設計図 01:534-535）
-    knife_edge_count_delta: 0.30          # 追加（同上）
-  rmsd_nfix: 45                           # 既存
+      min: 0.005                          # existing
+      max: 0.30                           # existing
+      step: 0.005                         # existing
+    tol_report_sigma: 0.224               # existing (multiplier of sigma_train. 0.224 x 0.221249 = 0.049560 eV/atom)
+    tol_select_sigma: 0.1                 # existing (0.1 x 0.221249 = 0.022125 eV/atom)
+    robustness_factors: [0.5, 1.5]        # added (tol_report +-50%)
+    robustness_rho_floor: 0.9             # added (lower limit of the rank Spearman rho)
+    knife_edge_tol_delta: 0.20            # added
+    knife_edge_count_delta: 0.30          # added (same as above)
+  rmsd_nfix: 45                           # existing
   stats:
-    test: mann_whitney_u                  # 既存
-    effect_size: rank_biserial            # 既存
-    ci: bootstrap_10000                   # 既存
-    bootstrap_seed: 42                    # 追加
-    # 追加: 2 検定を事前登録（2026-08-09 ユーザー裁定）。結果にかかわらず両方を報告する
+    test: mann_whitney_u                  # existing
+    effect_size: rank_biserial            # existing
+    ci: bootstrap_10000                   # existing
+    bootstrap_seed: 42                    # added
+    # added: 2 tests are pre-registered. Both are reported regardless of the result
     comparisons:
       - id: C1_uncond_vs_cond
         group_a: uncond
@@ -218,23 +218,23 @@ evaluate:
         group_a: novel
         group_b: non_novel
         novelty_phase: prerelax
-    n_comparisons: 2                      # 追加（多重比較の開示。Holm 補正に使う）
-    min_group_n: 30                       # 追加（どちらかの群がこれ未満なら検定せず記述統計のみ）
+    n_comparisons: 2                      # added (disclosure of multiple comparisons. Used for the Holm correction)
+    min_group_n: 30                       # added (if either group is smaller than this, no test is done and only descriptive statistics are given)
   gates:
-    g10_relax_converged_flag_floor: 0.95  # 追加（FLAG のみ。FAIL 力なし。§9 参照）
-    g10_unwrap_synthetic_required: true   # 追加
-  # --- 設計図38 §3-2（10f: 参照スラブの緩和。GPU）---
+    g10_relax_converged_flag_floor: 0.95  # added (FLAG only. No FAIL power)
+    g10_unwrap_synthetic_required: true   # added
+  # --- 10f: relaxation of the reference slabs (GPU) ---
   reference_relax:
-    inputs:                               # 清浄スラブ（面ごとの参照）。ref_<facet> の名前で 10f が緩和する
+    inputs:                               # clean slabs (references per facet). 10f relaxes them under the names ref_<facet>
       ref_111: 00_raw/output/pristine_111.cif
       ref_100: 00_raw/output/pristine_100.cif
       ref_110: 00_raw/output/pristine_110.cif
-    controls:                             # W3（式の負の対照）。入力は ref_111 から 10f が作る
-      layer_tol_A: 0.5                    # 実装者判断: z 層の同一視幅（dataset.surface_z_gap_A と同値）
+    controls:                             # W3 (negative control of the formula). 10f builds the inputs from ref_111
+      layer_tol_A: 0.5                    # implementer's decision: tolerance for identifying z layers (same value as dataset.surface_z_gap_A)
       ctrl_111_vac: {base: ref_111, kind: vacancy_top_layer}
       ctrl_111_ad: {base: ref_111, kind: adatom_fcc_hollow}
-    out_subdir: reference_relax           # 10_evaluate/output/<gen>/ 配下。relax/・topn/ の外（G10-3b/G10-6 の rglob を避ける）
-  # --- 設計図38 §3-3（10g: Δγ_MACE 表と DFT 候補。CPU）---
+    out_subdir: reference_relax           # under 10_evaluate/output/<gen>/. Outside relax/ and topn/ (to avoid the rglob of the downstream checks)
+  # --- 10g: Delta-gamma_MACE table and DFT candidates (CPU) ---
   delta_gamma:
     delta_floor_Jm2: 0.01
     eps_quantile: 95
@@ -243,15 +243,15 @@ evaluate:
     dft_top_k: 5
     dft_sig_cap: 2
     dft_facet: "110"
-    # 以下は設計図38 §3-3・§5 の値をスクリプトに書かないための追加キー（実装者判断。値の出所は設計図38）
+    # The following are additional keys so that the values of the design are not written in the scripts (implementer's decision)
     facets: ["111", "100", "110"]
     ev_per_a2_to_j_per_m2: 16.02176634
-    delta_aux_Jm2: [0.01, 0.03, 0.05]     # 補助表（§3-3 手順9）
+    delta_aux_Jm2: [0.01, 0.03, 0.05]     # auxiliary table
     bulk_epa_json: 00_raw/output/bulk_epa.json
     stage3_summary: 03_relax/output/relax_summary.csv
-    stage3_ref_stem: "Pt_{facet}_3x3x1_v0-01_a0-01_Pt"   # Stage 3 の清浄 v0_a0（relax_summary.csv の src の stem）
+    stage3_ref_stem: "Pt_{facet}_3x3x1_v0-01_a0-01_Pt"   # clean v0_a0 of Stage 3 (the stem of src of relax_summary.csv)
     dataset_csv: 04_dataset/output/dataset.csv
-    checks:                               # 自己検査 W1〜W5（AC-2〜AC-6）
+    checks:                               # self-checks W1-W5
       w1_tol_eV: 1.0e-3
       w2b_tol_Jm2: 1.0e-3
       w2b_row: {id: gen_0, cond: uncond, facet: "100", n_top: 18}
@@ -260,65 +260,65 @@ evaluate:
       w4_flag_rate: 0.01
       n_rows_expected: 2916
       n_nonpt_expected: 22
-    topology:                             # §3-3 手順8（記述用ラベル。層・列の割当）
+    topology:                             # labels for description (assignment of layers and columns)
       layer_tol_A: 0.5
-      col_period: 3                       # a 方向の列数（3×3 セル）
+      col_period: 3                       # number of columns in the a direction (3x3 cell)
       col_tol_frac: 0.08
       l8_added_min_occ: 2
 
 cache:
-  niggli_reduction: false       # 方針: niggli簡約は必ずスキップ（表面site propertyの向き一貫性維持のため）
+  niggli_reduction: false       # policy: Niggli reduction is always skipped (to keep the orientation consistency of the surface site property)
   splits: [train, val, test]
-  properties:                   # キャッシュに載せる条件プロパティ名（MatterGen PROPERTY_SOURCE_IDS/SITE_PROPERTY_SOURCE_IDSに実在する名前）
+  properties:                   # names of the conditioning properties put in the cache (names that exist in MatterGen PROPERTY_SOURCE_IDS/SITE_PROPERTY_SOURCE_IDS)
     - energy_per_atom_eV
     - surface
-  roundtrip_atol: 1.0e-4        # G5ラウンドトリップ判定(EPA一致)の許容誤差[eV]
+  roundtrip_atol: 1.0e-4        # tolerance of the round-trip decision (EPA agreement) [eV]
 
 epa_raw:
   device: cuda
-  timeout_sec: 180              # 移植元 calculation_timeout_sec 相当
-  min_interatomic_dist: 0.6     # 移植元 min_distance_abs 相当（破綻構造フィルタの絶対距離しきい値[A]）
-  n_gen_range: [16, 20]         # G8のN_genレンジ判定に使う
+  timeout_sec: 180              # equivalent to calculation_timeout_sec of the source
+  min_interatomic_dist: 0.6     # equivalent to min_distance_abs of the source (absolute distance threshold of the broken-structure filter [A])
+  n_gen_range: [16, 20]         # used for the N_gen range decision of the gate
 
 reconstruct:
-  angle_tol_deg: 5.0               # facet判定の角度許容（移植元 ANGLE_TOL_DEG）
-  ab_equal_rtol: 0.02              # a≈b判定の相対許容（移植元 LENGTH_RTOL）
-  ab_equal_atol: 0.2               # a≈b判定の絶対許容[A]（移植元 LENGTH_ATOL）
-  min_substrate_layer_count: 3     # 移植元 MIN_SUBSTRATE_LAYER_COUNT（現行アルゴリズムでは未使用、値はそのまま移植）
-  subsurface_min_count: 7          # 移植元 SUBSURFACE_MIN_COUNT
-  subsurface_max_count: 9          # 移植元 SUBSURFACE_MAX_COUNT
-  adlayer_min_count: 1             # 移植元 ADLAYER_MIN_COUNT
-  adlayer_max_count: 3             # 移植元 ADLAYER_MAX_COUNT
-  surface_min_count: 6             # 移植元 SURFACE_MIN_COUNT
-  surface_max_count: 9             # 移植元 SURFACE_MAX_COUNT
-  zsplit_threshold_factor: 0.43    # 移植元 ZSPLIT_THRESHOLD_FACTOR
-  z_spacing_weight: 4.0            # 移植元 Z_SPACING_WEIGHT
-  z_spread_weight: 1.0             # 移植元 Z_SPREAD_WEIGHT
-  # --- G9-A（2026-08-09 r1改訂。設計図12 §10-4。旧 d9a_flip_agreement_floor は本節に整理統合） ---
-  g9a_p_agree_floor: 0.9978            # 旧アンカー 2530/2531=0.99960 の Wilson 95% CI下限。下回るとFLAG1（FAIL力なし）
-  g9a_width_fallback_flag_fraction: 0.05   # 2layer_width_fallback比率がこれを超えるとFLAG2（FAIL力なし）
-  g9a_label_flag_fraction: 0.20            # 2layer_label比率がこれを超えるとFLAG3（FAIL力なし）
-  # --- G9-B（2026-08-09 r1。oversized_layer_zero の FLAG 化に伴う新設。決定記録参照） ---
-  # アンカーはすべて旧パイプライン epa356surf の実測値（未拡張・実測）。新側の値からは取っていない
-  g9b_skip_rate_anchor_old: 0.01019        # 旧 30/2944
-  g9b_skip_rate_ratio_max: 2.0             # 相対条件: 旧の2倍まで（実効閾値 0.02038）
-  g9b_skip_rate_absolute_max: 0.05         # 支配条項（相対条件を満たしてもこれを超えたら FAIL）
-  g9b_skip_rate_facet_anchor_old:          # facet 別アンカー（旧実測。診断用・FLAG のみ）
+  angle_tol_deg: 5.0               # angle tolerance of the facet decision (ANGLE_TOL_DEG of the source)
+  ab_equal_rtol: 0.02              # relative tolerance of the a~b decision (LENGTH_RTOL of the source)
+  ab_equal_atol: 0.2               # absolute tolerance of the a~b decision [A] (LENGTH_ATOL of the source)
+  min_substrate_layer_count: 3     # MIN_SUBSTRATE_LAYER_COUNT of the source (unused in the current algorithm; the value is ported as it is)
+  subsurface_min_count: 7          # SUBSURFACE_MIN_COUNT of the source
+  subsurface_max_count: 9          # SUBSURFACE_MAX_COUNT of the source
+  adlayer_min_count: 1             # ADLAYER_MIN_COUNT of the source
+  adlayer_max_count: 3             # ADLAYER_MAX_COUNT of the source
+  surface_min_count: 6             # SURFACE_MIN_COUNT of the source
+  surface_max_count: 9             # SURFACE_MAX_COUNT of the source
+  zsplit_threshold_factor: 0.43    # ZSPLIT_THRESHOLD_FACTOR of the source
+  z_spacing_weight: 4.0            # Z_SPACING_WEIGHT of the source
+  z_spread_weight: 1.0             # Z_SPREAD_WEIGHT of the source
+  # --- G9-A (revised 2026-08-09. The old d9a_flip_agreement_floor is consolidated into this section) ---
+  g9a_p_agree_floor: 0.9978            # lower end of the Wilson 95% CI of the old anchor 2530/2531=0.99960. Below it: FLAG1 (no FAIL power)
+  g9a_width_fallback_flag_fraction: 0.05   # FLAG2 when the 2layer_width_fallback ratio exceeds this (no FAIL power)
+  g9a_label_flag_fraction: 0.20            # FLAG3 when the 2layer_label ratio exceeds this (no FAIL power)
+  # --- G9-B (newly added with the FLAG-ification of oversized_layer_zero) ---
+  # All anchors are measured values of the old pipeline epa356surf (not extended; measured). They are not taken from values on the new side
+  g9b_skip_rate_anchor_old: 0.01019        # old 30/2944
+  g9b_skip_rate_ratio_max: 2.0             # relative condition: up to twice the old one (effective threshold 0.02038)
+  g9b_skip_rate_absolute_max: 0.05         # dominance clause (FAIL if this is exceeded even when the relative condition is met)
+  g9b_skip_rate_facet_anchor_old:          # per-facet anchors (old measurements; for diagnostics, FLAG only)
     "100": 0.01405
     "110": 0.00990
     "111": 0.00446
-  g9b_skip_rate_facet_ratio_max: 2.0       # facet 別 FLAG 閾値の倍率
+  g9b_skip_rate_facet_ratio_max: 2.0       # multiplier of the per-facet FLAG threshold
 
 dft:
   encut: 450
   ismear: 1
   sigma: 0.2
-  # 設計図25 §2-1: MACE(omat_pbe) の学習ラベル規約に合わせ E0(sigma->0) を使う。
-  # MACE の calculator は F と E0 を区別しない(mace.py:363)。OMat24 は ISMEAR=-5/
-  # SIGMA=0.05 で生成されており、ラベル側で両者は実質同一。読み出しAPI(ASE/
-  # pymatgen/fairchem)の既定も E0。collect.py はこの値を読んで分岐する
-  # (未知の値は例外・silent fallback禁止)。
-  energy_convention: sigma0        # 許容値: sigma0 | toten
+  # Use E0(sigma->0) to match the training-label convention of MACE (omat_pbe).
+  # The MACE calculator does not distinguish F and E0 (mace.py:363). OMat24 is generated with ISMEAR=-5/
+  # SIGMA=0.05, and the two are effectively identical on the label side. The default of the readout APIs (ASE/
+  # pymatgen/fairchem) is also E0. collect.py reads this value and branches
+  # (an unknown value raises an exception; no silent fallback).
+  energy_convention: sigma0        # allowed values: sigma0 | toten
   ediff: 1.0e-6
   nsw_relax: 200
   isif: 2
@@ -327,8 +327,8 @@ dft:
     "100": [5, 5, 1]
     "110": [5, 7, 1]
   kmesh_centering: gamma
-  # --- Stage 11 追加（設計図14 §3-0-2, §3-2-6） ---
-  ediffg: -0.02              # eV/Å。evaluate.relax_generated.fmax(=0.01)と食い違う実測あり（実装報告参照）
+  # --- Stage 11 additions ---
+  ediffg: -0.02              # eV/A. It was measured to disagree with evaluate.relax_generated.fmax (=0.01) (see the implementation report)
   ibrion: 2
   prec: Accurate
   algo: Normal
@@ -337,120 +337,120 @@ dft:
   nelm: 200
   lwave: false
   lcharg: false
-  ncore: 4                   # 実装者判断（§3-0-2）。xx[1-8]は20コア/ノード(nfsxx-in `scontrol show node xx1`実測2026-08-09)の約数
-  potcar_dir: ${VASP_INSTALL}/potpaw_PBE64   # 実在確認済み(2026-08-09)。world-readable、Pt/POTCARのTITEL=PAW_PBE Pt 04Feb2005
+  ncore: 4                   # implementer's decision. xx[1-8] have 20 cores per node, of which this is a divisor (measured 2026-08-09)
+  potcar_dir: ${VASP_INSTALL}/potpaw_PBE64   # existence confirmed (2026-08-09). world-readable; TITEL of Pt/POTCAR = PAW_PBE Pt 04Feb2005
   n_max_candidates: 40       # §3-0-3
-  track: D                   # 設計図20 §3.4。prep --track 省略時の既定値(D/healed/all)。yaml注入のみ(CLIデフォルト値を持たない)
+  track: D                   # default of prep when --track is omitted (D/healed/all). Injected from yaml only (no CLI default is held)
   track_v:
-    n_per_cell: 2             # 設計図21 §1-3 ユーザー裁定（非空10セル×2件=20件）。§3.4「予算余剰時」規定の適用
+    n_per_cell: 2             # decided by the author (10 non-empty cells x 2 = 20 structures). The rule for "when the budget has a surplus" is applied
   track_g:
-    # 設計図38 §3-4（Track G: 清浄 (110)・バルク E-V 走査・密 k 単点）。モデル仕様カード
-    # docs/model-specs/pt3facet-epasurf.yaml（承認ハッシュ 437cc36c9796）の DFT 節に対応。
-    # INCAR/POTCAR/ENCUT/スメアリングは上の dft.* を共有する（Track D と同一）。
-    clean_110_src: 00_raw/output/pristine_110.cif   # 実装者判断追加: パスのハードコード回避（yaml集約規約）。清浄 (110) 緩和の入力（10f を待たず直接使う・審査 M5）
-    bulk_a_list: [3.93, 3.95, 3.97, 3.99, 4.01, 4.03, 4.05]   # μ_DFT 用 E-V 走査（16^3）。3次 Birch-Murnaghan フィット点
+    # Track G (clean (110), bulk E-V scan, dense-k single point). Corresponds to the DFT section of the model spec card
+    # docs/model-specs/pt3facet-epasurf.yaml.
+    # INCAR/POTCAR/ENCUT/smearing share the dft.* above (the same as Track D).
+    clean_110_src: 00_raw/output/pristine_110.cif   # added by the implementer's decision: to avoid hard-coding the path (yaml aggregation rule). Input of the clean (110) relaxation (used directly without waiting for 10f)
+    bulk_a_list: [3.93, 3.95, 3.97, 3.99, 4.01, 4.03, 4.05]   # E-V scan for mu_DFT (16^3). Points of the cubic Birch-Murnaghan fit
     bulk_kmesh: [16, 16, 16]
-    bulk_a_slab: 3.9774                  # スラブ格子（(110) の a/3）。μ_DFT,strained 用の1点（フィットには使わない）
-    bulk_kmesh_dense: [20, 20, 20]       # ε_DFT 第2項用（bulk_a_dense の 20^3 単点）
+    bulk_a_slab: 3.9774                  # slab lattice (a/3 of (110)). One point for mu_DFT,strained (not used in the fit)
+    bulk_kmesh_dense: [20, 20, 20]       # for the 2nd term of eps_DFT (single point of bulk_a_dense at 20^3)
     bulk_a_dense: 3.97
-    clean_kmesh_dense: [7, 9, 1]         # ε_DFT 第1項用（clean_110 緩和後構造の密 k 単点）
+    clean_kmesh_dense: [7, 9, 1]         # for the 1st term of eps_DFT (dense-k single point of the relaxed clean_110 structure)
   post_novelty:
-    # 設計図22 §1-1・§3.3: F-N1(必ず通る側)/F-N2(必ず落ちる側)較正対象。
-    # F-N1 = トラックD18件のうち(cond,id)昇順で最小のもの（実測確定・設計図22 §1-1）。
+    # F-N1 (the side that must pass) / F-N2 (the side that must fail): targets of the calibration.
+    # F-N1 = the smallest one in ascending (cond,id) among the 18 Track D structures (fixed by measurement).
     f_n1_id: gen_65
     f_n1_cond: epa_-4.5
-    # F-N2 = healed確認済みパイロット対象（strategist審査で確認済み）。
+    # F-N2 = the pilot target confirmed as healed (confirmed by an independent review).
     f_n2_id: gen_37
     f_n2_cond: epa_-4.8
     f_n2_expected_matched_ref: Pt_110_3x3x1_v2-02_a2-265_Pt
   slurm:
-    partition: hx1-16        # r2(2026-08-09 18:08 sinfo実測): xx[1-8]全down*(Not responding)のため切替。40コア/ノード、idle 5ノード、同日10c-10eの実行実績あり
+    partition: hx1-16        # r2 (2026-08-09 sinfo measurement): switched because xx[1-8] were all down* (Not responding). 40 cores per node, 5 idle nodes, the same-day run of 10c-10e is a precedent
     nodes: 1
-    ntasks: 20                # 登録値を維持(NCORE=4の倍数・VASP並列効率十分)。hx1-16は40コア/ノードのため1ノード2タスク相乗り可
-    array_throttle: 8         # 実装者判断: 同時実行数の上限(hx1-16でも維持)
-    # --- job 1691579 RaisedSignal:53 バグ修正（2026-08-09）: SLURM計算ノード
-    # (nfsxx-in配下)からは統括機ローカルの ${PROJECT_ROOT}/... が見えない
-    # ため、jobs/配下のsbatch・タスクスクリプトはこのリモート実体パスで描画する ---
-    remote_project_root: ${PROJECT_ROOT}/pt-surface-model-for-paper   # 実在確認済み(2026-08-09, ssh nfsxx-in)
-    remote_verify_job: ${PROJECT_ROOT}/bin/verify_job.sh              # 実在確認済み(2026-08-09, ssh nfsxx-in)
+    ntasks: 20                # registered value kept (a multiple of NCORE=4; sufficient VASP parallel efficiency). hx1-16 has 40 cores per node, so 2 tasks can share a node
+    array_throttle: 8         # implementer's decision: upper limit of the concurrency (kept for hx1-16 as well)
+    # --- Fix of a bug of a past SLURM job (RaisedSignal:53) (2026-08-09): from the SLURM compute nodes
+    # (under the compute servers) the login-host-local ${PROJECT_ROOT}/... is not visible,
+    # so the sbatch and task scripts under jobs/ are rendered with these remote real paths ---
+    remote_project_root: ${PROJECT_ROOT}/pt-surface-model-for-paper   # existence confirmed (2026-08-09)
+    remote_verify_job: ${PROJECT_ROOT}/bin/verify_job.sh              # existence confirmed (2026-08-09)
 
 paper:
-  # 正本アーム固定（registry.gen_id 非依存）。design doc16 §1以降、registry.gen_id は
-  # guidance40アブレーション(g40)実行のため gen-epasurf-s42-g40-20260810 を指すが、
-  # 12_paper の全指標(s1/s3)は正本アーム gen-epasurf-s42-20260808 のみを対象とする
-  # （design doc17タスク委任時の要請。10_evaluate/stats 配下の novelty/dft候補等の
-  # 中間統計はg40アームでは未生成のため、registry.gen_id依存では実行不能。
-  # 値はpaper.guidance_ablation.arm_20_gen_idと同一。実装者判断、実装報告参照）
+  # Fixed to the canonical arm (independent of registry.gen_id). After the guidance 4.0 ablation (g40) run was set up, registry.gen_id
+  # points to gen-epasurf-s42-g40-20260810 for the g40 run, but
+  # all indicators of 12_paper (s1/s3) cover only the canonical arm gen-epasurf-s42-20260808
+  # (requested when the second-batch metrics were delegated. The intermediate statistics such as novelty/dft candidates under 10_evaluate/stats
+  # have not been generated for the g40 arm, so it cannot run if it depends on registry.gen_id.
+  # The value is the same as paper.guidance_ablation.arm_20_gen_id. Implementer's decision)
   canonical_gen_id: gen-epasurf-s42-20260808
-  # 設計図15 §5（Stage 12 第1バッチ: M1 facet BA・M2密度相関・M3 3.1節集計・M4非Pt内訳）
+  # Stage 12 first batch: M1 facet BA, M2 density correlation, M3 generation-side aggregation of Sec. 3.1, M4 non-Pt breakdown
   ba_bootstrap_n: 1000
   ba_bootstrap_seed: 42
   ba_threshold_sensitivity_ev: 0.03
   ba_threshold_sensitivity_step_ev: 0.005
   density_window_halfwidths_ev: [0.05, 0.10, 0.20]
-  # 設計図16 §6（Stage 12 第2バッチ: guidance 2.0 vs 4.0 アブレーション比較, s2_guidance_ablation.py）
-  # registry.gen_id とは独立に比較対象アームを固定する（アーム切替・復帰の影響を受けない）
+  # Stage 12 second batch: guidance 2.0 vs 4.0 ablation comparison, s2_guidance_ablation.py
+  # The compared arms are fixed independently of registry.gen_id (not affected by arm switching or restoring)
   guidance_ablation:
-    arm_20_gen_id: gen-epasurf-s42-20260808        # 正本アーム(guidance 2.0)。設計図16 §1
-    arm_40_gen_id: gen-epasurf-s42-g40-20260810     # 第2アーム(guidance 4.0)。設計図16 §3
-    targets_ev: [-5.4, -5.3, -5.2, -5.1, -5.0, -4.9, -4.8, -4.7, -4.6]   # 支持域内9値(設計図16 §3・§6)
-    ontarget_tol_ev: 0.05                            # ±0.05 eV/atom追従率の閾値(設計図16 §6-2)
-    expected_n_generated_per_arm: 1152               # 9ターゲット×128(設計図16 §6-3サニティ)
-  # 設計図17 §5（Stage 12 第2バッチ: M5-M17）
+    arm_20_gen_id: gen-epasurf-s42-20260808        # canonical arm (guidance 2.0)
+    arm_40_gen_id: gen-epasurf-s42-g40-20260810     # second arm (guidance 4.0)
+    targets_ev: [-5.4, -5.3, -5.2, -5.1, -5.0, -4.9, -4.8, -4.7, -4.6]   # 9 values inside the support
+    ontarget_tol_ev: 0.05                            # threshold of the +-0.05 eV/atom follow-up rate
+    expected_n_generated_per_arm: 1152               # 9 targets x 128 (sanity check)
+  # Stage 12 second batch: M5-M17
   batch2:
-    support_range_ev: [-5.43, -4.60]   # dataset.csv epa_eVの実測min/max(2桁丸め)と一致することをM17でアサート
-    # M17 band_position区分（設計図17 §9 M17の割り当てをそのまま使用。M5事後検証は第2段）
+    support_range_ev: [-5.43, -4.60]   # M17 asserts that it agrees with the measured min/max of epa_eV in dataset.csv (rounded to 2 digits)
+    # M17 band_position classification (used as assigned in the design. The post-hoc check of M5 is in the second part)
     band_position_center_ev: [-5.4, -5.3, -5.1, -4.9, -4.8]
     band_position_between_ev: [-5.2, -5.0, -4.7, -4.6]
     band_position_outside_ev: [-5.7, -5.6, -5.5, -4.5, -4.4, -4.3]
-    # 第2段（M5-M12）用パラメータ（設計図17 §5、2026-08-10追加）
-    transition_targets_ev: [-4.9, -5.0, -5.1, -5.2]   # M7: 遷移域4ターゲット
-    followup_tol_ev: 0.05                              # M8/M9: ±0.05 eV/atom追従率の閾値
-    band_overlap_percentile: [1, 99]                    # M6: 裾の重なり幅パーセンタイル版
-    nn_dist_nproc: 8                                    # M12用(現在停止中。設計図の矛盾。実装報告参照)
-    nn_dist_timeout_min: 60                             # M12用(同上)
-  # 設計図27（Stage 12 第3バッチ: DFT検証統計のsubstage s4収載, s4_dft_validation_stats.py）
+    # Parameters for the second part (M5-M12)
+    transition_targets_ev: [-4.9, -5.0, -5.1, -5.2]   # M7: the 4 targets of the transition region
+    followup_tol_ev: 0.05                              # M8/M9: threshold of the +-0.05 eV/atom follow-up rate
+    band_overlap_percentile: [1, 99]                    # M6: percentile version of the tail overlap width
+    nn_dist_nproc: 8                                    # for M12 (currently stopped. A contradiction of the design. See the implementation report)
+    nn_dist_timeout_min: 60                             # for M12 (same as above)
+  # Stage 12 third batch: recording of the DFT validation statistics in substage s4, s4_dft_validation_stats.py
   dft_validation:
-    gen_id: gen-epasurf-s42-20260808   # canonical_gen_id と同値（s4内で一致をアサート）
+    gen_id: gen-epasurf-s42-20260808   # same value as canonical_gen_id (asserted inside s4)
     tracks: [D, healed, V]
     expected_n: {D: 18, healed: 19, V: 20}
     allowed_facets: ["100", "110", "111"]
-    novelty_expected_n: 18             # post_dft_novelty.csv の行数（トラックD）
-    recompute_rtol: 1.0e-9             # MAE 再計算 vs stats JSON の相対許容（設計図27 §3.3 I2）
-    report_decimals_mev: 1             # summary の meV/atom 表示桁
-  # 設計図29（Stage 12 第4バッチ: 論文グラフ系図版8内容の生成, s5_figures.py。
-  # r2追補§3.2b分でdft_parity/dft_novel_validationの2内容を追加）
+    novelty_expected_n: 18             # number of rows of post_dft_novelty.csv (Track D)
+    recompute_rtol: 1.0e-9             # relative tolerance of the MAE recomputation vs the stats JSON
+    report_decimals_mev: 1             # number of decimals of the meV/atom display of the summary
+  # Stage 12 fourth batch: generation of the 8 contents of the paper graph figures, s5_figures.py.
+  # (dft_parity / dft_novel_validation are 2 contents added later)
   figs:
-    gen_id: gen-epasurf-s42-20260808   # canonical_gen_id と同値（s5内で一致をアサート）
-    transition_targets: [-4.9, -5.0, -5.1, -5.2]   # 設計図29 §3.2 r1確定。paper.batch2.transition_targets_ev と同値（s5内で一致をアサート）
-    color_scheme: okabe_ito_new_2026-08-05         # SPEC.md新配色(111=青/100=緑/110=橙)。numbers.jsonに記録
-    output_formats: [png, pdf]                     # 各図の保存形式（paperfig.save_fig既定と一致）
-    dft_parity_band_ev: 0.05                       # 設計図29 §3.2b r2追補: dft_parity図の恒等線±帯(eV/atom)
-  s6_fig4b_and_breakdowns:                    # 設計図32(s6)
-    gen_id: gen-epasurf-s42-20260808          # s6 内で canonical_gen_id との一致をアサート
+    gen_id: gen-epasurf-s42-20260808   # same value as canonical_gen_id (asserted inside s5)
+    transition_targets: [-4.9, -5.0, -5.1, -5.2]   # same value as paper.batch2.transition_targets_ev (asserted inside s5)
+    color_scheme: okabe_ito_new_2026-08-05         # new colour scheme (111=blue/100=green/110=orange). Recorded in numbers.json
+    output_formats: [png, pdf]                     # save formats of each figure (agree with the default of paperfig.save_fig)
+    dft_parity_band_ev: 0.05                       # identity line +- band (eV/atom) of the dft_parity figure
+  s6_fig4b_and_breakdowns:                    # s6
+    gen_id: gen-epasurf-s42-20260808          # asserted inside s6 to agree with canonical_gen_id
     expected_n: {D: 18, healed: 19}
-    # Fig.4(b) 代表構造。(id, epa_target, facet) の3つ組で一意に引く
+    # Fig.4(b) representative structures. Uniquely looked up by the triple (id, epa_target, facet)
     representatives:
       - {id: gen_28,  epa_target: -4.6, facet: "110", role: typical}
       - {id: gen_100, epa_target: -4.7, facet: "110", role: best_on_target}
       - {id: gen_90,  epa_target: -4.7, facet: "110", role: smallest_rmsd}
-    quantile_method: linear                   # numpy.quantile の method 引数へそのまま渡す
-    rank_method: min                          # pandas.Series.rank の method 引数へそのまま渡す
+    quantile_method: linear                   # passed as it is to the method argument of numpy.quantile
+    rank_method: min                          # passed as it is to the method argument of pandas.Series.rank
     report_decimals_ev: 6
-    # 本文（draft_v4.md）に既に書かれている値。実測との突合に使う（3.3 の I7）
+    # Values already written in the manuscript text. Used for the cross-check with the measurements
     manuscript_check:
       d_facet:       {"110": 14, "100": 2, "111": 2}          # L188
-      d_target:      {"-4.5": 1, "-4.6": 5, "-4.7": 4, "-4.8": 2, "-4.9": 2, "-5.1": 2, "-5.2": 2}  # L188/3.3節
+      d_target:      {"-4.5": 1, "-4.6": 5, "-4.7": 4, "-4.8": 2, "-4.9": 2, "-5.1": 2, "-5.2": 2}  # manuscript
       healed_facet:  {"110": 10, "100": 6, "111": 3}          # L174
-      healed_all_at_target: -5.3                              # L174「target −5.3 の候補3件は全て healed」
+      healed_all_at_target: -5.3                              # "the 3 candidates of target -5.3 are all healed"
       healed_all_at_target_n: 3
-  s7_delta_gamma:                           # 設計図38 §3-5（s7a: MACE 側 / s7b: DFT 側）
-    gen_id: gen-epasurf-s42-20260808          # s7 内で canonical_gen_id との一致をアサート
+  s7_delta_gamma:                           # s7a: MACE side / s7b: DFT side
+    gen_id: gen-epasurf-s42-20260808          # asserted inside s7 to agree with canonical_gen_id
     dft_band_floor_Jm2: 0.01
     dft_band_mult: 3
     fisher_alpha: 0.05
     n_requested: {cond: 1920, uncond: 1024}
-    # 以下は実装者判断の追加キー（値の出所は設計図38 §3-5・§5-3）
+    # The following are additional keys decided by the implementer (the origin of the values is the design)
     primary_facet: "110"
-    a0_dft_range_A: [3.95, 4.00]            # I4（BM フィットの a0_DFT の妥当範囲）
+    a0_dft_range_A: [3.95, 4.00]            # I4 (valid range of a0_DFT of the BM fit)
     wilson_z: 1.959963984540054

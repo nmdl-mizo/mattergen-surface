@@ -1,4 +1,4 @@
-"""N14-N21, N37: eval_samples.csv から hit を純 Python で再計算し g99_gate.json と照合。"""
+"""N14-N21, N37: recompute hit in pure Python from eval_samples.csv and compare with g99_gate.json."""
 import csv, json, math, statistics
 R='${PROJECT_ROOT}/fcc-surface/runs/'
 G=json.load(open(R+'20261026_bulkfix-v3-robustness/results/g99_gate.json'))

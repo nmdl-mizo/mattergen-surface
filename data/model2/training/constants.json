@@ -24,7 +24,7 @@
  "head": "omat_pbe",
  "dtype": "float64",
  "date": "2026-10-01T20:25:41",
- "source": "s0_sym.py（設計図71 §3-0・§3-1）。A はセルから計算した全桁（desk 値 88.603316 は丸め）",
+ "source": "s0_sym.py. A is the full-precision value computed from the cell (the hand value 88.603316 is rounded)",
  "aux_q01": 1.908023927390088,
  "gamma_abs_quantiles_all": {
   "q1": 2.2207395843044964,
@@ -56,8 +56,8 @@
  },
  "aux_t1": 2.08253038608454,
  "num_atoms_keys": {
-  "V3": "MIYAMOTO_SF_PT110_CELL24_V3",
-  "V3_N52AUX": "MIYAMOTO_SF_PT110_CELL24_V3_N52AUX"
+  "V3": "SURF_PT110_CELL24_V3",
+  "V3_N52AUX": "SURF_PT110_CELL24_V3_N52AUX"
  },
  "s1_date": "2026-10-01T20:27:13",
  "label_offset_key": "gamma_top_asym",

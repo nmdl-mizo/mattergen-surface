@@ -1,33 +1,33 @@
 #!/usr/bin/env python3
-"""paperfig.py — 出版品質の図の共通スタイル・保存ユーティリティ（matplotlibのみ依存）。
+"""paperfig.py -- common style and save utilities for publication-quality figures (depends only on matplotlib).
 
-使い方:
+Usage:
     from paperfig import setup_style, save_fig, OKABE_ITO, COL_1, COL_2
     setup_style()
     fig, ax = plt.subplots(figsize=(COL_1, COL_1 * 0.75))
     ...
-    save_fig(fig, "epa_hist", "figures")        # -> figures/epa_hist.png のみ
-    save_fig(fig, "fig3", "figures", pdf=True)  # 投稿用ベクタが要るときだけPDFも
+    save_fig(fig, "epa_hist", "figures")        # -> figures/epa_hist.png only
+    save_fig(fig, "fig3", "figures", pdf=True)  # also write a PDF only when a vector figure is needed for submission
 """
 import os
 
 import matplotlib as mpl
 import matplotlib.pyplot as plt
 
-__version__ = "1.1.0"   # 1.1.0: save_fig が PNG/PDF にメタデータを書く。setup_style は bbox=standard＋constrained layout（paper-pipeline の check_figs が検査）
+__version__ = "1.1.0"   # 1.1.0: save_fig writes metadata to PNG/PDF. setup_style uses bbox=standard + constrained layout (checked by the figure-checking tool of the paper pipeline)
 
-# ---- カラム幅 [inch]（1 inch = 25.4 mm）----
-COL_1 = 86.0 / 25.4    # 単段 86 mm
-COL_2 = 178.0 / 25.4   # 二段 178 mm
+# ---- column widths [inch] (1 inch = 25.4 mm) ----
+COL_1 = 86.0 / 25.4    # single column 86 mm
+COL_2 = 178.0 / 25.4   # double column 178 mm
 
-# ---- ポスター用の図幅 [inch]（A0 縦 3 列の場合。conference-poster スキルの template と同値）----
-POSTER_W1 = 240.0 / 25.4   # 1 列（列幅 約 253.7 mm から左右 padding 2x7 mm を引いた値）
-POSTER_W2 = 505.0 / 25.4   # 2 列跨ぎ
+# ---- figure widths for posters [inch] (for 3 columns on a portrait A0; same values as the poster template) ----
+POSTER_W1 = 240.0 / 25.4   # 1 column (column width ca. 253.7 mm minus left and right padding 2x7 mm)
+POSTER_W2 = 505.0 / 25.4   # spanning 2 columns
 
 PROFILES = ("paper", "poster")
 
-# ---- Okabe-Ito カラーブラインドセーフパレット ----
-# 色覚多様性でも識別可能な8色（順に使えば安全）
+# ---- Okabe-Ito color-blind-safe palette ----
+# 8 colors distinguishable under color-vision diversity (safe if used in order)
 OKABE_ITO = [
     "#000000",  # black
     "#E69F00",  # orange
@@ -41,15 +41,15 @@ OKABE_ITO = [
 
 
 def setup_style(profile="paper"):
-    """rcParamsを出版品質基準で一括設定する。
+    """Set rcParams in one go to publication-quality standards.
 
-    profile="paper"（既定）: 従来どおり（論文図）。引数なしの呼び出しは改修前と完全同一。
-    profile="poster": 学会ポスター用（A0 を 1.5〜2 m で読む。図内文字 22 pt 以上・線を太く）。
-    未知の profile は ValueError（黙って paper にフォールバックしない）。
+    profile="paper" (default): as before (paper figures). A call without arguments is exactly identical to before the revision.
+    profile="poster": for conference posters (A0 read from 1.5-2 m; text in figures of 22 pt or more, thicker lines).
+    An unknown profile raises ValueError (no silent fallback to paper).
 
-    - フォント: 本文 7-9 pt 相当（軸ラベル9pt・目盛7pt）
-    - 線・目盛を細めにし、余白を締める
-    - パレットをOkabe-Itoに置換（デフォルトのtab10は色覚非安全）
+    - Fonts: body text equivalent to 7-9 pt (axis labels 9 pt, ticks 7 pt)
+    - Thinner lines and ticks, tighter margins
+    - Replace the palette with Okabe-Ito (the default tab10 is not color-vision safe)
     """
     if profile not in PROFILES:
         raise ValueError(f"unknown profile {profile!r}; expected one of {PROFILES}")
@@ -71,11 +71,11 @@ def setup_style(profile="paper"):
         "legend.frameon": False,
         "figure.dpi": 150,
         "savefig.dpi": 600,
-        # 1.1.0: tight は余白を削って PNG の物理幅を figsize より小さくする（paper-pipeline G4 が幅を検査する）。
-        # standard + constrained layout で、物理幅を figsize どおりに保ったまま軸ラベルのはみ出しを防ぐ。
+        # 1.1.0: "tight" trims margins and makes the physical PNG width smaller than figsize (the figure checker of the paper pipeline checks the width).
+        # standard + constrained layout keeps the physical width at figsize while preventing axis labels from sticking out.
         "savefig.bbox": "standard",
         "figure.constrained_layout.use": True,
-        "pdf.fonttype": 42,   # TrueTypeを埋め込み（Type3回避＝多くの投稿系で必須）
+        "pdf.fonttype": 42,   # embed TrueType (avoid Type3; required by many submission systems)
         "ps.fonttype": 42,
         "axes.prop_cycle": mpl.cycler(color=OKABE_ITO),
     })
@@ -92,26 +92,26 @@ def setup_style(profile="paper"):
             "lines.markersize": 8,
             "figure.dpi": 100,
             "savefig.dpi": 300,
-            "svg.fonttype": "none",   # 図内文字を SVG の <text> として残す（conference-poster が文字サイズ・禁止語を検査する）
+            "svg.fonttype": "none",   # keep text in figures as SVG <text> (the poster tool checks text size and prohibited words)
             "pdf.fonttype": 42,
             "axes.prop_cycle": mpl.cycler(color=OKABE_ITO),
         })
 
 
 def save_fig(fig, name, outdir=".", pdf=False, svg=False, dpi=None):
-    """図をPNG（ラスタ）で保存する。PDFは既定で出さない。
+    """Save the figure as PNG (raster). PDF is not written by default.
 
-    既定がPNGのみである理由: 日常の確認・文書貼付にはPNGで足り、
-    PDFを常時併産するとディスクを二重に消費するため（2026-09-16 ユーザー指示）。
-    投稿用のベクタが必要な図でのみ pdf=True を明示する。
-    svg=True のとき outdir/name.svg も出す（ポスター用。戻り値には含めない＝既存の
-    `a, b = save_fig(...)` を壊さないため。パスは規約どおり outdir/<name>.svg）。
-    dpi=None のとき従来どおり 600（ポスターでは呼び出し側が 300 を渡す）。
-    戻り値: (pdf_path or None, png_path)
+    Why the default is PNG only: PNG suffices for everyday checking and pasting into documents,
+    and always producing PDFs as well would consume disk space twice.
+    Pass pdf=True explicitly only for figures that need a vector version for submission.
+    With svg=True, outdir/name.svg is also written (for posters; it is not included in the return value so that existing
+    `a, b = save_fig(...)` calls do not break; the path follows the convention outdir/<name>.svg).
+    With dpi=None, 600 as before (for posters the caller passes 300).
+    Returns: (pdf_path or None, png_path)
     """
     os.makedirs(outdir, exist_ok=True)
     png = os.path.join(outdir, f"{name}.png")
-    # Software タグ: paper-pipeline/check_figs.py (G3) が「paperfig.save_fig を通った図か」を判定する
+    # Software tag: lets the figure checker of the paper pipeline decide whether a figure went through paperfig.save_fig
     fig.savefig(png, dpi=600 if dpi is None else dpi, metadata={
         "Software": f"paperfig {__version__}",
         "paperfig_width_in": f"{fig.get_size_inches()[0]:.4f}",

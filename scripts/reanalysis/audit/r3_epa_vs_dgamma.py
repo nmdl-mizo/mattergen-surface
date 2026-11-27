@@ -1,9 +1,9 @@
-"""r3_epa_vs_dgamma.py — 設計図129 §3 A-3（R3: fragment EPA と MLIP スラブ Δγ の Spearman）。
-実行: ulimit -v 4000000; timeout 600 /usr/bin/python3 r3_epa_vs_dgamma.py
-出力: results/r3_epa_vs_dgamma.csv, .md
+"""r3_epa_vs_dgamma.py -- R3: Spearman correlation between the fragment EPA and the MLIP slab Δγ.
+Run: ulimit -v 4000000; timeout 600 /usr/bin/python3 r3_epa_vs_dgamma.py
+Output: results/r3_epa_vs_dgamma.csv, .md
 
-結合キー: 設計図は「id で内部結合」とするが、両 CSV の id は一意でない（2,916 行に対し distinct id 1,013。複数の cond で同じ id を使う）。
-  distinct (id, cond) は両側とも 2,916 なので、結合キーは (id, cond) とした（実装者判断・md に明記）。
+Join key: the plan says "inner join on id", but the id of the two CSVs is not unique (1,013 distinct ids for 2,916 rows; the same id is used under several conds).
+  The number of distinct (id, cond) is 2,916 on both sides, so the join key is (id, cond) (implementer's choice; stated in the md).
 """
 import csv
 import os
@@ -68,17 +68,17 @@ def boot_ci(x, y, rng, B=B):
 
 
 def table(rows, label, ntop_key, out, notes):
-    """rows: dict(facet, ntop, x(EPA), y(dgamma))。層ごとに ρ と bootstrap 区間（random.Random(BOOT_SEED)、層ごとに作り直し）。"""
+    """rows: dict(facet, ntop, x(EPA), y(dgamma)). Per stratum, rho and a bootstrap interval (random.Random(BOOT_SEED), re-created for each stratum)."""
     def add(stratum, sub):
         n = len(sub)
         if n < 10:
-            out.append([label, stratum, n, "", "", "", "n<10 のため ρ を出さない"])
+            out.append([label, stratum, n, "", "", "", "rho not computed because n<10"])
             return
         x = [r["x"] for r in sub]
         y = [r["y"] for r in sub]
         rho = spearman(x, y)
         lo, hi, nb = boot_ci(x, y, random.Random(c.BOOT_SEED))
-        out.append([label, stratum, n, "%.6f" % rho, "%.6f" % lo, "%.6f" % hi, "bootstrap B=%d 有効 %d" % (B, nb)])
+        out.append([label, stratum, n, "%.6f" % rho, "%.6f" % lo, "%.6f" % hi, "bootstrap B=%d valid %d" % (B, nb)])
         return rho
 
     add("all_facets", rows)
@@ -91,7 +91,7 @@ def table(rows, label, ntop_key, out, notes):
     nts = sorted({r["ntop"] for r in rows if r["facet"] == "110"})
     for nt in nts:
         add("facet=110_Ntop=%s" % nt, [r for r in rows if r["facet"] == "110" and r["ntop"] == nt])
-    # facet で層別した ρ の n 加重平均（bootstrap は facet 内で復元抽出）
+    # n-weighted mean of the per-facet rho stratified by facet (bootstrap resamples within each facet)
     use = [f for f in facets if rhos[f] is not None]
     wavg = sum(ns[f] * rhos[f] for f in use) / sum(ns[f] for f in use)
     rng = random.Random(c.BOOT_SEED)
@@ -114,22 +114,22 @@ def table(rows, label, ntop_key, out, notes):
         if ok:
             vals.append(acc / w)
     vals.sort()
-    out.append([label, "facet_weighted_mean(n加重)", sum(ns[f] for f in use), "%.6f" % wavg,
-                "%.6f" % c.quantile(vals, 0.025), "%.6f" % c.quantile(vals, 0.975), "bootstrap B=%d 有効 %d（facet 内で復元抽出）" % (B, len(vals))])
+    out.append([label, "facet_weighted_mean(n-weighted)", sum(ns[f] for f in use), "%.6f" % wavg,
+                "%.6f" % c.quantile(vals, 0.025), "%.6f" % c.quantile(vals, 0.975), "bootstrap B=%d valid %d (resampled within facet)" % (B, len(vals))])
     if nts and any(nt not in ("16", "17", "18", "19", "20") for nt in nts):
-        notes.append("%s: (110) の N_top に 16-20 以外の値あり: %s" % (label, nts))
+        notes.append("%s: N_top of (110) has values other than 16-20: %s" % (label, nts))
 
 
 def main():
     notes = []
     out = []
-    # ---- 1. gen の結合
+    # ---- 1. join of gen
     epa = list(csv.DictReader(open(F_EPA)))
     dg = list(csv.DictReader(open(F_DG)))
     ke = {(r["id"], r["cond"]): r for r in epa}
     kd = {(r["id"], r["cond"]): r for r in dg}
     if len(ke) != len(epa) or len(kd) != len(dg):
-        raise ValueError("(id, cond) が一意でない")
+        raise ValueError("(id, cond) is not unique")
     only_epa = sorted(set(ke) - set(kd))
     only_dg = sorted(set(kd) - set(ke))
     joined = sorted(set(ke) & set(kd))
@@ -141,7 +141,7 @@ def main():
     for k in joined:
         e, d = ke[k], kd[k]
         if e["facet"] != d["facet"]:
-            raise ValueError("facet が両者で違う: %s %s vs %s" % (k, e["facet"], d["facet"]))
+            raise ValueError("facet differs between the two: %s %s vs %s" % (k, e["facet"], d["facet"]))
         if e["N_top"] != d["N_top"]:
             ntop_mismatch += 1
         if d["excluded"] != "":
@@ -155,7 +155,7 @@ def main():
     n_gen = len(rows_j)
     table(rows_j, "gen", "N_top", out, notes)
 
-    # ---- 3. 学習 349 件（dataset.csv の epa_eV = 切り出し単位の SP-EPA ラベル）
+    # ---- 3. 349 training structures (epa_eV of dataset.csv = SP-EPA label of the cut-out unit)
     tr_status = ""
     out_train = []
     ds = list(csv.DictReader(open(F_DATASET)))
@@ -163,14 +163,14 @@ def main():
     kds = {r["material_id"]: r for r in ds}
     ktd = {r["material_id"]: r for r in td}
     if len(kds) != len(ds) or len(ktd) != len(td):
-        raise ValueError("material_id が一意でない")
+        raise ValueError("material_id is not unique")
     tj = sorted(set(kds) & set(ktd))
     rows_t = []
     split_mis = 0
     for m in tj:
         a, b = kds[m], ktd[m]
         if a["facet"] != b["facet"]:
-            raise ValueError("train: facet が両者で違う: " + m)
+            raise ValueError("train: facet differs between the two: " + m)
         if a["split"] != b["split"]:
             split_mis += 1
         if b["dgamma_train_Jm2"] == "" or a["epa_eV"] == "":
@@ -181,38 +181,38 @@ def main():
 
     c.write_csv(c.RES + "/r3_epa_vs_dgamma.csv", ["sample_set", "stratum", "n", "spearman_rho", "boot_lo", "boot_hi", "note"], out)
 
-    L = ["# R3 fragment EPA と MLIP スラブ Δγ の Spearman 相関（設計図129 A-3）", "",
-         "## 入力と結合",
-         "- 生成物: fragment EPA = `%s`（列 EPA_post）、MLIP スラブ Δγ = `%s`（列 dgamma_Jm2）" % (F_EPA, F_DG),
-         "- **結合キーは (id, cond)**（設計図は id と書くが、id は一意でない: post_relax_epa.csv は %d 行に対し distinct id %d、distinct (id, cond) %d。delta_gamma_mace.csv も同じ）" % (
+    L = ["# R3 Spearman correlation between the fragment EPA and the MLIP slab Δγ", "",
+         "## Inputs and join",
+         "- Generated structures: fragment EPA = `%s` (column EPA_post), MLIP slab Δγ = `%s` (column dgamma_Jm2)" % (F_EPA, F_DG),
+         "- **The join key is (id, cond)** (the id alone is not unique: post_relax_epa.csv has %d rows but %d distinct id and %d distinct (id, cond). The same holds for delta_gamma_mace.csv)" % (
              len(epa), len({r["id"] for r in epa}), len(ke)),
-         "- post_relax_epa.csv: %d 行 / delta_gamma_mace.csv: %d 行" % (len(epa), len(dg)),
-         "- 結合できた件数: %d。**post_relax_epa.csv 側の未結合: %d 件**、delta_gamma_mace.csv 側の未結合: %d 件" % (len(joined), len(only_epa), len(only_dg)),
-         "- facet 列が両者で違う行: 0 件（あれば ValueError で停止する実装。停止せず完走）",
-         "- N_top 列が両者で違う行: %d 件" % ntop_mismatch,
-         "- delta_gamma_mace.csv の excluded 列が空でない行を除外: %d 件（%s）" % (n_excl, ", ".join("%s: %d" % kv for kv in sorted(excl_counts.items()))),
-         "- excluded 空だが dgamma/EPA が欠損の行: %d 件" % n_dg_empty_nonexcl,
-         "- **ρ の計算に使った行数（全 facet）n = %d**（≤ 2,916）" % n_gen,
-         "- 内訳 facet（使用後）: " + ", ".join("%s: %d" % (f, sum(1 for r in rows_j if r["facet"] == f)) for f in sorted({r['facet'] for r in rows_j})),
-         "- Spearman ρ は同順位を平均順位で扱ったピアソン相関。区間は結合行の復元抽出 bootstrap（random.Random(%d)、B=%d、層ごとに作り直し、2.5/97.5 パーセンタイル）。n<10 の層は n のみ" % (c.BOOT_SEED, B),
-         "- facet 加重平均: facet ごとの ρ の n 加重平均。区間は facet 内で復元抽出して同じ加重平均を B 回取る", "",
-         "## 生成物（gen）", "",
-         "| 層 | n | ρ | 95% bootstrap 区間 |", "|---|---|---|---|"]
+         "- post_relax_epa.csv: %d rows / delta_gamma_mace.csv: %d rows" % (len(epa), len(dg)),
+         "- Joined: %d. **Unjoined on the post_relax_epa.csv side: %d**, unjoined on the delta_gamma_mace.csv side: %d" % (len(joined), len(only_epa), len(only_dg)),
+         "- Rows whose facet column differs between the two: 0 (the implementation stops with ValueError if any; it ran to completion)",
+         "- Rows whose N_top column differs between the two: %d" % ntop_mismatch,
+         "- Rows excluded because the excluded column of delta_gamma_mace.csv is not empty: %d (%s)" % (n_excl, ", ".join("%s: %d" % kv for kv in sorted(excl_counts.items()))),
+         "- Rows with an empty excluded column but a missing dgamma/EPA: %d" % n_dg_empty_nonexcl,
+         "- **Number of rows used for ρ (all facets) n = %d** (≤ 2,916)" % n_gen,
+         "- Breakdown by facet (after exclusion): " + ", ".join("%s: %d" % (f, sum(1 for r in rows_j if r["facet"] == f)) for f in sorted({r['facet'] for r in rows_j})),
+         "- Spearman ρ is the Pearson correlation with ties handled by average ranks. The interval is a bootstrap resampling the joined rows with replacement (random.Random(%d), B=%d, re-created for each stratum, 2.5/97.5 percentiles). Strata with n<10 report n only" % (c.BOOT_SEED, B),
+         "- Facet-weighted mean: the n-weighted mean of the per-facet ρ. The interval resamples within each facet with replacement and takes the same weighted mean B times", "",
+         "## Generated structures (gen)", "",
+         "| stratum | n | ρ | 95% bootstrap interval |", "|---|---|---|---|"]
     for r in out:
         if r[0] == "gen":
             L.append("| %s | %s | %s | %s |" % (r[1], r[2], r[3] if r[3] else "-(%s)" % r[6], "[%s, %s]" % (r[4], r[5]) if r[4] else "-"))
-    L += ["", "## 学習データ 349 件（追加・実装者判断）", "",
-          "- 学習側の fragment EPA ラベル: `%s`（列 epa_eV。build_dataset.py:352-362「切り出し単位の MACE SP → EPA = E_SP / N」、N∈[16,20]）。MLIP スラブ Δγ: `%s`（列 dgamma_train_Jm2）" % (F_DATASET, F_TRAIN_DG),
-          "- 結合キー: material_id。dataset.csv %d 行、delta_gamma_train.csv %d 行、結合 %d 件、使用 %d 件。split 列の不一致 %d 件。facet 不一致 0 件（あれば ValueError）" % (len(ds), len(td), len(tj), len(rows_t), split_mis),
-          "- 注意: 学習側の EPA は切り出し単位の一点計算ラベル（緩和前）、生成物側は緩和後の EPA_post で、定義が同一ではない",
-          "- 層の N_top には dataset.csv の n_atoms を使用", "",
-          "| 層 | n | ρ | 95% bootstrap 区間 |", "|---|---|---|---|"]
+    L += ["", "## 349 training structures (added; implementer's choice)", "",
+          "- Fragment EPA label of the training side: `%s` (column epa_eV. build_dataset.py:352-362 \"MACE single point of the cut-out unit → EPA = E_SP / N\", N∈[16,20]). MLIP slab Δγ: `%s` (column dgamma_train_Jm2)" % (F_DATASET, F_TRAIN_DG),
+          "- Join key: material_id. dataset.csv %d rows, delta_gamma_train.csv %d rows, joined %d, used %d. Mismatches in the split column: %d. Facet mismatches: 0 (ValueError if any)" % (len(ds), len(td), len(tj), len(rows_t), split_mis),
+          "- Note: the EPA of the training side is a single-point label of the cut-out unit (before relaxation), whereas the generated side uses the post-relaxation EPA_post, so the definitions are not identical",
+          "- N_top of the strata uses n_atoms of dataset.csv", "",
+          "| stratum | n | ρ | 95% bootstrap interval |", "|---|---|---|---|"]
     for r in out:
         if r[0] == "train":
             L.append("| %s | %s | %s | %s |" % (r[1], r[2], r[3] if r[3] else "-(%s)" % r[6], "[%s, %s]" % (r[4], r[5]) if r[4] else "-"))
     for n_ in notes:
         L.append("")
-        L.append("- 注記: " + n_)
+        L.append("- Note: " + n_)
     open(c.RES + "/r3_epa_vs_dgamma.md", "w").write("\n".join(L) + "\n")
     print("r3 done: joined=%d only_epa=%d only_dg=%d excluded=%d n_gen=%d n_train=%d" % (len(joined), len(only_epa), len(only_dg), n_excl, n_gen, len(rows_t)))
 

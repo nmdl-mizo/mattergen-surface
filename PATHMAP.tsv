@@ -12,7 +12,7 @@ ${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20
 ${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/metrics.csv	data/model1/finetune/metrics.csv	
 ${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/model_state.json	data/model1/finetune/model_state.json	
 ${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/mattergen_state.json	data/model1/finetune/mattergen_state.json	
-${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/mattergen_state.patch	data/model1/finetune/mattergen_state.patch	
+${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/mattergen_state.patch	NOTICE:section-1	not distributed; the patch is described in NOTICE section 1 (sha256 and file list)
 ${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/output/gen-epasurf-s42-20260808/generated_index.csv	data/model1/generation/generated_index.csv	
 ${PROJECT_ROOT}/pt-surface-model-for-paper/07_generate/output/gen-epasurf-s42-20260808/generation_params.json	data/model1/generation/generation_params.json	
 ${PROJECT_ROOT}/pt-surface-model-for-paper/09_reconstruct/output/gen-epasurf-s42-20260808/recon_summary.csv	data/model1/reconstruction/recon_summary.csv	
@@ -38,10 +38,10 @@ ${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/s0/sym_relaxed.cif	
 ${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/s0/sym_unrelaxed.cif	data/model2/training/sym_unrelaxed.cif	
 ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/enum_keys_post.csv	data/model2/training/enum_keys_post.csv	
 ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/split_keys.csv	data/model2/training/split_keys.csv	
-${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml	data/model2/finetune/config.yaml	
-${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/config.yaml	data/model2/finetune/.hydra/config.yaml	
-${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/hydra.yaml	data/model2/finetune/.hydra/hydra.yaml	
-${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/overrides.yaml	data/model2/finetune/.hydra/overrides.yaml	
+${MATTERGEN_MODEL2}/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/config.yaml	data/model2/finetune/config.yaml	
+${MATTERGEN_MODEL2}/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/config.yaml	data/model2/finetune/.hydra/config.yaml	
+${MATTERGEN_MODEL2}/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/hydra.yaml	data/model2/finetune/.hydra/hydra.yaml	
+${MATTERGEN_MODEL2}/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/.hydra/overrides.yaml	data/model2/finetune/.hydra/overrides.yaml	
 ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/attractors_v3.csv	data/model2/eval_seed42/results/attractors_v3.csv	
 ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/calibration.json	data/model2/eval_seed42/results/calibration.json	
 ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/ckpt_meta.json	data/model2/eval_seed42/results/ckpt_meta.json	
@@ -347,7 +347,7 @@ ${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-2026080
 ${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/inputs	MANIFEST:M1-15	directory/file not in this repository
 ${PROJECT_ROOT}/fcc-surface/runs/20261112_pt110-3x3-dipole-sensitivity/inputs	MANIFEST:M1-16	directory/file not in this repository
 ${PROJECT_ROOT}/fcc-surface/runs/20261111_coarse-epa-trainseed-rep/dft	MANIFEST:M1-17	directory/file not in this repository
-${PROJECT_ROOT}/mattergen/.claude/worktrees/bulkfix-cell23/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/mattergen-surface/ergfngvn/checkpoints/epoch=664-loss_val=1.92.ckpt	MANIFEST:M2-5	directory/file not in this repository
+${MATTERGEN_MODEL2}/outputs/Pt_110_gammatop_cell24_v3reflect_seed42/mattergen-surface/ergfngvn/checkpoints/epoch=664-loss_val=1.92.ckpt	MANIFEST:M2-5	directory/file not in this repository
 ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/gen	MANIFEST:M2-8	directory/file not in this repository
 ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/relax	MANIFEST:M2-8	directory/file not in this repository
 ${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/sp	MANIFEST:M2-8	directory/file not in this repository
@@ -375,3 +375,4 @@ ${PROJECT_ROOT}/MatterGen_Pt_v2/02_relax/models/mace-mh-1.model	MANIFEST:TP-1	di
 ${PROJECT_ROOT}/mattergen/outputs/mattergen_base/checkpoints/last.ckpt	MANIFEST:MG-3	directory/file not in this repository
 ${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/mattergen-surface/4zvw5bl6/checkpoints/last.ckpt	(not published)	last.ckpt and periodic checkpoints are not published
 ${PROJECT_ROOT}/fcc-surface/runs/20260929_bulkfix-p2-cell24	(not published)	enumeration keys are in data/model2/training/enum_keys_post.csv
+${MATTERGEN_MODEL2}	mattergen/model2	placeholder for the root of the internal working tree of Model 2 (rename rule R9 of NOTICE section 2); its training-time code is mattergen/model2
