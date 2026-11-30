@@ -2294,4 +2294,4 @@ allow_bare: ["E_ref", "N_ref", "(N − N_ref)", "1,024 structures", "1,024 uncon
   1 cell, 0.05 J/m², one third, 50 structures, 4 atoms, 3 models, Ir(110), Cu(110), Au(110), 1 column, (331), 4×8, Model 1, Model 2, two, 2 kinds, w = 2.0, w = 0, 15 targets, OMat24, 4 candidates, 2 models, 3 structures, 6 structures, n = 1,014, 0.06–0.15 J/m², lower bound > 0, 810 structures, n = 40, 2 points, 3 targets, rank 4, 4 arms, '0.5281', '4.0', '56',
   '1 layer', 'Sect. 2.1', 'Sect. 2.2', 'Sect. 2.3', 'Sect. 2.4', 'Sect. 3.4', 'top 2 layers', '3.1.1', '3.1.2', '3.2–3.4', '2 values', '10th percentile', '50th percentile', '90th percentile', '2.55 and 2.80', 'w > 0', '(1 − w)', 'w = 1', 'w > 1',
   JPMXP1726265519, JPMJAX24DB, JPMJBS2418, JP25K24645, JP26K01205, JP26K22608,
-  'Eq. (1)', 'Eq. (2)', 'Eq. (3)', 'Equation (1)', 'Equation (2)', 'Equation (3)', 'Eq. (4)', 'Equation (4)']
+  'Eq. (1)', 'Eq. (2)', 'Eq. (3)', 'Equation (1)', 'Equation (2)', 'Equation (3)', 'Eq. (4)', 'Equation (4)', 'zenodo.24680690']

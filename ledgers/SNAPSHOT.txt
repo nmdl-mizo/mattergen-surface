@@ -1,8 +1,8 @@
 # Snapshot of the manuscript ledgers copied into ledgers/ (the manuscript line may keep revising the originals).
-# copied_at: 2026-11-30T19:21:17+0900  (third copy; the earlier copies were made on 2026-11-17 and 2026-11-27)
+# copied_at: 2026-11-30T19:21:17+0900  (third copy; the earlier copies were made on 2026-11-17 and 2026-11-27). numbers.yaml updated on 2026-11-30 at night: the DOI of the Zenodo record was added to allow_bare (no value changed)
 # sha256_source = sha256 of the original file at copy time; sha256_repo = sha256 of the file in this directory.
 # numbers.yaml: the original is the final numbers.yaml of the manuscript; this file is its English translation (the lines that did not change since the copy of 2026-11-27 are those of that translation).
 # figures.yaml: the original lists the 6 figures of the main text; this file also lists the 2 figures of the supplementary information (S1, S2) and has no claims column.
 file	sha256_source	sha256_repo
-numbers.yaml	a8814f132ad7df3c188e0d977bb50c83399476d77b9cdc81ca2d4246f223ce5e	bc90eeb7756f6fdb0ae4b1a624d4572e8b51e8431d83d24cf8d7fcaf97efe6bf
+numbers.yaml	71a7123917e44b5a4b42f7a8c19a3663e5d229a4571d235d9e9cd23cc26e2b16	ea43ed2fe4c5be8764d3fcb5dde59dcb82cc12a1a065c7a286131999dc66fd3f
 figures.yaml	a79e3955a0f49c0e1aa26a0fb5f3c5ad16a0a0f559d21c9401611dddc9805a5f	9bd8347c218e00f3bfe99e9db72cae8c93db596a95f50af82601c051cf055120
