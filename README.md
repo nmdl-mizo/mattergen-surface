@@ -4,7 +4,7 @@ Data and scripts accompanying the manuscript
 **"Energy-conditioned generation of Pt surface structures with a crystal diffusion model"**
 (Japanese Journal of Applied Physics).
 
-The data record is on Zenodo (DOI: `10.5281/zenodo.XXXXXXX`).
+The data record is on Zenodo: https://doi.org/10.5281/zenodo.24680690.
 
 The paper reports a test. The publicly available MatterGen for bulk crystals was changed only a little and tried on defects of Pt surfaces.
 MatterGen was pre-trained on Alex-MP-20, a dataset built from the Materials Project and Alexandria. The two models described below were fine-tuned from it.
@@ -65,8 +65,8 @@ Source code of MatterGen (a crystal diffusion model pretrained on bulk crystals)
 | `MANIFEST.tsv` | the files of the Zenodo record and the items that are not in it: id, file of the record, path in the record, description, number of files, bytes, sha256 (checkpoints), status |
 | `PATHMAP.tsv` | how the original working-tree paths that appear in ledgers and scripts map to files in this repository (or to `MANIFEST.tsv` ids) |
 | `data/` | small data, CC BY 4.0 (`data/LICENSE`) |
-| `data/model1/` | `training/` (dataset table, group table, three example structures), `finetune/` (configuration and provenance), `generation/`, `reconstruction/`, `evaluation/`, `summary/`, `dft/` (two final structures for Fig. 3 and the 1x3 and dipole-sensitivity tables), `seed_replicates/` |
-| `data/model2/` | `training/` (train/val/test, constants, enumeration keys), `finetune/` (Hydra configuration), `eval_seed42/` (evaluation tables; four example relaxed structures), `confirmation/`, `robustness/`, `dft/`, `reanalysis/` |
+| `data/model1/` | `training/` (dataset table, group table, three example structures; the dataset table and all 349 cut structures are also in the Zenodo record), `finetune/` (configuration and provenance), `generation/`, `reconstruction/`, `evaluation/`, `summary/`, `dft/` (two final structures for Fig. 3 and the 1x3 and dipole-sensitivity tables), `seed_replicates/` |
+| `data/model2/` | `training/` (train/val/test, constants, enumeration keys; all of these files are also in the Zenodo record), `finetune/` (Hydra configuration), `eval_seed42/` (evaluation tables; four example relaxed structures), `confirmation/`, `robustness/`, `dft/`, `reanalysis/` |
 | `scripts/figures/` | the scripts of the 8 figures (6 of the main text, 2 of the supplementary information) and `paperfig.py` (inputs are read below this repository; the output directory is `FIG_OUT_DIR`) |
 | `figures/png/` | the 8 figures as PNG files (Fig. 1 to 6 and SI Fig. S1, S2), byte-identical to the files of the manuscript |
 | `scripts/pipeline_model1/` | Model 1 pipeline configuration, runner, gates, per-stage scripts, model specification |
@@ -83,7 +83,7 @@ Source code of MatterGen (a crystal diffusion model pretrained on bulk crystals)
 ### Notes on `data/`
 
 - `data/model1/training/dataset.csv`: the `cut_cif` column holds paths relative to this repository (`data/model1/training/cut/<name>.cif`).
-  Only three example structures are present there; all 349 cut structures are listed in `MANIFEST.tsv` (id M1-2).
+  Only three example structures are present there; all 349 cut structures and `dataset.csv` are also in the Zenodo record (`model1_training.tar.gz`; see `MANIFEST.tsv`, id M1-2).
 - `data/model2/dft/per_structure_table/r4_dft50_si_table.{csv,md}`: per-structure table of the DFT-evaluated structures that were chosen without looking at gamma
   (formerly a table of the supplementary data). Columns of the CSV and their headings: `struct_id` = Structure; `arm` = Arm; `k` = Target level k; `converged` = DFT converged;
   `dgamma_mlip` = MLIP delta-gamma (+.3f); `delta_gamma_dft` = delta-gamma_DFT (+.3f, J m^-2); `hit_mlip` = In window (MLIP); `hit_dft_aligned` = In window (DFT, reference-aligned).
@@ -157,6 +157,7 @@ and for the MatterGen side a two-layer construction, a virtual environment built
 Please cite the paper and the data record above.
 
 - K. Miyamoto, I. Okuda, I. Takahara, and T. Mizoguchi, "Energy-conditioned generation of Pt surface structures with a crystal diffusion model". Submitted to Japanese Journal of Applied Physics.
+- K. Miyamoto, I. Okuda, I. Takahara, and T. Mizoguchi, Weights and data for "Energy-conditioned generation of Pt surface structures with a crystal diffusion model", Zenodo, https://doi.org/10.5281/zenodo.24680690.
 
 ## Licence
 

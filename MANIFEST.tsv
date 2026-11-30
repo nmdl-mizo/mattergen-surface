@@ -1,5 +1,5 @@
 id	zenodo_file	zenodo_path	description	n_files	bytes	sha256	status
-M1-2	model1_training.tar.gz	model1/training/cut/	Model 1 training set: 349 surface-side cut structures (CIF). dataset.csv is in this repository; three examples are in data/model1/training/cut/	349	758016		zenodo_planned
+M1-2	model1_training.tar.gz	model1/training/	Model 1 training set: 349 surface-side cut structures (CIF) and dataset.csv (the table of the training set). dataset.csv is also in this repository; three example structures are in data/model1/training/cut/	350	843238		zenodo_planned
 M1-5	model1_epoch699.ckpt	model1_epoch699.ckpt	Model 1 fine-tuned checkpoint (best epoch 699, loss_val 0.25), re-saved with strings only rewritten (NOTICE section 7); MatterGen-derived, MIT	1	562197315	8188d655fbdecd67f5023e594cc3dd83b4958ecfe3c436ebc47f29370932e571	zenodo_planned
 M1-8	model1_generation.tar.gz	model1/generated/	Model 1 generated structures (15 target fragment-EPA values x 128 + 1,024 unconditional; CIF, extxyz, CSV, JSON); generated_index.csv and generation_params.json are in this repository	2983	15336233		zenodo_planned
 M1-9	model1_generation.tar.gz	model1/reconstructed/	Model 1 slab-completed structures and completion tables; recon_summary.csv is in this repository	2917	11793069		zenodo_planned
@@ -28,13 +28,14 @@ M1-19	model1_evaluation.tar.gz	model1/evaluation/w0_uncond_ref/	Model 1 referenc
 M1-20	model1_dft.tar.gz	model1/dft/gen23_vs_1x3_shifted/	Comparison of the most stable generated structure gen_23 with the ideal (1x3) translated by one third of the period (run 20261126_pt110-gen23-vs-1x3-shifted: results and scripts)	3	36841		zenodo_planned
 M2-18	model2_evaluation.tar.gz	model2/confirmation/results/	Model 2 confirmation samples: result files of the 10 generation seeds (targets, gate tables, final classification sm_final); the tables used by Fig. 5 are also in this repository under data/model2/confirmation/	21	3335362		zenodo_planned
 M2-19	model2_evaluation.tar.gz	model2/evaluation/uncond_baseline_swap/	Model 2 evaluation: swap of the unconditional baseline to the w = 0 arm (run 20261125_jjap-uncond-baseline-swap)	7	17712		zenodo_planned
+M2-20	model2_training.tar.gz	model2/training/	Model 2 training data: the training, validation and test tables, the split and enumeration keys, the constants and two structure files (the nine files of data/model2/training/, which are also in this repository)	9	5416637		zenodo_planned
 Z-1	code.tar.gz	code/	Scripts and ledgers behind the numbers: code/pipeline_model2/20261031_v3-nontrain-confirm/scripts/ and code/ledgers/ (scratch, si_data, gamma_top_absolute)	38	220873		zenodo_planned
 Z-2	model1_dft.tar.gz	model1/dft/POTCAR_SPEC.txt	TITEL line of the POTCAR used in each DFT calculation directory of Model 1 (one line per directory; the POTCAR files are not included)	1	2369		zenodo_planned
 Z-3	model2_dft.tar.gz	model2/dft/POTCAR_SPEC.txt	TITEL line of the POTCAR used in each DFT calculation directory of Model 2 (one line per directory; the POTCAR files are not included)	1	5332		zenodo_planned
 Z-4	model1_config.yaml	model1_config.yaml	Training configuration of Model 1 (MatterGen reads it as config.yaml next to checkpoints/)	1	9291		zenodo_planned
 Z-5	model2_config.yaml	model2_config.yaml	Training configuration of Model 2 (MatterGen reads it as config.yaml next to checkpoints/)	1	9169		zenodo_planned
-Z-6	README.md	README.md	README of the Zenodo record	1	9195		zenodo_planned
+Z-6	README.md	README.md	README of the Zenodo record	1	9748		zenodo_planned
 Z-7	LICENSE-DATA	LICENSE-DATA	CC BY 4.0, for all data in the archives	1	753		zenodo_planned
 Z-8	LICENSE-WEIGHTS	LICENSE-WEIGHTS	MIT, for the two checkpoints and the two configuration files	1	1341		zenodo_planned
-Z-9	MANIFEST.tsv	MANIFEST.tsv	Every file of the archives and the single files, with archive, path, bytes and SHA-256	1	4834598		zenodo_planned
-Z-10	SHA256SUMS	SHA256SUMS	SHA-256 of all files of the record except itself (sha256sum -c SHA256SUMS)	1	1359		zenodo_planned
+Z-9	MANIFEST.tsv	MANIFEST.tsv	Every file of the archives and the single files, with archive, path, bytes and SHA-256	1	4835843		zenodo_planned
+Z-10	SHA256SUMS	SHA256SUMS	SHA-256 of all files of the record except itself (sha256sum -c SHA256SUMS)	1	1448		zenodo_planned
