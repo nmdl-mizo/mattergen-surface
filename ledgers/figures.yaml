@@ -1,33 +1,35 @@
-# Figure ledger. A png is valid only if it was saved with paperfig.save_fig (checked by check_figs). The primary data are recorded at the top of each script and in figures/scratch/*.json.
-# The id matches the Fig number in the main text (build_submission.py maps Fig n to the id F{n}). The png file name prefixes (F0 to F5) keep the old numbering.
+# Figure ledger. The id of the main-text figures is the Fig number (F1 to F6); S1 and S2 are the figures of the supplementary information (SI Fig. S1, S2).
+# The png file name prefixes (F0 to F5, S1) keep the old numbering of the authors' working directory. Each png is in figures/png/ and its script in scripts/figures/.
 figures:
   - id: F1
     png: figures/png/F0_model_overview.png
-    script: figures/scripts/fig_F0_model_overview_export.py
+    script: scripts/figures/fig_F0_model_overview_export.py
     width: double
-    claims: [C1]
   - id: F2
     png: figures/png/F1_facet_selection.png
-    script: figures/scripts/fig_F1_facet_selection_export.py
+    script: scripts/figures/fig_F1_facet_selection_export.py
     width: double
-    claims: [C2]
   - id: F3
     png: figures/png/F2_pt110_stable_candidates.png
-    script: figures/scripts/fig_F2_pt110_stable_candidates.py
+    script: scripts/figures/fig_F2_pt110_stable_candidates.py
     width: double
-    claims: [C3]
   - id: F4
     png: figures/png/F3_gamma_pre_post.png
-    script: figures/scripts/fig_F3_gamma_pre_post.py
+    script: scripts/figures/fig_F3_gamma_pre_post.py
     width: double
-    claims: [C5, C11]
   - id: F5
     png: figures/png/F4_nontrain_extraction.png
-    script: figures/scripts/fig_F4_nontrain_extraction.py
+    script: scripts/figures/fig_F4_nontrain_extraction.py
     width: single
-    claims: [C6]
   - id: F6
     png: figures/png/F5_mlip_vs_dft.png
-    script: figures/scripts/fig_F5_mlip_vs_dft.py
+    script: scripts/figures/fig_F5_mlip_vs_dft.py
     width: single
-    claims: [C7]
+  - id: S1
+    png: figures/png/S1_model1_epa_tracking.png
+    script: scripts/figures/fig_S1_model1_epa_tracking.py
+    width: double
+  - id: S2
+    png: figures/png/S1_structure_classification_flow.png
+    script: scripts/figures/fig_S1_structure_classification_flow.py
+    width: double

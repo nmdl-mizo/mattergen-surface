@@ -322,16 +322,12 @@ ${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/v105_gate.
 ${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/scripts/w_wait_gen.sbatch	scripts/pipeline_model2/20261031_v3-nontrain-confirm/w_wait_gen.sbatch	
 ${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md	scripts/pipeline_model2/model-spec/bulkfix-v3-pt110.md	
 ${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.yaml	scripts/pipeline_model2/model-spec/bulkfix-v3-pt110.yaml	
-${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F0_model_overview.py	scripts/figures/fig_F0_model_overview.py	path rewritten in the figure script
-${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F0_structs.py	scripts/figures/fig_F0_structs.py	path rewritten in the figure script
-${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F1_facet_selection.py	scripts/figures/fig_F1_facet_selection.py	path rewritten in the figure script
 ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F2_pt110_stable_candidates.py	scripts/figures/fig_F2_pt110_stable_candidates.py	path rewritten in the figure script
 ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F3_gamma_pre_post.py	scripts/figures/fig_F3_gamma_pre_post.py	path rewritten in the figure script
 ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F4_nontrain_extraction.py	scripts/figures/fig_F4_nontrain_extraction.py	path rewritten in the figure script
 ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F5_mlip_vs_dft.py	scripts/figures/fig_F5_mlip_vs_dft.py	path rewritten in the figure script
 ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/paperfig.py	scripts/figures/paperfig.py	path rewritten in the figure script
 ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/numbers.yaml	ledgers/numbers.yaml	
-${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/claims.yaml	ledgers/claims.yaml	
 ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures.yaml	ledgers/figures.yaml	
 ${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F1AB_r2.json	ledgers/poster_numbers/F1AB_r2.json	
 ${PROJECT_ROOT}/fcc-surface/docs/conference/acsin16/poster_html/figs_r2/numbers/F2B_r4.json	ledgers/poster_numbers/F2B_r4.json	
@@ -376,3 +372,49 @@ ${PROJECT_ROOT}/mattergen/outputs/mattergen_base/checkpoints/last.ckpt	MANIFEST:
 ${PROJECT_ROOT}/pt-surface-model-for-paper/06_finetune/output/mdl-epasurf-s42-20260808/mattergen-surface/4zvw5bl6/checkpoints/last.ckpt	(not published)	last.ckpt and periodic checkpoints are not published
 ${PROJECT_ROOT}/fcc-surface/runs/20260929_bulkfix-p2-cell24	(not published)	enumeration keys are in data/model2/training/enum_keys_post.csv
 ${MATTERGEN_MODEL2}	mattergen/model2	placeholder for the root of the internal working tree of Model 2 (rename rule R9 of NOTICE section 2); its training-time code is mattergen/model2
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_train_dgamma_by_facet/check_negatives_vs_clean.py	ledgers/scratch/2026-11-26_train_dgamma_by_facet/check_negatives_vs_clean.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_train_dgamma_by_facet/summary.json	ledgers/scratch/2026-11-26_train_dgamma_by_facet/summary.json	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_train_dgamma_by_facet/train_dgamma_by_facet.py	ledgers/scratch/2026-11-26_train_dgamma_by_facet/train_dgamma_by_facet.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_train_dgamma_by_facet/train_dgamma_negative.csv	ledgers/scratch/2026-11-26_train_dgamma_by_facet/train_dgamma_negative.csv	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_train_dgamma_by_facet/train_dgamma_per_structure.csv	ledgers/scratch/2026-11-26_train_dgamma_by_facet/train_dgamma_per_structure.csv	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_lowgamma26_novelty/lowgamma26_novelty.csv	ledgers/scratch/2026-11-26_lowgamma26_novelty/lowgamma26_novelty.csv	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_lowgamma26_novelty/lowgamma26_novelty.json	ledgers/scratch/2026-11-26_lowgamma26_novelty/lowgamma26_novelty.json	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_lowgamma26_novelty/lowgamma26_novelty.py	ledgers/scratch/2026-11-26_lowgamma26_novelty/lowgamma26_novelty.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_train_epa_by_facet/summary.json	ledgers/scratch/2026-11-26_train_epa_by_facet/summary.json	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_train_epa_by_facet/train_epa_by_facet.py	ledgers/scratch/2026-11-26_train_epa_by_facet/train_epa_by_facet.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_lowgamma15_cross_match/lowgamma15_cross_match.json	ledgers/scratch/2026-11-26_lowgamma15_cross_match/lowgamma15_cross_match.json	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_lowgamma15_cross_match/lowgamma15_cross_match.py	ledgers/scratch/2026-11-26_lowgamma15_cross_match/lowgamma15_cross_match.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_lowgamma15_cross_match/lowgamma15_pairs_stol0.025.csv	ledgers/scratch/2026-11-26_lowgamma15_cross_match/lowgamma15_pairs_stol0.025.csv	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_lowgamma15_cross_match/run.log	ledgers/scratch/2026-11-26_lowgamma15_cross_match/run.log	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-30_prof-review-v1/scripts/c65_count.py	ledgers/scratch/2026-11-30_prof-review-v1/scripts/c65_count.py	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-30_prof-review-v1/logs/c65_count.log	ledgers/scratch/2026-11-30_prof-review-v1/logs/c65_count.log	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/dft/scripts/s_select.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/dft/scripts/s_select.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/dgamma_1x3.py	scripts/reanalysis/20261110_pt110-3x3-1x3-reference/dgamma_1x3.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/dgamma_lib.py	scripts/reanalysis/20261110_pt110-3x3-1x3-reference/dgamma_lib.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/layers.py	scripts/reanalysis/20261110_pt110-3x3-1x3-reference/layers.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/poscar_io.py	scripts/reanalysis/20261110_pt110-3x3-1x3-reference/poscar_io.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/step0_make_structure.py	scripts/reanalysis/20261110_pt110-3x3-1x3-reference/step0_make_structure.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/step1_row_occupancy.py	scripts/reanalysis/20261110_pt110-3x3-1x3-reference/step1_row_occupancy.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/step2_prepare_inputs.sh	scripts/reanalysis/20261110_pt110-3x3-1x3-reference/step2_prepare_inputs.sh	
+${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/witness.py	scripts/reanalysis/20261110_pt110-3x3-1x3-reference/witness.py	
+${PROJECT_ROOT}/fcc-surface/runs/20260929_bulkfix-p2-cell24/scripts/topology_key24.py	scripts/pipeline_model2/20260929_bulkfix-p2-cell24/topology_key24.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/targets.json	data/model2/confirmation/targets.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/sm_final/stats.json	data/model2/confirmation/sm_final/stats.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/sm_final/fig5_counts.json	data/model2/confirmation/sm_final/fig5_counts.json	
+${PROJECT_ROOT}/pt-surface-model-for-paper/08_epa_raw/output/gen-epasurf-s42-20260808/epa_raw.csv	data/model1/evaluation/epa_raw_gen-epasurf-s42-20260808.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/08_epa_raw/output/gen-epasurf-s42-w0kept-20261119/epa_raw.csv	data/model1/evaluation/epa_raw_gen-epasurf-s42-w0kept-20261119.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/09_reconstruct/output/gen-epasurf-s42-w0kept-20261119/recon_summary.csv	data/model1/reconstruction/recon_summary_gen-epasurf-s42-w0kept-20261119.csv	
+${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/output/gen-epasurf-s42-w0kept-20261119/post_relax_epa.csv	data/model1/evaluation/post_relax_epa_gen-epasurf-s42-w0kept-20261119.csv	
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F0_model_overview_export.py	scripts/figures/fig_F0_model_overview_export.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_F1_facet_selection_export.py	scripts/figures/fig_F1_facet_selection_export.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_S1_model1_epa_tracking.py	scripts/figures/fig_S1_model1_epa_tracking.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/scripts/fig_S1_structure_classification_flow.py	scripts/figures/fig_S1_structure_classification_flow.py	path rewritten in the figure script
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/png/F0_model_overview.png	figures/png/F0_model_overview.png	figure of the manuscript (byte-identical copy)
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/png/F1_facet_selection.png	figures/png/F1_facet_selection.png	figure of the manuscript (byte-identical copy)
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/png/F2_pt110_stable_candidates.png	figures/png/F2_pt110_stable_candidates.png	figure of the manuscript (byte-identical copy)
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/png/F3_gamma_pre_post.png	figures/png/F3_gamma_pre_post.png	figure of the manuscript (byte-identical copy)
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/png/F4_nontrain_extraction.png	figures/png/F4_nontrain_extraction.png	figure of the manuscript (byte-identical copy)
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/png/F5_mlip_vs_dft.png	figures/png/F5_mlip_vs_dft.png	figure of the manuscript (byte-identical copy)
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/png/S1_model1_epa_tracking.png	figures/png/S1_model1_epa_tracking.png	figure of the manuscript (byte-identical copy)
+${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/figures/png/S1_structure_classification_flow.png	figures/png/S1_structure_classification_flow.png	figure of the manuscript (byte-identical copy)
+${PROJECT_ROOT}/mattergen	mattergen/model1	placeholder for the root of the internal working tree of Model 1 (commit 80ff7cf of the internal repository plus the working-tree difference, NOTICE section 1); its training-time code is mattergen/model1

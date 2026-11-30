@@ -16,7 +16,7 @@ permissions do not apply to this repository. Modifications: Copyright (c) 2026 n
      Of these, the following are in mattergen/model1/ (with the patch applied): mattergen/common/loss.py, mattergen/diffusion/sampling/pc_sampler.py.
      The patched state was committed in the internal repository as 4b17702f6d9ea9e1b4464e1351fd675148060876 (tag jjap-model1-train, branch jjap/model1-train); its parent is the commit above.
      data/model1/finetune/mattergen_state.json records the commit, the changed files and the patch sha256.
-   - The two checkpoints (sha256 values in README.md) are not in this repository (see MANIFEST.tsv).
+   - The two checkpoints are published on Zenodo after re-saving (strings only). The sha256 values of the original files are listed in section 7 at the end of this file.
    File selection (the same rules for both trees; the list with the reason of each file is results/code_selection_model{1,2}.tsv of the run that produced this repository):
    S1 top level: LICENSE, NOTICE and pyproject.toml of the upstream tree, and its README.md stored as UPSTREAM_README.md. No other top-level file (documents, notes, run records, benchmark, assets,
       egg-info, upstream governance files) is included.
@@ -10553,3 +10553,16 @@ For more information, please refer to <http://unlicense.org/>
 6. Not distributed here
    - The MACE-MH-1 model file and the base checkpoint `mattergen_base` (starting point of the fine-tuning): see THIRD_PARTY.md.
    - VASP POTCAR files (VASP licence).
+
+7. Re-saved checkpoints
+   - The two checkpoints in the Zenodo record are re-saved copies of the checkpoints used in the experiments (the originals). Only strings were rewritten: paths of the training machine,
+     module and class names of the code (renamed as in section 2), and the names of the experiment-tracker project and entity (12 strings in Model 1 and 14 in Model 2).
+     Every tensor of the model and of the optimizer state is identical to the original, the other numbers and the structure of the file are the same, and the forward pass of the score network
+     gives the same output (checks V1 to V5 of the re-saving procedure; no forbidden string is left in the file).
+   - Original files (used in the experiments; not distributed):
+       Model 1: epoch=699-loss_val=0.25.ckpt, 562200675 bytes, sha256 36173db08d1246bf302548f7e575ddcd45f19a0e1ce8c82a52e09ff8f7572e05
+       Model 2: epoch=664-loss_val=1.92.ckpt, 540439011 bytes, sha256 fc0a520a674fc257d43e81219ddc6f794ad99eded0ac4227676e2bef3256702a
+   - Re-saved files (in the Zenodo record):
+       Model 1: model1_epoch699.ckpt, 562197315 bytes, sha256 8188d655fbdecd67f5023e594cc3dd83b4958ecfe3c436ebc47f29370932e571
+       Model 2: model2_epoch664.ckpt, 540435779 bytes, sha256 1d2c0b01460385e763ed1798f601de9da1cd5489a53693b7117b77c3042e0f50
+   - The records under data/ (for example data/model1/finetune/model_state.json) were made at the time of the training; the sha256 values in them are those of the original files.

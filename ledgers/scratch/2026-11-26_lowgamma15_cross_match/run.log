@@ -1,0 +1,12 @@
+evaluate.novelty = {'reference_split': 'all', 'ltol': 0.2, 'stol': 0.025, 'angle_tol': 5.0, 'primitive_cell': False, 'scale': False, 'attempt_supercell': False, 'unique_scope': 'within_cond', 'synthetic_test_cases': 5}
+pad_A = 12.0 pymatgen 2025.6.14 ase 3.25.0 py 3.10.17
+n_atoms: Counter({20: 6, 19: 4, 18: 3, 17: 2})
+stol=0.025: fit_fwd=25 fit_rev=25 asym=0 k15=4 k10=4 k15_either=4 k10_either=4
+  posctrl: [('gen_63', 'gen_40', True), ('gen_66', 'gen_40', True), ('gen_79', 'gen_53', True), ('gen_42', 'gen_107', True), ('gen_69', 'gen_45', True)]
+stol=0.0125: fit_fwd=25 fit_rev=25 asym=0 k15=4 k10=4 k15_either=4 k10_either=4
+  posctrl: [('gen_63', 'gen_40', True), ('gen_66', 'gen_40', True), ('gen_79', 'gen_53', True), ('gen_42', 'gen_107', True), ('gen_69', 'gen_45', True)]
+stol=0.05: fit_fwd=25 fit_rev=25 asym=0 k15=4 k10=4 k15_either=4 k10_either=4
+  posctrl: [('gen_63', 'gen_40', True), ('gen_66', 'gen_40', True), ('gen_79', 'gen_53', True), ('gen_42', 'gen_107', True), ('gen_69', 'gen_45', True)]
+stol=0.1: fit_fwd=25 fit_rev=25 asym=0 k15=4 k10=4 k15_either=4 k10_either=4
+  posctrl: [('gen_63', 'gen_40', True), ('gen_66', 'gen_40', True), ('gen_79', 'gen_53', True), ('gen_42', 'gen_107', True), ('gen_69', 'gen_45', True)]
+done

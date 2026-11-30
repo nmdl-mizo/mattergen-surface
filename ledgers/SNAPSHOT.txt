@@ -1,8 +1,8 @@
 # Snapshot of the manuscript ledgers copied into ledgers/ (the manuscript line may keep revising the originals).
-# copied_at: 2026-11-27T19:01:01+0900  (second copy for the publishable repository; the first copy of the preview was made on 2026-11-17)
-# sha256_source = bytes read from the original at copy time; sha256_repo = the file as written by this step (after path sanitization and the renames of NOTICE section 2, BEFORE the English translation).
-# The files in this directory are an English translation of this snapshot (stage B of the release procedure); their sha256 therefore differs from sha256_repo.
+# copied_at: 2026-11-30T19:21:17+0900  (third copy; the earlier copies were made on 2026-11-17 and 2026-11-27)
+# sha256_source = sha256 of the original file at copy time; sha256_repo = sha256 of the file in this directory.
+# numbers.yaml: the original is the final numbers.yaml of the manuscript; this file is its English translation (the lines that did not change since the copy of 2026-11-27 are those of that translation).
+# figures.yaml: the original lists the 6 figures of the main text; this file also lists the 2 figures of the supplementary information (S1, S2) and has no claims column.
 file	sha256_source	sha256_repo
-numbers.yaml	1bc87f14dd4e3f4fdf8982fcd4f8c858063b3f22c01f7d3cabd89bdfb0622fc9	8959ae544e45266cfc72045b4583cd4c083430b55b75fd495c39c12d0bb2b30f
-claims.yaml	a10d072b12de237cb7e25701995b319dc5e95ea50641dd2e926b6e398d662805	a10d072b12de237cb7e25701995b319dc5e95ea50641dd2e926b6e398d662805
-figures.yaml	a79e3955a0f49c0e1aa26a0fb5f3c5ad16a0a0f559d21c9401611dddc9805a5f	a79e3955a0f49c0e1aa26a0fb5f3c5ad16a0a0f559d21c9401611dddc9805a5f
+numbers.yaml	a8814f132ad7df3c188e0d977bb50c83399476d77b9cdc81ca2d4246f223ce5e	bc90eeb7756f6fdb0ae4b1a624d4572e8b51e8431d83d24cf8d7fcaf97efe6bf
+figures.yaml	a79e3955a0f49c0e1aa26a0fb5f3c5ad16a0a0f559d21c9401611dddc9805a5f	9bd8347c218e00f3bfe99e9db72cae8c93db596a95f50af82601c051cf055120

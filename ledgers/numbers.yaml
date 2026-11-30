@@ -133,6 +133,60 @@ numbers:
     denominator: ""
     population: "1,014 structures obtained by relaxing the 3,857 enumerated structures (enum_keys_post.csv has 3,858 rows = header + 3,857) with MACE-MH-1 and removing duplicates with StructureMatcher (ltol 0.2, stol 0.025, angle_tol 5). n in split_summary_top.csv: train 810 (:5) / val 102 (:9) / test 102 (:13); split_keys.csv has 1,014 rows in agreement. The range of 0-3 vacancies × 0-3 adatoms and the breakdown of the 3,857 by orbit follow the internal design record of the cell-24 full-fine-tuning (sum of the table 195+661+1449+1552=3,857) and the model specification card (documents)"
     rounding: "integer"
+  - id: N233
+    value: 1014
+    unit: ""
+    text: "1,014 training structures"
+    text_en: "1,014 training structures"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/split_summary_top.csv:L5"
+    denominator: ""
+    population: "Same as N12, 1,014 (train 810 + val 102 + test 102). Notation without the breakdown of the split (2026-11-28, because the sentence of external audit U18 uses only the total)"
+    rounding: "integer"
+  - id: N234
+    value: 43
+    unit: ""
+    text: "43"
+    text_en: "43"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.md:L60"
+    denominator: ""
+    population: "Training seed 43 of the additional model (N90 '43 and 44', one of them. 2026-11-28, to show in 3.2 the values of the 2 additional models by seed)"
+    rounding: "integer"
+  - id: N235
+    value: 44
+    unit: ""
+    text: "44"
+    text_en: "44"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.md:L60"
+    denominator: ""
+    population: "Training seed 44 of the additional model (N90 '43 and 44', one of them. 2026-11-28, to show in 3.2 the values of the 2 additional models by seed)"
+    rounding: "integer"
+  - id: N236
+    value: 42
+    unit: ""
+    text: "42"
+    text_en: "42"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.md:L7"
+    denominator: ""
+    population: "Generation seed 42 of the model with training seed 42 (the 1st set. 128 per level and 64 unconditional). 2026-11-28, to attach the seed number to the generation set in the main text 2.3 (follow-up of external audit U14)"
+    rounding: "integer"
+  - id: N237
+    value: 43
+    unit: ""
+    text: "43 and 44"
+    text_en: "43 and 44"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.md:L10"
+    denominator: ""
+    population: "Generation seeds 43 and 44 (the 1st set repeated with only the generation seed changed. spec99, 2a. 128 per level and 64 unconditional). 2026-11-28, to attach the seed number to the generation set in the main text 2.3 (follow-up of external audit U14)"
+    rounding: "integer"
+  - id: N238
+    value: 43
+    unit: ""
+    text: "43"
+    text_en: "43"
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261026_bulkfix-v3-robustness/results/g99_gate.md:L10"
+    denominator: ""
+    population: "Generation seed 43 (the sample from which the DFT targets were chosen). 2026-11-28, to attach the seed number to the generation set in the main text 2.3 (follow-up of external audit U14)"
+    rounding: "integer"
   - id: N36
     value: 56
     unit: ""
@@ -263,7 +317,7 @@ numbers:
     value: 3840
     unit: ""
     text: "ten generation seeds (3,840 structures)"
-    text_en: ten generation seeds (3,840 structures)
+    text_en: "ten generation seeds (45–54, 3,840 structures)"
     source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L3"
     denominator: ""
     population: "Ten generation seeds 45-54 with the model of training seed 42; 128 structures each for L3, L4 and unconditional U in each seed. By arm: L3 1,280 / L4 1,280 / U 1,280 (v105_gate.md:11-13; recounted from eval_samples.csv with broken_post=0). Seed 42 is the discovery sample, 45-54 are the confirmation sample"
@@ -323,14 +377,14 @@ numbers:
     population: "Δ_4 for novel only, 12 vs 1. Sensitivity analysis (s2). Recomputed value +0.0086 [+0.0032, +0.0156]"
     rounding: "3 decimals"
   - id: N38
-    value: 403
+    value: 404
     unit: ""
-    text: "403 of 576 (70.0%)"
-    text_en: 403 of 576 (70.0%)
-    source: "${PROJECT_ROOT}/fcc-surface/runs/20261002_bulkfix-v3-eval/results/novel_only/summary.json:L25"
+    text: "Of 576, 404 (70.1%)"
+    text_en: 404 of 576 (70.1%)
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/si/data/table_S5_simple.csv:L11"
     denominator: "576 (all generated structures of the seed 42 evaluation = 128 each for L1-L4 + 64 for U; includes 40 unassignable)"
-    population: "Number with match_split==train (the site-occupancy key of the relaxed structure equals a key of the training train split). Recounted from the match_split column of eval_samples.csv: train 403 / val 40 / test 44 / novel 47 / unassignable 40 / multi_split 1 / enum_other 1 (scratch/n38_match_split.py, in agreement with summary.json:23-25). 403/576=0.6997"
-    rounding: "integer, rate: 1 decimal % (69.97%)"
+    population: "Number matching the training configurations (the site-occupancy key of the relaxed structure equals a key of the training train split, or equals one of the 3 keys that are in both train and test = the old multi_split is included in train. 2026-11-27 RHW cmt_mwyswft1). Derived CSV (si_table_S3.csv (old), explore(gen42),ALL, train 403 + multi_split 1): train 404 / val 40 / test 44 / novel 47 / unassignable 40 / enum_other 1. 404/576=0.70139. Derivation script scripts/derive_table_S5_ms_merged.py"
+    rounding: "integer; rate 1 decimal % (70.14%)"
   - id: N38b
     value: 403
     unit: ""
@@ -620,7 +674,7 @@ numbers:
     text_en: 1.23 [0.98, 1.54]
     source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L31"
     denominator: "312/793"
-    population: "RR_3 = in-window rate outside training ÷ in-window rate with training configuration = 82/312 ÷ 170/793 (L3 arm, pooled over 10 seeds). The 95% interval follows the definition of v105_gate.py. Acceptance: internal decision record of the gate results"
+    population: "[Old definition that does not include multi_split in train (not used in the manuscript)] RR_3 = rate of outside-training and in-window 82/312 ÷ rate of training-configuration and in-window 170/793 (L3 arm, 10 seeds pooled). The 95% interval is as defined in v105_gate.py. Acceptance: internal decision record of the gate results"
     rounding: "2 decimals"
   - id: N65
     value: 0.98
@@ -629,7 +683,7 @@ numbers:
     text_en: 0.98 [0.76, 1.26]
     source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/results/v105_gate.md:L32"
     denominator: "385/842"
-    population: "RR_4 = in-window rate outside training ÷ in-window rate with training configuration = 70/385 ÷ 157/842 (L4 arm, pooled over 10 seeds). Acceptance: internal decision record of the gate results"
+    population: "[Old definition that does not include multi_split in train (not used in the manuscript)] RR_4 = rate of outside-training and in-window 70/385 ÷ rate of training-configuration and in-window 157/842 (L4 arm, 10 seeds pooled). Acceptance: internal decision record of the gate results"
     rounding: "2 decimals"
   - id: N66
     value: 0.32
@@ -838,7 +892,7 @@ numbers:
     text_en: "42–44"
     source: "${PROJECT_ROOT}/fcc-surface/runs/20261112_jjap-audit-reanalysis/results/r1_summary.md:L34"
     denominator: ""
-    population: "Discovery sample = generation seeds 42, 43 and 44 of the model with training seed 42 (heading of r1_summary.md). 128 structures for each L_k and 64 for U in each seed."
+    population: "The 1st set and its repetitions with other generation seeds (renamed from 'exploration sample' on 2026-11-28) = with the model of training seed 42, generation seeds 42, 43 and 44 (heading of r1_summary.md). In each seed, L_k 128 and U 64."
     rounding: "integer"
   - id: N89
     value: 45
@@ -1359,9 +1413,9 @@ numbers:
     unit: ""
     text: "the checkpoint with the lowest validation loss (epoch 664, validation loss 1.92), specified before the generated structures were examined"
     text_en: "the checkpoint with the lowest validation loss (epoch 664, validation loss 1.92), specified before the generated structures were examined"
-    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md:L110"
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/bulkfix-v3-pt110.md:L111"
     denominator: ""
-    population: "Selection rule of the checkpoint used for the evaluation of the production run of bulk-fixed v3 (bulkfix-v3-pt110.md:110; the same line states that which one to use is decided before looking at the generation results). The same line also states that the last epoch (749) is compared only once for reference."
+    population: "spec131 S11. Rule for choosing the ckpt used in the evaluation of the bulk-fixed v3 production run (bulkfix-v3-pt110.md:111. It is stated on the same line: 'decide which one to use before looking at the generated results'). The same line also says that the final epoch (749) is compared only 1 time as a reference. In spec173 the line number was corrected from 110 to 111 (line 110 is the line of the definition of the evaluation metrics, and the ckpt line is 111)."
     rounding: "integer"
   - id: N147
     value: 2.0
@@ -1406,7 +1460,7 @@ numbers:
     text_en: "gradient accumulation over 8 steps (effective batch size 64)"
     source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L68"
     denominator: ""
-    population: "Batch of the coarse stage (accumulate_grad_batches=8, effective batch 64=512÷8)."
+    population: "spec131 S11. Batch of the coarse stage (accumulate_grad_batches=8, actual batch 64=512÷8). Per 1 step, 64. The effective value per update may be 512 (not confirmed, not used in the main text)."
     rounding: "integer"
   - id: N152
     value: 0.0001
@@ -2143,9 +2197,101 @@ numbers:
     population: "Mean over seeds of the rate difference for L4 outside the training set (NT_F) and in-window (the same as the pooled difference of N23 because the number of structures per seed is the same), and a bootstrap 95% interval that resamples with the seed as the unit (B = 10000, boot_seed 20261112). Replaces N23 (10-seed pooled Newcombe) of Sect. 3.3 of the main text, to match the description of the interval (seed bootstrap) in Sect. 2.5."
     rounding: "3 decimals (half-up)"
 
+  # ===== Added in spec173 (external audit class C, U26-U37) (2026-11-28) =====
+  - id: N239
+    value: 2.0445
+    unit: "J/m²"
+    text: "2.04 J/m²"
+    text_en: 2.04 J/m²
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/results/constants.json:L20"
+    denominator: ""
+    population: "Constant γ_unrel = 2.0444821723363837 J/m² that appears in the definition γ_top = (E − Nμ)/A − γ_unrel of γ of the bulk-fixed model (constants.json:20, gamma_unrel). It is γ of the unrelaxed up-down symmetric 2×4, 7-layer slab and is subtracted as the contribution of the bottom face (the lower 4 layers of the training structures are fixed at the unrelaxed positions). A is the area of one face. Definition: docs/model-specs/bulkfix-v3-pt110.md:37 (document). N40 population: γ_unrel=2.0445, the same value. spec173 U31"
+    rounding: "2 decimals (2.0445 -> 2.04)"
+  - id: N36cell24
+    value: 2
+    unit: ""
+    text: "a = 7.92 Å, b = 11.19 Å, 7 layers 56 atoms"
+    text_en: a = 7.92 Å, b = 11.19 Å, with 56 atoms in seven layers
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261001_bulkfix-v3-reflect/s0/sym_relaxed.cif:L4"
+    denominator: ""
+    population: "Lattice lengths of the Pt(110) 2×4 cell (the same cell as N36) a=7.9153 Å ([001]×2), b=11.1939 Å ([1-10]×4) (spec73:22). In the population of N36, the cif values (a=7.9153, b=11.1939) agree. 56 atoms and 7 layers are those of N36. Added for 3×3, to match N36cell33 (spec173 U37). In the English text, following the plain-English default (no semicolons), the ';' of N36cell33 was replaced by ', with'. The axis directions are not written in the main text"
+    rounding: "2 decimals (7.9153 -> 7.92, 11.1939 -> 11.19)"
+  - id: N241
+    value: 2
+    unit: ""
+    text: "0–2 vacancies and 0–2 adatoms"
+    text_en: 0–2 vacancies and 0–2 adatoms
+    source: "${PROJECT_ROOT}/fcc-surface/docs/model-specs/pt3facet-epasurf-trainseed.md:L49"
+    denominator: ""
+    population: "Number of defects put into the training slabs of the fragment-cell generation model (0-2 vacancies and 0-2 adatoms. Includes the clean surface with 0 each). The source is CF:49 (enumerated by putting them in the upper layers only). The population of N1 also states the same range (the source of N1, F1AB_r2.json:10, is the row of the (111) facet with n=81 and does not state the number of defects, so the source of this ID is CF:49). spec173 U27"
+    rounding: "integer"
+  - id: N242
+    value: 3
+    unit: ""
+    text: "3 items"
+    text_en: three
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/dft/scripts/s_select.py:L25"
+    denominator: ""
+    population: "In the selection rule of the 15 DFT structures, the maximum number of unenumerated configurations (match_split == novel) taken first from each arm ((seed ascending, i ascending) order). spec115:42 ((a) up to 3 novel). The same selection as N72. spec173 U29 and U30"
+    rounding: "integer"
+  - id: N243
+    value: 2
+    unit: ""
+    text: "2 items"
+    text_en: two
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/dft/scripts/s_select.py:L25"
+    denominator: ""
+    population: "In the selection rule of the 15 DFT structures, the maximum number of configurations taken after novel that lie in the validation and test splits (match_split ∈ {val, test}) (in the same order). spec115:42 ((b) up to 2). The same selection as N72. spec173 U29 and U30"
+    rounding: "integer"
+  - id: N244
+    value: 4
+    unit: ""
+    text: "4 items"
+    text_en: four
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/dft/results/dft_table.csv:L12"
+    denominator: "5 (5 unconditional DFT targets)"
+    population: "Of the 15 DFT structures, the 5 unconditionally generated ones (dft_table.csv:12-16, role=sample and arm=U): the number whose MLIP window judgment is the L3 window (k_hit=3). The structures s47_U_1, s47_U_86, s45_U_57 and s45_U_93, 4 in total (:13-16). The L4 window (k_hit=4) is the structure s46_U_41, 1 in total (:12. N245). The rule of group U is spec115:41 (hit_3 ∨ hit_4. k_hit records 3 / 4 / 3,4), and in these 5 the case of 3,4 together does not occur. spec173 U30"
+    rounding: "integer"
+  - id: N245
+    value: 1
+    unit: ""
+    text: "1 item"
+    text_en: one
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/dft/results/dft_table.csv:L12"
+    denominator: "5 (5 unconditional DFT targets)"
+    population: "Of the 15 DFT structures, the number among the 5 unconditionally generated ones whose MLIP window judgment is the L4 window (k_hit=4). The structure s46_U_41, 1 in total (dft_table.csv:12. The other 4 have k_hit=3, N244). spec173 U30"
+    rounding: "integer"
+  - id: N246
+    value: 0.0297
+    unit: ""
+    text: "2.97% (26/874)"
+    text_en: 2.97% (26/874)
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/n54_facet_15targets.json:L72"
+    denominator: "874 (number of conditionally generated structures assigned to Pt(110) after relaxation. Sum over the 15 targets)"
+    population: "In the conditional generation (EPA-conditioned model seed42, 15 targets × 128 requests), the fraction of the structures assigned to (110), 874 in total, that have MACE Δγ < −δ (δ=0.0100 J/m²), 26 structures (the numerator of N7). 26/874 = 0.029748 -> 2.97%. 874 = total of n54_facet_15targets.json, the (110) column, over the 15 targets (json :72,79,86,93,100,107,114,121: 6+112+128+126+123+126+128+125. (110) is 0 for the other targets). Also in the recount of the facet column of post_relax_epa.csv (gen-epasurf-s42-20260808, cond != uncond): 111:749 and 100:280 and 110:874 (total 1,903). The rate with a denominator of 1,920 (N7) is 1.4%. spec173 U36"
+    rounding: "2 decimals % (half-up)"
+  - id: N247
+    value: 0.0292
+    unit: ""
+    text: "2.92% (19/651)"
+    text_en: 2.92% (19/651)
+    source: "${PROJECT_ROOT}/pt-surface-model-for-paper/runs/20261119_w0-uncond-ref/results/compare_w0_vs_w2.json:L206"
+    denominator: "651 (number of structures assigned to Pt(110) after relaxation in the unconditional generation (arm A, w=0). N43)"
+    population: "Unconditional generation (arm A, w=0, surface label kept, gen-epasurf-s42-w0kept-20261119): the fraction, among the structures assigned to (110), 651 in total (N43, the same json :L206), that have MACE Δγ < −δ, 19 structures (the numerator of N8). 19/651 = 0.029186 -> 2.92%. The rate with a denominator of 1,024 (N8) is 1.9%. spec173 U36"
+    rounding: "2 decimals % (half-up)"
+  - id: N248
+    value: 3
+    unit: ""
+    text: "3 vacancies and 3 adatoms"
+    text_en: three vacancies and three adatoms
+    source: "${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-30_prof-review-v1/logs/c65_count.log:L35"
+    denominator: ""
+    population: "The most stable generated structure (the black ring of Fig. 3. gen_23 after DFT relaxation, 63 atoms. ${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/cand_epa_-4.8_gen_23/CONTCAR) was compared with the clean 3×3 Pt(110) slab (clean_110/CONTCAR of the same relax_trackg, 7 layers × 9 atoms) by dividing into layers by the z coordinate. The top layer goes from 9 to 6 atoms (3 vacancies), and there are 3 atoms above the top layer (3 adatoms). In both, along the [1-10] direction 1 row (3 sites) is aligned. Computed by: scratch/2026-11-30_prof-review-v1/scripts/c65_count.py (the layer boundary is a gap in z of 0.45 Å). spec177 U3"
+    rounding: "integer"
+
 allow_bare: ["E_ref", "N_ref", "(N − N_ref)", "1,024 structures", "1,024 unconditionally", "63-atom", "(16–20)", "15 target", "−4.3 eV/atom", "lower 32", "lower 32 atoms", "16–20", "63 atoms", "N_top", "μ", "−4.3 eV/atom", "15 targets", "3 or fewer", "(1×3)", "lower 4 layers", "Table 1", Pt, (111), (100), (110), (1×2), 3×3, 2×4, MACE-MH-1, '2026', 1 scalar, 2 levels, 10 seeds,
-  7 layers, '[001]', '[110]', 0–3 atoms, 10/50/90, 50 and 90, 4 levels, 128 structures, 64 structures, 95%, 2 models, 1 model, 0 in, '[1-10]',
+  7 layers, '[001]', '[110]', 0–3 atoms, 10/50/90, 50 and 90, 4 levels, 4 items, 128 structures, 64 structures, 95%, 2 models, 1 model, 0 in, '[1-10]',
   1 cell, 0.05 J/m², one third, 50 structures, 4 atoms, 3 models, Ir(110), Cu(110), Au(110), 1 column, (331), 4×8, Model 1, Model 2, two, 2 kinds, w = 2.0, w = 0, 15 targets, OMat24, 4 candidates, 2 models, 3 structures, 6 structures, n = 1,014, 0.06–0.15 J/m², lower bound > 0, 810 structures, n = 40, 2 points, 3 targets, rank 4, 4 arms, '0.5281', '4.0', '56',
   '1 layer', 'Sect. 2.1', 'Sect. 2.2', 'Sect. 2.3', 'Sect. 2.4', 'Sect. 3.4', 'top 2 layers', '3.1.1', '3.1.2', '3.2–3.4', '2 values', '10th percentile', '50th percentile', '90th percentile', '2.55 and 2.80', 'w > 0', '(1 − w)', 'w = 1', 'w > 1',
   JPMXP1726265519, JPMJAX24DB, JPMJBS2418, JP25K24645, JP26K01205, JP26K22608,
-  'Eq. (1)', 'Eq. (2)', 'Eq. (3)', 'Equation (1)', 'Equation (2)', 'Equation (3)']
+  'Eq. (1)', 'Eq. (2)', 'Eq. (3)', 'Equation (1)', 'Equation (2)', 'Equation (3)', 'Eq. (4)', 'Equation (4)']

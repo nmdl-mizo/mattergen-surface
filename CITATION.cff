@@ -1,0 +1,13 @@
+cff-version: 1.2.0
+message: "If you use this software or the data, please cite the paper and the data record that are described in the README."
+title: "mattergen-surface: data and scripts for Energy-conditioned generation of Pt surface structures with a crystal diffusion model"
+type: software
+authors:
+  - family-names: "Miyamoto"
+    given-names: "Kazuya"
+  - family-names: "Okuda"
+    given-names: "Ibuki"
+  - family-names: "Takahara"
+    given-names: "Izumi"
+  - family-names: "Mizoguchi"
+    given-names: "Teruyasu"

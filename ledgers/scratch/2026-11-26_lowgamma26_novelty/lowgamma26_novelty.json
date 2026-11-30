@@ -1,0 +1,452 @@
+{
+ "checks": {
+  "n_dataset": 349,
+  "split_counts": {
+   "train": 277,
+   "test": 36,
+   "val": 36
+  },
+  "n_novelty_rows": 2916,
+  "n_delta_rows": 2916,
+  "delta110": 0.01,
+  "delta_vs_novelty_mismatch_rows": 0,
+  "novel_false_rows": 2573,
+  "novel_false_with_dup_id": 0,
+  "novel_false_without_ref": 0,
+  "novel_true_with_ref": 0,
+  "novel_true_rows": 343,
+  "novel_true_dup_rows(unique=False)": 38,
+  "n_selected": 26,
+  "by_cond": {
+   "epa_-4.3": 4,
+   "epa_-4.4": 1,
+   "epa_-4.5": 7,
+   "epa_-4.6": 5,
+   "epa_-4.7": 3,
+   "epa_-4.8": 3,
+   "epa_-4.9": 3
+  },
+  "by_target_breakdown_json": {
+   "epa_-4.3": 4,
+   "epa_-4.4": 1,
+   "epa_-4.5": 7,
+   "epa_-4.6": 5,
+   "epa_-4.7": 3,
+   "epa_-4.8": 3,
+   "epa_-4.9": 3
+  },
+  "by_cond_matches_json": true,
+  "max_dgamma_in_sel": -0.011757515981802864,
+  "all_below_-delta": true,
+  "ids_unique_within_26(cond,id)": true,
+  "id_collisions_across_cond_in_26": 2
+ },
+ "n_selected": 26,
+ "n_novel_true": 15,
+ "n_matched": 11,
+ "matched_by_ref": {
+  "Pt_110_3x3x1_v0-01_a2-319_Pt": 11
+ },
+ "matched_split_counts": {
+  "train": 11
+ },
+ "train_low_gamma_structs": {
+  "Pt_110_3x3x1_v2-01_a0-01_Pt": {
+   "split": "train",
+   "dgamma_train_Jm2": -0.017785785552992456
+  },
+  "Pt_110_3x3x1_v0-01_a2-319_Pt": {
+   "split": "train",
+   "dgamma_train_Jm2": -0.011828554384588056
+  }
+ },
+ "hits_on_low_gamma_train": {
+  "Pt_110_3x3x1_v2-01_a0-01_Pt": 0,
+  "Pt_110_3x3x1_v0-01_a2-319_Pt": 11
+ },
+ "hits_on_low_gamma_train_total": 11,
+ "dft_candidates": [
+  {
+   "id": "gen_23",
+   "cond": "epa_-4.8",
+   "in_26": true,
+   "row": {
+    "id": "gen_23",
+    "cond": "epa_-4.8",
+    "target_EPA_eV": "-4.8",
+    "dgamma_mlip_Jm2": -0.11685052333633084,
+    "novel": true,
+    "unique": true,
+    "matched_dup_id": "",
+    "matched_ref_material_id": "",
+    "matched_ref_split": "",
+    "topo_label": "L7-row-vacant"
+   }
+  },
+  {
+   "id": "gen_106",
+   "cond": "epa_-4.3",
+   "in_26": true,
+   "row": {
+    "id": "gen_106",
+    "cond": "epa_-4.3",
+    "target_EPA_eV": "-4.3",
+    "dgamma_mlip_Jm2": -0.0717285892369562,
+    "novel": true,
+    "unique": true,
+    "matched_dup_id": "",
+    "matched_ref_material_id": "",
+    "matched_ref_split": "",
+    "topo_label": "other"
+   }
+  },
+  {
+   "id": "gen_115",
+   "cond": "epa_-4.9",
+   "in_26": true,
+   "row": {
+    "id": "gen_115",
+    "cond": "epa_-4.9",
+    "target_EPA_eV": "-4.9",
+    "dgamma_mlip_Jm2": -0.06928837908065336,
+    "novel": true,
+    "unique": true,
+    "matched_dup_id": "",
+    "matched_ref_material_id": "",
+    "matched_ref_split": "",
+    "topo_label": "other"
+   }
+  },
+  {
+   "id": "gen_42",
+   "cond": "epa_-4.6",
+   "in_26": true,
+   "row": {
+    "id": "gen_42",
+    "cond": "epa_-4.6",
+    "target_EPA_eV": "-4.6",
+    "dgamma_mlip_Jm2": -0.016442396668884144,
+    "novel": true,
+    "unique": false,
+    "matched_dup_id": "gen_107",
+    "matched_ref_material_id": "",
+    "matched_ref_split": "",
+    "topo_label": "L7-row-vacant"
+   }
+  }
+ ],
+ "rows": [
+  {
+   "id": "gen_23",
+   "cond": "epa_-4.8",
+   "target_EPA_eV": "-4.8",
+   "dgamma_mlip_Jm2": -0.11685052333633084,
+   "novel": true,
+   "unique": true,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "L7-row-vacant"
+  },
+  {
+   "id": "gen_100",
+   "cond": "epa_-4.7",
+   "target_EPA_eV": "-4.7",
+   "dgamma_mlip_Jm2": -0.11685028353528035,
+   "novel": true,
+   "unique": true,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "L7-row-vacant"
+  },
+  {
+   "id": "gen_40",
+   "cond": "epa_-4.5",
+   "target_EPA_eV": "-4.5",
+   "dgamma_mlip_Jm2": -0.1168337559354836,
+   "novel": true,
+   "unique": true,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "L7-row-vacant"
+  },
+  {
+   "id": "gen_106",
+   "cond": "epa_-4.3",
+   "target_EPA_eV": "-4.3",
+   "dgamma_mlip_Jm2": -0.0717285892369562,
+   "novel": true,
+   "unique": true,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "other"
+  },
+  {
+   "id": "gen_69",
+   "cond": "epa_-4.6",
+   "target_EPA_eV": "-4.6",
+   "dgamma_mlip_Jm2": -0.07172764716830098,
+   "novel": true,
+   "unique": false,
+   "matched_dup_id": "gen_45",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "other"
+  },
+  {
+   "id": "gen_6",
+   "cond": "epa_-4.8",
+   "target_EPA_eV": "-4.8",
+   "dgamma_mlip_Jm2": -0.07172121665728826,
+   "novel": true,
+   "unique": true,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "other"
+  },
+  {
+   "id": "gen_45",
+   "cond": "epa_-4.6",
+   "target_EPA_eV": "-4.6",
+   "dgamma_mlip_Jm2": -0.07170711990595324,
+   "novel": true,
+   "unique": true,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "other"
+  },
+  {
+   "id": "gen_115",
+   "cond": "epa_-4.9",
+   "target_EPA_eV": "-4.9",
+   "dgamma_mlip_Jm2": -0.06928837908065336,
+   "novel": true,
+   "unique": true,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "other"
+  },
+  {
+   "id": "gen_40",
+   "cond": "epa_-4.3",
+   "target_EPA_eV": "-4.3",
+   "dgamma_mlip_Jm2": -0.06928690871294133,
+   "novel": true,
+   "unique": true,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "other"
+  },
+  {
+   "id": "gen_53",
+   "cond": "epa_-4.5",
+   "target_EPA_eV": "-4.5",
+   "dgamma_mlip_Jm2": -0.06928620504232365,
+   "novel": true,
+   "unique": true,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "other"
+  },
+  {
+   "id": "gen_66",
+   "cond": "epa_-4.3",
+   "target_EPA_eV": "-4.3",
+   "dgamma_mlip_Jm2": -0.06928618546600751,
+   "novel": true,
+   "unique": false,
+   "matched_dup_id": "gen_40",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "other"
+  },
+  {
+   "id": "gen_63",
+   "cond": "epa_-4.3",
+   "target_EPA_eV": "-4.3",
+   "dgamma_mlip_Jm2": -0.06928543198373095,
+   "novel": true,
+   "unique": false,
+   "matched_dup_id": "gen_40",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "other"
+  },
+  {
+   "id": "gen_79",
+   "cond": "epa_-4.5",
+   "target_EPA_eV": "-4.5",
+   "dgamma_mlip_Jm2": -0.06928448186666909,
+   "novel": true,
+   "unique": false,
+   "matched_dup_id": "gen_53",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "other"
+  },
+  {
+   "id": "gen_42",
+   "cond": "epa_-4.6",
+   "target_EPA_eV": "-4.6",
+   "dgamma_mlip_Jm2": -0.016442396668884144,
+   "novel": true,
+   "unique": false,
+   "matched_dup_id": "gen_107",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "L7-row-vacant"
+  },
+  {
+   "id": "gen_107",
+   "cond": "epa_-4.6",
+   "target_EPA_eV": "-4.6",
+   "dgamma_mlip_Jm2": -0.016438177736383956,
+   "novel": true,
+   "unique": true,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "",
+   "matched_ref_split": "",
+   "topo_label": "L7-row-vacant"
+  },
+  {
+   "id": "gen_92",
+   "cond": "epa_-4.5",
+   "target_EPA_eV": "-4.5",
+   "dgamma_mlip_Jm2": -0.011783665639656035,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  },
+  {
+   "id": "gen_86",
+   "cond": "epa_-4.8",
+   "target_EPA_eV": "-4.8",
+   "dgamma_mlip_Jm2": -0.011782807085618652,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  },
+  {
+   "id": "gen_96",
+   "cond": "epa_-4.7",
+   "target_EPA_eV": "-4.7",
+   "dgamma_mlip_Jm2": -0.011779327008183396,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  },
+  {
+   "id": "gen_89",
+   "cond": "epa_-4.5",
+   "target_EPA_eV": "-4.5",
+   "dgamma_mlip_Jm2": -0.011779096070823999,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  },
+  {
+   "id": "gen_26",
+   "cond": "epa_-4.9",
+   "target_EPA_eV": "-4.9",
+   "dgamma_mlip_Jm2": -0.011777640109063747,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  },
+  {
+   "id": "gen_109",
+   "cond": "epa_-4.5",
+   "target_EPA_eV": "-4.5",
+   "dgamma_mlip_Jm2": -0.011777227193385925,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  },
+  {
+   "id": "gen_81",
+   "cond": "epa_-4.9",
+   "target_EPA_eV": "-4.9",
+   "dgamma_mlip_Jm2": -0.011775398873149014,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  },
+  {
+   "id": "gen_92",
+   "cond": "epa_-4.6",
+   "target_EPA_eV": "-4.6",
+   "dgamma_mlip_Jm2": -0.011774171737882873,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  },
+  {
+   "id": "gen_56",
+   "cond": "epa_-4.5",
+   "target_EPA_eV": "-4.5",
+   "dgamma_mlip_Jm2": -0.011764299654308405,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  },
+  {
+   "id": "gen_74",
+   "cond": "epa_-4.7",
+   "target_EPA_eV": "-4.7",
+   "dgamma_mlip_Jm2": -0.011758199918366638,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  },
+  {
+   "id": "gen_57",
+   "cond": "epa_-4.4",
+   "target_EPA_eV": "-4.4",
+   "dgamma_mlip_Jm2": -0.011757515981802864,
+   "novel": false,
+   "unique": false,
+   "matched_dup_id": "",
+   "matched_ref_material_id": "Pt_110_3x3x1_v0-01_a2-319_Pt",
+   "matched_ref_split": "train",
+   "topo_label": "L8-row-added"
+  }
+ ]
+}
