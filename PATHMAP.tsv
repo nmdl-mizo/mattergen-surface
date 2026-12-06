@@ -388,6 +388,12 @@ ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_lowgamma15_
 ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-26_lowgamma15_cross_match/run.log	ledgers/scratch/2026-11-26_lowgamma15_cross_match/run.log	
 ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-30_prof-review-v1/scripts/c65_count.py	ledgers/scratch/2026-11-30_prof-review-v1/scripts/c65_count.py	
 ${PROJECT_ROOT}/fcc-surface/paper/jjap-pt-surface/scratch/2026-11-30_prof-review-v1/logs/c65_count.log	ledgers/scratch/2026-11-30_prof-review-v1/logs/c65_count.log	
+${PROJECT_ROOT}/fcc-surface/runs/20261204_w0-arm-a-gen23-match/scripts/gen23_match.py	ledgers/scratch/20261204_w0-arm-a-gen23-match/scripts/gen23_match.py	
+${PROJECT_ROOT}/fcc-surface/runs/20261204_w0-arm-a-gen23-match/scripts/run_match.sbatch	ledgers/scratch/20261204_w0-arm-a-gen23-match/scripts/run_match.sbatch	
+${PROJECT_ROOT}/fcc-surface/runs/20261204_w0-arm-a-gen23-match/results/gen23_match_armA.json	ledgers/scratch/20261204_w0-arm-a-gen23-match/results/gen23_match_armA.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261204_w0-arm-a-gen23-match/results/gen23_match_poscontrol_prod.json	ledgers/scratch/20261204_w0-arm-a-gen23-match/results/gen23_match_poscontrol_prod.json	
+${PROJECT_ROOT}/fcc-surface/runs/20261204_w0-arm-a-gen23-match/logs/gen23_match_armA.log	ledgers/scratch/20261204_w0-arm-a-gen23-match/logs/gen23_match_armA.log	
+${PROJECT_ROOT}/fcc-surface/runs/20261204_w0-arm-a-gen23-match/logs/gen23_match_poscontrol_prod.log	ledgers/scratch/20261204_w0-arm-a-gen23-match/logs/gen23_match_poscontrol_prod.log	
 ${PROJECT_ROOT}/fcc-surface/runs/20261031_v3-nontrain-confirm/dft/scripts/s_select.py	scripts/pipeline_model2/20261031_v3-nontrain-confirm/dft/scripts/s_select.py	
 ${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/dgamma_1x3.py	scripts/reanalysis/20261110_pt110-3x3-1x3-reference/dgamma_1x3.py	
 ${PROJECT_ROOT}/fcc-surface/runs/20261110_pt110-3x3-1x3-reference/scripts/dgamma_lib.py	scripts/reanalysis/20261110_pt110-3x3-1x3-reference/dgamma_lib.py	

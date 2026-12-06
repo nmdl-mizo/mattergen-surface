@@ -1,0 +1,2 @@
+[gen23_match] gen=gen-epasurf-s42-w0kept-20261119 n_dg_cond=1011 S_k2=2 S_110=649 match_gen23(S_k2/S_110)=0/0 match_gen40|gen100(S_k2/S_110)=0/0
+[gen23_match] wrote ${PROJECT_ROOT}/fcc-surface/runs/20261204_w0-arm-a-gen23-match/results/gen23_match_armA.json

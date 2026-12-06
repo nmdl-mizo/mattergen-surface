@@ -1,0 +1,2 @@
+[gen23_match] gen=gen-epasurf-s42-20260808 n_dg_cond=1903 S_k2=15 S_110=870 match_gen23(S_k2/S_110)=3/3 match_gen40|gen100(S_k2/S_110)=3/3
+[gen23_match] wrote ${PROJECT_ROOT}/fcc-surface/runs/20261204_w0-arm-a-gen23-match/results/gen23_match_poscontrol_prod.json

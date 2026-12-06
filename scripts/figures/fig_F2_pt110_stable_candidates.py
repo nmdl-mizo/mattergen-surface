@@ -321,15 +321,15 @@ def build_figure(fig_h, crops, W, H, cands_sorted, best_id, n123):
           Line2D([], [], color="0.35", ls="--", lw=0.9),
           Line2D([], [], marker="o", ls="", markersize=8, markerfacecolor="none", markeredgecolor="black",
                  markeredgewidth=0.9)]
-    l += ["Top panel of (b)", "Middle panel of (b)", "Bottom panel of (b)"]
+    l += ["Pristine", "Idealized (1×3), DFT", "Most stable generated"]
     a.legend(h, l, loc=LEGEND_LOC, borderaxespad=0.3, labelspacing=0.3, handletextpad=0.4)
 
     # panel marks: created as axes texts so that constrained layout reserves the same margins as in r2 (same scale);
     # main() then moves both to a common figure y (spec159 r3-1)
     mark_a = a.text(-0.20, 1.0, "(a)", transform=a.transAxes, fontsize=9, fontweight="bold", va="top")
-    draw_vesta(bt, crops["top"], W, H, "Pristine Pt(110)")
-    draw_vesta(bm, crops["mid"], W, H, "Idealized (1×3) missing-row structure (DFT-relaxed)")
-    draw_vesta(bb, crops["bottom"], W, H, "Most stable generated structure (DFT-relaxed)")
+    draw_vesta(bt, crops["top"], W, H, "Pristine")
+    draw_vesta(bm, crops["mid"], W, H, "Idealized (1×3), DFT")
+    draw_vesta(bb, crops["bottom"], W, H, "Most stable generated")
     mark_b = bt.text(-0.08, 1.12, "(b)", transform=bt.transAxes, fontsize=9, fontweight="bold", va="top")
     fig.canvas.draw()
     return fig, dict(a=a, bt=bt, bm=bm, bb=bb, mark_a=mark_a, mark_b=mark_b)

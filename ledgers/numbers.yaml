@@ -2288,8 +2288,17 @@ numbers:
     denominator: ""
     population: "The most stable generated structure (the black ring of Fig. 3. gen_23 after DFT relaxation, 63 atoms. ${PROJECT_ROOT}/pt-surface-model-for-paper/11_dft/output/gen-epasurf-s42-20260808/relax_trackg/cand_epa_-4.8_gen_23/CONTCAR) was compared with the clean 3×3 Pt(110) slab (clean_110/CONTCAR of the same relax_trackg, 7 layers × 9 atoms) by dividing into layers by the z coordinate. The top layer goes from 9 to 6 atoms (3 vacancies), and there are 3 atoms above the top layer (3 adatoms). In both, along the [1-10] direction 1 row (3 sites) is aligned. Computed by: scratch/2026-11-30_prof-review-v1/scripts/c65_count.py (the layer boundary is a gap in z of 0.45 Å). spec177 U3"
     rounding: "integer"
+  - id: N249
+    value: 0
+    unit: ""
+    text: "0 items"
+    text_en: none
+    source: "${PROJECT_ROOT}/fcc-surface/runs/20261204_w0-arm-a-gen23-match/results/gen23_match_armA.json:L26"
+    denominator: "649 structures of arm A assigned to Pt(110) (n_S_110, :L22 of the same json. The 2 excluded structures are not counted. The 651 structures judged as (110) = N43, minus the 2 excluded) / 1,024 requested (n_req, :L30 of the same json)"
+    population: "Number of the 1,024 structures of the unconditional generation (arm A, w=0, gen-epasurf-s42-w0kept-20261119) that match the most stable generated structure (gen_23, reference gen_23_topN.cif) in StructureMatcher (n_match_gen23_S_110=0, :L26. S_k2 = 2 structures also gave 0, :L27. match_gen23(S_k2/S_110)=0/0 in the matching log logs/gen23_match_armA.log). The measure is StructureMatcher (ltol 0.2, stol 0.025, angle_tol 5, no scale/primitive_cell/attempt_supercell, pad 12 Å, fit(candidate, ref)). Positive control: for the conditional production s42 (gen-epasurf-s42-20260808) the same measure gives 3 matches (runs/20261204_w0-arm-a-gen23-match/results/gen23_match_poscontrol_prod.json:L225, n_S_110=870), the same value as the existing runs/20261127_acsurf-s42-resample/results/gen23_match_existing.json. Job 1774627 COMPLETED. spec181"
+    rounding: "integer"
 
-allow_bare: ["E_ref", "N_ref", "(N − N_ref)", "1,024 structures", "1,024 unconditionally", "63-atom", "(16–20)", "15 target", "−4.3 eV/atom", "lower 32", "lower 32 atoms", "16–20", "63 atoms", "N_top", "μ", "−4.3 eV/atom", "15 targets", "3 or fewer", "(1×3)", "lower 4 layers", "Table 1", Pt, (111), (100), (110), (1×2), 3×3, 2×4, MACE-MH-1, '2026', 1 scalar, 2 levels, 10 seeds,
+allow_bare: ["E_ref", "N_ref", "(N − N_ref)", "1,024 structures", "1,024 unconditionally", "1,024 structures", "1,024 structures", "63-atom", "(16–20)", "15 target", "−4.3 eV/atom", "lower 32", "lower 32 atoms", "16–20", "63 atoms", "N_top", "μ", "−4.3 eV/atom", "15 targets", "3 or fewer", "(1×3)", "lower 4 layers", "Table 1", Pt, (111), (100), (110), (1×2), 3×3, 2×4, MACE-MH-1, '2026', 1 scalar, 2 levels, 10 seeds,
   7 layers, '[001]', '[110]', 0–3 atoms, 10/50/90, 50 and 90, 4 levels, 4 items, 128 structures, 64 structures, 95%, 2 models, 1 model, 0 in, '[1-10]',
   1 cell, 0.05 J/m², one third, 50 structures, 4 atoms, 3 models, Ir(110), Cu(110), Au(110), 1 column, (331), 4×8, Model 1, Model 2, two, 2 kinds, w = 2.0, w = 0, 15 targets, OMat24, 4 candidates, 2 models, 3 structures, 6 structures, n = 1,014, 0.06–0.15 J/m², lower bound > 0, 810 structures, n = 40, 2 points, 3 targets, rank 4, 4 arms, '0.5281', '4.0', '56',
   '1 layer', 'Sect. 2.1', 'Sect. 2.2', 'Sect. 2.3', 'Sect. 2.4', 'Sect. 3.4', 'top 2 layers', '3.1.1', '3.1.2', '3.2–3.4', '2 values', '10th percentile', '50th percentile', '90th percentile', '2.55 and 2.80', 'w > 0', '(1 − w)', 'w = 1', 'w > 1',

@@ -1,0 +1,79 @@
+{
+ "design": "166",
+ "direction": "fit(candidate, ref) (the same as fit_existing_dir of LG15. Different numbers of atoms mean no match)",
+ "env": {
+  "ase": "3.25.0",
+  "pymatgen": "2025.6.14",
+  "python": "3.10.17"
+ },
+ "gens": [
+  {
+   "S_110_matches": [],
+   "S_110_uncond_not_counted": {
+    "matches": [],
+    "n": 0,
+    "n_match_gen23": 0,
+    "n_match_gen40_or_gen100": 0
+   },
+   "S_k2_matches": [],
+   "delta_gamma_csv": "${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/output/gen-epasurf-s42-w0kept-20261119/delta_gamma/delta_gamma_mace.csv",
+   "delta_gamma_csv_sha256": "3e515a9475585484591f431ab3070a6804c6bd8ec8befb20768d590bf2626605",
+   "gen_id": "gen-epasurf-s42-w0kept-20261119",
+   "n_S_110": 649,
+   "n_S_k2": 2,
+   "n_dg_rows_cond": 1011,
+   "n_dg_rows_uncond": 0,
+   "n_match_gen23_S_110": 0,
+   "n_match_gen23_S_k2": 0,
+   "n_match_gen40_or_gen100_S_110": 0,
+   "n_match_gen40_or_gen100_S_k2": 0,
+   "n_req": 1024,
+   "root": "${PROJECT_ROOT}/pt-surface-model-for-paper"
+  }
+ ],
+ "matcher_cfg": {
+  "angle_tol": 5.0,
+  "attempt_supercell": false,
+  "ltol": 0.2,
+  "primitive_cell": false,
+  "reference_split": "all",
+  "scale": false,
+  "stol": 0.025,
+  "synthetic_test_cases": 5,
+  "unique_scope": "within_cond"
+ },
+ "n_req_per_gen": 1024,
+ "novelty_config": "${PROJECT_ROOT}/pt-surface-model-for-paper/config/pipeline.yaml",
+ "novelty_config_sha256": "8fe54f8ff3cee0fd8521acfe0a38be2a9b14b12ce886c5522fef9150b9c0417a",
+ "pad_A": 12.0,
+ "ref": {
+  "n_atoms": 18,
+  "path": "${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/output/gen-epasurf-s42-20260808/topn/epa_-4.8/gen_23_topN.cif",
+  "sha256": "aa50b37a007ef7e6f3bfb5f6b1ef96b42f483ea23d2be6bbf289c7aafe9fdda6"
+ },
+ "ref_extra": [
+  {
+   "n_atoms": 18,
+   "path": "${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/output/gen-epasurf-s42-20260808/topn/epa_-4.5/gen_40_topN.cif",
+   "sha256": "30c594c6076e852ebb01f3c6833356f9ce91748a3e258f776d7e48dde875bc7a"
+  },
+  {
+   "n_atoms": 18,
+   "path": "${PROJECT_ROOT}/pt-surface-model-for-paper/10_evaluate/output/gen-epasurf-s42-20260808/topn/epa_-4.7/gen_100_topN.cif",
+   "sha256": "af079bdbd5c3e776c390f47232c852d4f79411a940751318077fa1ee82a60151"
+  }
+ ],
+ "representation_source": {
+  "how": "import (struct_utils and novelty_unique, which LG15 imports, are imported from RUN/pm_copy. The same formula as the corresponding line of LG15)",
+  "lg15_script_for_comparison": "paper/jjap-pt-surface/scratch/2026-11-26_lowgamma15_cross_match/lowgamma15_cross_match.py (read only. Formula: AseAtomsAdaptor.get_structure(struct_utils.vac_normalize(struct_utils.unwrap_z(at), pad_A=nu.NOVELTY_VAC_PAD_A)))",
+  "novelty_unique": {
+   "path": "${PROJECT_ROOT}/fcc-surface/runs/20261127_acsurf-s42-resample/pm_copy/10_evaluate/scripts/novelty_unique.py",
+   "sha256": "f936c93429553aee2cda53e12b43b7c93ffbea954c29e8248a25cbe1305ce6dc"
+  },
+  "struct_utils": {
+   "path": "${PROJECT_ROOT}/fcc-surface/runs/20261127_acsurf-s42-resample/pm_copy/10_evaluate/scripts/struct_utils.py",
+   "sha256": "b38f27c58ab44a3187d867628865d5099e15b1f5e50597865eb5d0857ead930f"
+  }
+ },
+ "uncond_as_cond": true
+}
